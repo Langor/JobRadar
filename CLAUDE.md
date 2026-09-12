@@ -12,7 +12,7 @@ are the specification. This file exists so a fresh session does not have to redi
 
 | Area | ADRs |
 |---|---|
-| Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021 |
+| Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022 |
 | Snapshot archive, re-parsing | 0003 |
 | Vacancy identity, grouping, continuation links | 0004 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
@@ -26,7 +26,9 @@ are the specification. This file exists so a fresh session does not have to redi
 | Platform versions, dependencies | 0019 |
 | Deployment, memory budget | 0020 |
 
-Also: `docs/design/data-model.md`, `docs/design/modules.md`, `docs/design/deferred.md`.
+Also: `docs/design/data-model.md`, `docs/design/modules.md`, `docs/design/deferred.md`, and
+`docs/design/source-research.md` — which sources work, which do not, and the evidence for each. Check it
+before probing any source by hand; it will usually have the answer already.
 
 ## Invariants that must not be quietly "simplified"
 

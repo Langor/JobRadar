@@ -17,10 +17,14 @@ none of these silently becomes the former.
 
 ## Sources
 
+Evidence for every row below — what was probed, what answered, and why each candidate was not
+connected — is in [source-research.md](source-research.md).
+
 | Deferred | What exactly is postponed | Revisit when | ADR |
 |---|---|---|---|
 | Radancy / TalentBrew adapter | Only the implementation. The mechanism is resolved: sitemap index plus per-page extraction, two template variants, `lastmod` gating (ADR-0021). ING needs no parsing code at all — it publishes JSON-LD | Implementation session; it is tier 2 work now | ADR-0021 |
-| POST-bodied listings | Workday, Taleo, Oracle Recruiting, SuccessFactors | Tier 3: a new extraction mechanism, so it needs its own ADR extending the access policy | ADR-0013, ADR-0014 |
+| Workday and Taleo adapters | Only the implementation. The mechanism is known and the contract now supports it: a POST with a JSON body, `limit` capped at 20 with a silent zero above it (ADR-0022). No target employer has been found on Workday yet, so this waits for one | When a target employer turns up on either; tier 2 work | ADR-0022 |
+| SuccessFactors, Phenom People, Avature | Vendors confirmed behind Vodafone, NTT DATA Romania, Allianz and Siemens, listing mechanism unknown for all three | Each needs its own investigation; see `source-research.md` | ADR-0014 |
 | BambooHR, Breezy, Pinpoint, Rippling | Verification against a live tenant plus per-host robots checks, then an adapter each | When a target company is found on one of them | ADR-0014 |
 | Headless rendering | Any browser-driven source | Only if an important source has none of the three structured paths — embedded JSON, an XHR endpoint, schema.org markup. Then a separate ADR, not an open door | ADR-0013 |
 | LinkedIn | Everything | Not deferred. Refused, with reasons | ADR-0013 |

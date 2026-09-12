@@ -6,7 +6,7 @@ transparently against a profile, and turns the accumulated archive into skill-fr
 **Status: design. There is no code yet.** What this repository holds today is the reasoning, and it
 is meant to be read in this order:
 
-- [docs/adr/](docs/adr/) — twenty-one architecture decision records, each with context, options,
+- [docs/adr/](docs/adr/) — twenty-two architecture decision records, each with context, options,
   decision and consequences. Start with ADR-0001: why this is one focused product rather than a
   scraping platform.
 - [docs/design/data-model.md](docs/design/data-model.md) — Postgres schemas and the shape of the
@@ -15,6 +15,8 @@ is meant to be read in this order:
   architecture test enforces.
 - [docs/design/deferred.md](docs/design/deferred.md) — what was postponed on purpose, and what would
   bring each item back.
+- [docs/design/source-research.md](docs/design/source-research.md) — which sources are connectable and
+  which are not, each with the evidence it was decided on.
 
 Planned stack: Java 25, Spring Boot 4.1, Maven, PostgreSQL with Flyway, Elasticsearch 9 through the
 official Java client, Thymeleaf with HTMX, Testcontainers and WireMock.
