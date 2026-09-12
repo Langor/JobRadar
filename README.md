@@ -6,9 +6,9 @@ transparently against a profile, and turns the accumulated archive into skill-fr
 **Status: design. There is no code yet.** What this repository holds today is the reasoning, and it
 is meant to be read in this order:
 
-- [docs/adr/](docs/adr/) — twenty architecture decision records, each with context, options, decision
-  and consequences. Start with ADR-0001: why this is one focused product rather than a scraping
-  platform.
+- [docs/adr/](docs/adr/) — twenty-one architecture decision records, each with context, options,
+  decision and consequences. Start with ADR-0001: why this is one focused product rather than a
+  scraping platform.
 - [docs/design/data-model.md](docs/design/data-model.md) — Postgres schemas and the shape of the
   search document.
 - [docs/design/modules.md](docs/design/modules.md) — module boundaries and the dependency rules an

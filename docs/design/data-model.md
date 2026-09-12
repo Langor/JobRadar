@@ -82,6 +82,7 @@ which intents poll it **and** whether its absence counts at all (ADR-0014).
 | `similarity_key`, `normalisation_version_id` | recomputed when rules change; not identity |
 | `first_observed_run_id` | "new" is derived from this, never stored as a state (ADR-0005) |
 | `presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at` | cached projection, recomputable |
+| `index_lastmod` | the `lastmod` a sitemap-indexed source reported; gates whether the posting page is fetched at all (ADR-0021) |
 
 **`radar.vacancy_group`** — `id`, `created_at`. The vacancy as the reader thinks of it; its presented
 form is assembled from member postings by field preference — freshest non-empty value, longest

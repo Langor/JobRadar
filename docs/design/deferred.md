@@ -19,7 +19,7 @@ none of these silently becomes the former.
 
 | Deferred | What exactly is postponed | Revisit when | ADR |
 |---|---|---|---|
-| Radancy / TalentBrew adapter | Finding where the listing actually comes from on those sites. Carries ING, Worldline and much of the corporate segment — the highest-leverage unknown | Next research pass; it is tier 2 work once the mechanism is known | ADR-0014 |
+| Radancy / TalentBrew adapter | Only the implementation. The mechanism is resolved: sitemap index plus per-page extraction, two template variants, `lastmod` gating (ADR-0021). ING needs no parsing code at all — it publishes JSON-LD | Implementation session; it is tier 2 work now | ADR-0021 |
 | POST-bodied listings | Workday, Taleo, Oracle Recruiting, SuccessFactors | Tier 3: a new extraction mechanism, so it needs its own ADR extending the access policy | ADR-0013, ADR-0014 |
 | BambooHR, Breezy, Pinpoint, Rippling | Verification against a live tenant plus per-host robots checks, then an adapter each | When a target company is found on one of them | ADR-0014 |
 | Headless rendering | Any browser-driven source | Only if an important source has none of the three structured paths — embedded JSON, an XHR endpoint, schema.org markup. Then a separate ADR, not an open door | ADR-0013 |
@@ -63,4 +63,5 @@ none of these silently becomes the former.
 2. Verify that ShedLock, Flyway, Testcontainers and Thymeleaf are ready for Spring Boot 4.1 (ADR-0019).
 3. Record real fixtures for each provider, trimmed and scrubbed of recruiter names and addresses
    (ADR-0012).
-4. Resolve the Radancy / TalentBrew listing mechanism — the highest-leverage open source question.
+4. Build the sitemap-indexed adapter (ADR-0021) with fixtures for both Radancy templates: ING's JSON-LD
+   and Worldline's labelled pairs. It unlocks roughly 180 Bucharest postings from two employers.
