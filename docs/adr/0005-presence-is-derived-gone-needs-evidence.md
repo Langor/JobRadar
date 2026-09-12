@@ -1,0 +1,81 @@
+# ADR-0005. Presence is a derived projection; GONE requires complete evidence
+
+- Status: accepted
+- Date: 2026-09-12
+- Decision made: deliberately
+- Follows: ADR-0003, ADR-0004
+
+## Context
+
+The requirement models a vacancy lifecycle as NEW -> LIVE -> STALE -> GONE and says disappearance
+is decided over N consecutive runs rather than one absence. Two problems with that as written.
+
+First, it collapses two independent axes. Age (is the posting older than the freshness window) and
+presence (is it still in the feed) vary independently: an evergreen posting is old and present, and
+a three-day-old posting can vanish. The prototype shows the consequence of treating age as state —
+`scan` used a 21-day window and `report` used 30, so "stale" meant two different things.
+
+Second, absence is only evidence if the observation was complete. Teamtailor's `/jobs.json` returns
+the top of the board only — verified on live data: 34 postings on the page versus 4 in the feed for
+one company, 13 versus 5 for another. A posting drops out of that feed when newer ones appear while
+remaining open on the board. A naive "absent N times means gone" rule buries live vacancies.
+
+ADR-0003 already established that the snapshot archive is the only source of truth: presence can
+always be recomputed by re-parsing snapshots.
+
+Options considered:
+
+- **Status as stored state, computed at the end of each run, no observation journal.** When the
+  threshold is later tuned, or a false GONE appears, there is no evidence left to answer "was the
+  feed complete that day".
+- **Derive status on every read from observations.** No drift, but every list query aggregates.
+- **Observation journal and status as derived projections over the archive.** Status is materialised
+  at the end of a run and can be fully recomputed from the journal, and the journal from snapshots.
+
+## Decision
+
+The third option. Status is a projection, not a fact.
+
+Rules that make it survive incomplete feeds:
+
+1. **Only complete observations move the absence counter** — outcome "full listing received", or a
+   304 on top of a complete snapshot. Errors, partial listings and skipped fetches neither increment
+   nor reset it.
+2. **For structurally incomplete sources, absence means nothing.** GONE is never inferred from
+   absence there.
+3. **Instead, suspicion triggers a targeted check:** when a posting from an incomplete source leaves
+   the feed, its own URL is fetched once and the response is judged. That yields an answer instead of
+   a guess, and costs one request per suspicious posting rather than per posting. Interpreting the
+   response is provider knowledge (some providers answer 404, others keep a page saying the position
+   is closed), so it lives in the provider adapter, per ADR-0002.
+4. **Staleness is not stored.** It is a function of the publication date and a threshold applied at
+   read time, so the threshold cannot mean two different things in two commands, and changing it
+   needs no recomputation.
+5. **NEW is not stored** either: it is the run in which the posting was first observed, compared
+   against whatever the reader is comparing to.
+6. **Reappearance is not a new entity.** Status returns to active, the counter resets, and a
+   "reappeared" event is recorded. Identity is unchanged, per ADR-0004.
+7. **A long-unavailable source does not make its vacancies disappear** — by rule 1 the counter simply
+   stops moving — but those vacancies carry a visible "not confirmed for N days" label in lists and
+   reports. Silent uncertainty must not look like a live vacancy.
+
+Default threshold: three complete observations. The threshold is counted in observations, not days,
+so its meaning shifts if the schedule changes; it therefore lives next to the schedule in config.
+
+## Consequences
+
+Positive:
+
+- A false GONE is diagnosable after the fact, because the evidence is kept.
+- Tuning the threshold re-derives history instead of being unrepresentable.
+- Elasticsearch is no longer a special case in the story: the whole system is layered derivations
+  over an immutable archive, and the search index is one more of them.
+- Incompleteness is handled by getting a real answer (rule 3) rather than by weakening the rule for
+  everyone.
+
+Negative, accepted:
+
+- The observation journal is the largest table, roughly a million rows a year at sixty sources.
+  Trivial for Postgres, and full recomputation from the archive stays possible.
+- Targeted checks add requests outside the normal listing fetch, so they must go through the same
+  politeness and host limits as any other fetch.

@@ -1,0 +1,65 @@
+# ADR-0016. Delta is measured against an intent watermark; delivery is de-duplicated and digested
+
+- Status: accepted
+- Date: 2026-09-12
+- Decision made: deliberately
+- Follows: ADR-0004, ADR-0005, ADR-0007, ADR-0015
+
+## Context
+
+The prototype computes novelty against the previous scan. With a daily schedule and weekly reading, the
+report shows yesterday and loses the other six days — and "new since the last run" is the section the
+report exists for.
+
+Three candidates: delta against the previous run; delta against a stored per-intent watermark; or delta
+as a query parameter with no stored state.
+
+The deciding criterion is whether the report and the notification agree on what "new" means. If they
+disagree, a message arrives about a vacancy the report does not show, and both lose credibility.
+
+A watermark is required anyway: at-least-once delivery with de-duplication (ADR-0007) cannot exist
+without one, or the same vacancy arrives in Telegram three times. Since it exists, the report uses the
+same marker and consistency is automatic.
+
+## Decision
+
+Delta is measured against a stored watermark per intent, with an explicit date range available as an
+override.
+
+1. **There are two watermarks and they are different.** *Last delivered* belongs to a subscription and
+   advances on successful delivery. *Last reviewed* belongs to an intent and advances **only on an
+   explicit act** — generating a report, or marking as reviewed. Browsing the list is not an event.
+   Otherwise a Tuesday browse empties the Friday report for no visible reason.
+2. **"New to the system" and "new on the market" are different and labelled differently.** Connecting a
+   company makes thirty postings newly observed, some published months ago. The prototype marks all of
+   them new and the section drowns. The correct label is "first seen now, published four months ago".
+3. **Four kinds of change, not one:** appeared, reappeared (after gone), changed, disappeared.
+   Reappeared is not new — it is a re-published or re-surfaced posting and must not be presented as a
+   find. Changed is computed from the normalised content fingerprint and by default is not grounds for
+   a notification.
+4. **Publication date is only ever the real one.** An update timestamp never substitutes for it, or an
+   edited old posting looks fresh — the defect the prototype's Greenhouse adapter has. When a provider
+   gives no date, the vacancy goes to a "date unknown" section, its age is estimated from first
+   observation with an explicit estimate flag, and it is not notified automatically.
+5. **The notification threshold is двойной: score and publication age.** Score alone is not enough: a
+   six-month-old posting from a newly connected board scores well and wakes you for nothing. The
+   de-duplication key is intent, vacancy, and the event that produced the notification (appeared, or
+   score crossed the threshold for the first time).
+
+Delivery defaults to a **digest**, not a per-vacancy stream: at dozens of fresh vacancies a week a
+stream reads as spam and gets muted. Immediate delivery is a subscription setting for a high threshold,
+not a mode of the system.
+
+## Consequences
+
+Positive:
+
+- The weekly rhythm works: nothing is lost between readings, whatever the run schedule is.
+- Report and notification cannot disagree, because they read the same marker.
+- Re-runs and retried jobs cannot spam, because the de-duplication key is event-based.
+
+Negative, accepted:
+
+- "Reviewed" is a manual act, so forgetting it makes the next report larger than expected.
+- Two watermarks mean two places where state can be wrong; both are visible in the UI so a wrong value
+  is at least diagnosable.

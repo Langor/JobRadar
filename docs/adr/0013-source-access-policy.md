@@ -1,0 +1,99 @@
+# ADR-0013. Source access policy: extraction leverage, loud failure, no headless, no LinkedIn
+
+- Status: accepted
+- Date: 2026-09-12
+- Decision made: deliberately, replacing the original "public JSON/XML endpoints only" rule
+
+## Context
+
+The original constraint was "HTTP and public JSON/XML endpoints only, no headless browser, never
+LinkedIn". Investigation showed the rule was both too strict and too loose in the wrong places.
+
+Evidence gathered by direct probing (2026-09-12):
+
+- `api.smartrecruiters.com/robots.txt` disallows everything for everyone, with an explicit
+  `Allow: /v1/companies/` for LinkedInBot only. `careers.smartrecruiters.com` serves no robots.txt at
+  all (404), so it is unrestricted — but it exposes no JSON: the board is HTML, its pagination
+  endpoint returns HTML fragments, and posting pages carry no JSON-LD.
+- `career.luxoft.com` permits everything except four utility paths. Its Romania listing is
+  server-rendered and embeds a JSON array of postings; posting pages carry schema.org `JobPosting`
+  as JSON-LD with `datePosted` and `employmentType`. The earlier note "Luxoft is a JS shell" was about
+  the locations page, not the jobs listing.
+- `betfairromania.ro` publishes schema.org `JobPosting` as **microdata**, not JSON-LD.
+- `tremend.com/career/feed/` is a WordPress RSS feed with `content:encoded` and `pubDate` — and only
+  ten items, so it is structurally incomplete by design.
+- RemoteOK offers a public JSON API whose payload states a mandatory attribution condition: a
+  followed link back.
+- Several sites (Logifuture, Luxoft, RemoteOK) now block AI crawlers by name — GPTBot, CCBot,
+  ClaudeBot and others — while leaving `User-agent: *` unrestricted.
+
+## Decision
+
+**1. Extraction mechanisms, in descending order of leverage:**
+
+| Mechanism | Leverage | Examples |
+|---|---|---|
+| Structured ATS feed (JSON/XML) | one parser, hundreds of companies | the eight ATS providers |
+| schema.org `JobPosting` on the page, as JSON-LD **or microdata** | one parser, any site that publishes it | Luxoft, Betfair; also the manual-URL path |
+| RSS/Atom feed | one parser, any site that publishes one | Tremend, WeWorkRemotely |
+| Embedded JSON page state | one parser per site, structured extraction | Luxoft listing |
+| CSS selectors over markup | one parser per template | SmartRecruiters |
+
+**2. The selection criterion is expected relevant vacancies per parser, not companies per parser.**
+A bespoke parser for one employer is justified when that employer is a large share of the observed
+market: Luxoft alone was eight of twenty-six vacancies in the September 2026 market survey.
+
+**3. An adapter must fail loudly.** When anchor structures are present but zero postings are
+extracted, or the reverse, the outcome is a parse error — never an empty listing. An empty listing is
+evidence of disappearance under ADR-0005, so a silent selector failure would bury live vacancies.
+
+**4. Completeness is a declared property of the source kind.** RSS feeds and top-of-board feeds are
+structurally incomplete; that flag reaches the UI and the report, and absence in such a source never
+counts towards disappearance.
+
+**5. Terms of use are stored with the source and honoured.** RemoteOK's followed-link-back requirement
+is an interface obligation, not a footnote.
+
+**6. No headless browser — reformulated.** Not "browsers are forbidden" but: *a rendered page almost
+always has a structured source behind it* — embedded JSON, an XHR endpoint, or schema.org markup.
+Headless is a way of avoiding the search for it. Luxoft proved the point. Additional costs if one were
+introduced: Chromium would be the largest memory consumer on the VPS next to Postgres, Elasticsearch
+and the JVM, for a once-daily run; tests become slow and flaky, and the readability of the test suite
+is load-bearing for this project; and the archive loses its meaning, because a rendered DOM is a
+derived artifact of executing third-party JavaScript at a point in time, not evidence of what the
+server answered. If a genuinely important source ever has none of the three structured paths, that is
+a separate decision with its own ADR, not an already-open door.
+
+**7. LinkedIn is not accessed in any form.** Reasons, in order of weight:
+   - Job data sits behind authentication, so scraping runs under the owner's own session. The cost of
+     an error is losing the account during a job hunt — the channel recruiters use to make contact.
+   - The binding constraint is contract, not statute. hiQ v. LinkedIn is often cited as permission to
+     scrape public data; on the CFAA claim the Ninth Circuit did side with hiQ, but hiQ lost on breach
+     of the user agreement, and the case ended in an injunction and settlement in 2022.
+   - Half of the target market is banks and financial institutions. A public LinkedIn scraper in a
+     candidate's repository reads as a judgement question to a compliance-minded reviewer. The
+     explicit README paragraph explaining the refusal is worth more than the data.
+   - Anti-bot detection turns it into an arms race that becomes the project.
+   - The data is low value here: LinkedIn Jobs largely duplicates the same ATS postings plus agency
+     reposts — exactly the noisy layer the ATS-first method exists to avoid.
+
+**8. Identify honestly.** The User-Agent names the project as a personal job-search agent and carries
+a contact address (supplied by configuration, never committed). No browser impersonation. Where a site
+blocks AI crawlers by name we are not those agents, but the spirit of the signal is respected through
+conservative rates and honest identification.
+
+## Consequences
+
+Positive:
+
+- Coverage of the September 2026 market survey rises from two of twenty-six vacancies to sixteen,
+  without a browser and without violating any robots directive.
+- One generic schema.org adapter covers an open-ended set of career sites, including manual URL entry.
+- The refusals — LinkedIn, headless — are defensible in an interview because they rest on reasons,
+  not on taste.
+
+Negative, accepted:
+
+- One adapter (SmartRecruiters) rests on CSS selectors and will break more often than the others.
+- Microdata and JSON-LD both need support, which is more work than either alone.
+- Attribution obligations create a coupling between a source and the presentation layer.

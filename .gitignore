@@ -1,0 +1,174 @@
+# ─────────────────────────────────────────────────────────────
+# Personal data and job-search material — never committed
+# ─────────────────────────────────────────────────────────────
+# This repository is public. Anything that identifies the author as a
+# candidate, or that belongs to their actual job search, stays out of git.
+/materials/
+*CV*.pdf
+*CV*.docx
+*resume*.pdf
+*cv*.pdf
+
+# The design brief carries personal details: name, personal scoring weights,
+# comments about the author.
+/jobradar-claude-code-prompt.md
+
+# The Python prototype stays local. It is a rough single-file script with
+# Russian comments, and everything worth keeping from it — the scoring model,
+# the provider quirks, the defects not to repeat — is recorded in docs/adr/
+# rather than in code nobody would read.
+/reference/
+
+# ─────────────────────────────────────────────────────────────
+# Real configuration — only anonymised examples are committed
+# ─────────────────────────────────────────────────────────────
+# "Where to look" and "how to score" are private; dictionaries,
+# normalisation rules and the market gate are generic and ARE committed.
+companies.json
+companies.yml
+companies.yaml
+companies.local.*
+scoring-profile.yml
+scoring-profile.yaml
+scoring-profile.local.*
+intents.yml
+intents.yaml
+intents.local.*
+!companies.example.json
+!companies.example.yml
+!scoring-profile.example.yml
+!scoring-profile.example.yaml
+!intents.example.yml
+
+# ─────────────────────────────────────────────────────────────
+# Collected data, archives, generated reports
+# ─────────────────────────────────────────────────────────────
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+/data/
+/dumps/
+/out/
+/output/
+/reports/
+# Default output name of the Python prototype, written into the repo root.
+/report.md
+/report-*.md
+
+# Local container volumes (docker compose in production, ADR-0020)
+/pgdata/
+/esdata/
+/volumes/
+/.volumes/
+
+# ─────────────────────────────────────────────────────────────
+# Secrets
+# ─────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+/secrets/
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+application-local.yml
+application-local.yaml
+application-secret*.yml
+application-secret*.yaml
+k8s/**/secret*.yaml
+k8s/**/secret*.yml
+!k8s/**/secret*.example.yaml
+!k8s/**/secret*.example.yml
+charts/**/secrets.yaml
+/kubeconfig
+/.kube/
+
+# ─────────────────────────────────────────────────────────────
+# Maven
+# ─────────────────────────────────────────────────────────────
+target/
+dependency-reduced-pom.xml
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+release.properties
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+buildNumber.properties
+
+# ─────────────────────────────────────────────────────────────
+# Python — local helper scripts only; the prototype is not in git
+# ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+/env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ─────────────────────────────────────────────────────────────
+# IDE and editors
+# ─────────────────────────────────────────────────────────────
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+nbproject/
+*.swp
+*.swo
+*~
+
+# ─────────────────────────────────────────────────────────────
+# OS
+# ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─────────────────────────────────────────────────────────────
+# Logs and temporary files
+# ─────────────────────────────────────────────────────────────
+*.log
+/logs/
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+*.jfr
+/scratch/
+
+# ─────────────────────────────────────────────────────────────
+# Docker and local overrides
+# ─────────────────────────────────────────────────────────────
+docker-compose.override.yml
+docker-compose.override.yaml
+.testcontainers.properties
+
+# ─────────────────────────────────────────────────────────────
+# Other
+# ─────────────────────────────────────────────────────────────
+node_modules/
+.gradle/
+/build/
+
+# ─────────────────────────────────────────────────────────────
+# Note on directory patterns
+# ─────────────────────────────────────────────────────────────
+# /data/, /reports/, /out/, /output/, /env/ and /build/ are anchored to the
+# repository root on purpose. Unanchored, they match at any depth and would
+# silently swallow Java packages and test resources — verified: an unanchored
+# "reports/" hides src/main/java/dev/jobradar/report-like packages, and
+# "data/" hides src/test/resources/data/. Recorded fixtures therefore live in
+# src/test/resources/fixtures/, never in a directory called data.
