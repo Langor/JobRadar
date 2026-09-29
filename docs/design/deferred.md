@@ -62,10 +62,26 @@ connected — is in [source-research.md](source-research.md).
 
 ## First tasks of the implementation session
 
+The build skeleton (PR #1) closed the second task; the others stand.
+
 1. Create `companies.example.yml` and `scoring-profile.example.yml` with anonymised values — they are
    referenced by `.gitignore` and by the README but do not exist yet.
-2. Verify that ShedLock, Flyway, Testcontainers and Thymeleaf are ready for Spring Boot 4.1 (ADR-0019).
+2. **Done.** ShedLock, Flyway, Testcontainers, Thymeleaf and the rest were verified for Spring Boot 4.1 on
+   Java 25; the versions and the evidence are in the ADR-0019 addendum.
 3. Record real fixtures for each provider, trimmed and scrubbed of recruiter names and addresses
    (ADR-0012).
 4. Build the sitemap-indexed adapter (ADR-0021) with fixtures for both Radancy templates: ING's JSON-LD
    and Worldline's labelled pairs. It unlocks roughly 180 Bucharest postings from two employers.
+
+## Open threads from the build skeleton
+
+Not postponed features but loose ends the first build left, each with the work that has to pick it up.
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Telegram delivery against rule 4 | An outbound HTTP call to a third-party host that is not harvesting, has nothing to archive and must not wait on a run's politeness | The notification work, before any delivery code | ADR-0011 addendum |
+| WireMock on JUnit 6 | The stable line is 3.13.x and 4.0 has been in beta for over a year; no statement of JUnit Jupiter 6 support was found | The first transport test. Fallback: drive `WireMockServer` directly, without the JUnit extension | ADR-0019 addendum |
+| ShedLock library | `harvest.shedlock` exists, the dependency does not | Run orchestration | ADR-0006, ADR-0019 addendum |
+| Kubernetes manifests | Manifests, schema validation, `kubectl --dry-run` and the kind deploy in CI are not written yet | The deployment work | ADR-0020 |
+| Elasticsearch headroom | Idle, it uses 1.4–1.5 GB of its 1.75 GB container limit — the estimate held, the margin is thin | Deployment, or the first OOM kill. The first lever is a 512 MB heap | ADR-0020 |
+| Dynamic agent warning | Mockito's byte-buddy agent attaches itself in the test JVM; the JDK warns now and will refuse by default in a later release | The first test that uses Mockito, or the move past Java 25: load it as a `-javaagent` in Surefire | — |

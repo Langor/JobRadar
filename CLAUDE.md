@@ -97,6 +97,27 @@ Worth knowing before the first change:
 - `ArchitectureRulesTest`, `SourceVocabularyTest`, `ForeignKeyDirectionTest` and `PackageLayoutTest` are
   ADR-0011 and invariants 1 and 9 in executable form. When one fails, the change needs rethinking, not the
   test; the ADR-0011 addendum says what each one guards.
+- Provider names are matched as whole words after splitting camel case, so ordinary English words that
+  are also provider names — lever, workable, workday — fail `SourceVocabularyTest` anywhere in `src/main`
+  outside `radar.adapter`, comments included. Rephrase; do not weaken the scan.
+- Open threads left by earlier work, each with the condition that brings it back, are at the end of
+  `docs/design/deferred.md`. Check them before starting a package that touches the same area.
+
+## Schema conventions
+
+Set by `V2__harvest.sql`. Further migrations follow them unless an ADR says otherwise.
+
+- Keys are `bigint GENERATED ALWAYS AS IDENTITY`; Java refers to them through typed id records such as
+  `RunId`, `SourceId` and `SnapshotId`.
+- Enumerations are `text` with a `CHECK` constraint and lower-snake-case values, because a Postgres enum
+  type cannot lose a value without being recreated. Where a Java enum mirrors one, a test inserts every
+  constant, so the two cannot drift: see `FetchErrorKind` in `SchemaMigrationTest`.
+- Timestamps are `timestamptz` with no `DEFAULT now()`: time comes from the injected `Clock` (invariant 9).
+- Every table and every `REFERENCES` is schema-qualified, and foreign keys point `person` → `radar` →
+  `harvest`, never back.
+- An invariant the database can hold is a named `CHECK` constraint rather than a habit of the code that
+  writes the rows; `snapshot_is_addressed_by_its_body` is the model to copy.
+- Postgres does not index foreign keys by itself. Index the ones that queries follow.
 
 ## Never commit
 
