@@ -40,7 +40,16 @@ class FetchRequestTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"User-Agent", "user-agent", "If-None-Match", "If-Modified-Since", "Host", "Content-Length"})
+    @ValueSource(
+            strings = {
+                "User-Agent",
+                "user-agent",
+                "Accept-Encoding",
+                "If-None-Match",
+                "If-Modified-Since",
+                "Host",
+                "Content-Length"
+            })
     void headersOwnedByHarvestingCannotBeSet(String name) {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> request(HttpMethod.GET, Map.of(name, "value"), NO_BODY))
