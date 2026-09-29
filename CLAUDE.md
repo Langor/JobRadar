@@ -4,10 +4,10 @@ JobRadar pulls vacancies straight from company ATS endpoints and career sites, k
 history, scores them against a profile with a visible breakdown, and turns the archive into
 skill-frequency analytics. One modular monolith, one deployable.
 
-**Status: the design is done and the build skeleton exists; there is no feature code yet.** Twenty-two
-decisions are recorded in `docs/adr/`, with the data model, module boundaries and deferred work in
-`docs/design/`. Those files are the specification. This file exists so a fresh session does not have to
-rediscover them.
+**Status: the design is done, and the build skeleton and the full schema exist; there is no feature code
+yet.** Twenty-three decisions are recorded in `docs/adr/`, with the data model, module boundaries and
+deferred work in `docs/design/`. Those files are the specification. This file exists so a fresh session
+does not have to rediscover them.
 
 ## Read before touching
 
@@ -26,6 +26,7 @@ rediscover them.
 | People, intents, subscriptions, delta, delivery | 0015, 0016 |
 | Platform versions, dependencies | 0019 |
 | Deployment, memory budget | 0020 |
+| Persistence, SQL, which package writes each table | 0023 |
 
 Also: `docs/design/data-model.md`, `docs/design/modules.md`, `docs/design/deferred.md`, and
 `docs/design/source-research.md` — which sources work, which do not, and the evidence for each. Check it
@@ -65,6 +66,9 @@ an ADR — do not deviate silently.
 - Tests never touch the network. Recorded fixtures live in `src/test/resources/fixtures/`, never in a
   directory called `data` — see the note at the bottom of `.gitignore`.
 - Exceptions are handled explicitly; nothing is swallowed.
+- **Persistence is hand-written SQL through `JdbcClient`** — no JPA, no Hibernate, no repository
+  framework (ADR-0023). Each table has one writing package, listed in `docs/design/modules.md`; values are
+  always named parameters; every statement has a test against a real Postgres.
 
 ## Build
 
