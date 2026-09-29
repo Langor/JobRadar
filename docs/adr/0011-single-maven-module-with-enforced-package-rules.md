@@ -58,3 +58,41 @@ Negative, accepted:
 
 Revisit when: Harvesting needs to be reused by a second real domain. The move is mechanical, and only
 then does it earn its own schema.
+
+## Addendum, 2026-09-13: how each rule is actually checked
+
+"Enforced by an architecture test" is literally true of three rules and needs qualifying for two. Rule by
+rule:
+
+| Rule | Check | Why this form |
+|---|---|---|
+| 1. Harvesting depends on no domain package | ArchUnit, plus a source scan of `harvest` for the words vacancy, company and skill | Dependencies are visible in bytecode; vocabulary lives in comments and literals |
+| 2. Foreign keys point the same way as code | A test that reads the Flyway migrations: a `harvest` table may reference only `harvest`, a `radar` table `radar` and `harvest`, a `person` table any of the three. Unqualified table names in DDL are rejected | Bytecode knows nothing about the schema. Rejecting unqualified names closes the obvious bypass through `search_path` |
+| 3. Provider names only in `radar.adapter` | ArchUnit over class, field and method names, plus a source scan of `src/main` | ArchUnit cannot see string literals or comments. Matching is on whole words after splitting camel case, so `leverage` is not Lever while `SmartRecruitersClient` is caught — invariant 12 applied to the test itself |
+| 4. No HTTP client outside `harvest.fetch` | ArchUnit: no dependency on `java.net.http`, `URLConnection`, sockets or socket factories, Spring's client packages, Apache HttpClient, OkHttp, the Jetty or Reactor Netty clients, or Elasticsearch's low-level REST client; no call to `URL.openStream` | — |
+| 5. `web` is a leaf; no cycles between domain packages | ArchUnit | — |
+
+Both scanners are themselves tested against deliberate violations, so a scanner that silently matches
+nothing fails instead of passing.
+
+**Rule 4 needs its scope stated.** It protects third-party hosts — politeness, robots.txt, host limits —
+not the system's own infrastructure. JDBC to Postgres is outside it. So is the typed Elasticsearch
+client, which Spring Boot constructs and the domain only injects. Constructing Elasticsearch's low-level
+REST client, which is what could point it at an arbitrary host, is forbidden like any other client.
+
+**One case in the design does not fit rule 4 as written**, and is recorded here rather than discovered
+later: **Telegram delivery** in `radar.notify` is an outbound HTTP call to a third-party host. It is not
+harvesting, has nothing to archive, and must not be subject to a run's politeness. It is not decided
+here. When the notification work starts, it needs either a named exception to rule 4 or a second,
+deliberately narrow outbound client — and an ADR saying which.
+
+**Two further rules share the test**, because an invariant that nothing checks is only a comment:
+
+- **Time is injected (invariant 9).** No call to the no-argument `now()` of the `java.time` types,
+  `System.currentTimeMillis()`, `Calendar.getInstance()` or `new Date()` anywhere; `Clock.systemUTC()` and
+  `Clock.systemDefaultZone()` only in the one place that builds the application's `Clock` bean.
+  `System.nanoTime()` stays allowed: it measures elapsed time and cannot make a date-based rule untestable.
+- **The package layout is the one in `docs/design/modules.md`.** The direct children of `harvest` and
+  `radar` are exactly the documented ones. This is also what keeps the other rules honest while most
+  domain packages are still empty: ArchUnit cannot tell an empty package from a misspelled pattern, and
+  the layout check can.

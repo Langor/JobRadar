@@ -1,0 +1,49 @@
+# The local stack: PostgreSQL and Elasticsearch, sized by the memory budget of ADR-0020.
+# The application joins this file with the deployment work; until then it runs from the IDE or ./mvnw.
+# Ports are bound to 127.0.0.1 because the credentials below are for a developer's machine only.
+name: jobradar
+
+services:
+  postgres:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_DB: jobradar
+      POSTGRES_USER: jobradar
+      POSTGRES_PASSWORD: jobradar
+    command: ["postgres", "-c", "shared_buffers=256MB"]
+    ports:
+      # 5433 on the host, because a locally installed Postgres usually holds 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # Postgres 18 images keep PGDATA in a versioned directory below this path.
+      - postgres-data:/var/lib/postgresql
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobradar -d jobradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  elasticsearch:
+    image: elasticsearch:9.5.3
+    environment:
+      discovery.type: single-node
+      # The heap is a fraction of the container limit, never equal to it: the rest holds metaspace, code
+      # cache, thread stacks and direct buffers, and a JVM that outgrows its cgroup dies without a heap dump.
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+      # Local only: one node on the loopback interface. Security for production is settled with deployment.
+      xpack.security.enabled: "false"
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    mem_limit: 1750m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  postgres-data:
+  elasticsearch-data:
