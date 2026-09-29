@@ -6,14 +6,13 @@ import static dev.jobradar.migration.MarketRows.NOON;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jobradar.migration.MarketRows.Market;
+import dev.jobradar.testing.DatabaseTest;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,8 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Each constraint of the radar schema that holds an invariant, tested by a row it accepts and a row it
  * refuses. A refused statement aborts the transaction, so it always comes last in a test.
  */
-@SpringBootTest
-@Import(TestDatabase.class)
+@DatabaseTest
 @Transactional
 class RadarSchemaTest {
 

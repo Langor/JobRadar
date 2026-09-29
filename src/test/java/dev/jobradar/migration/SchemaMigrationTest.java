@@ -4,14 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jobradar.harvest.fetch.FetchErrorKind;
+import dev.jobradar.testing.DatabaseTest;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * application starts and that the schema is the one data-model.md describes. The constraints of radar and
  * person are tested in their own classes.
  */
-@SpringBootTest
-@Import(TestDatabase.class)
+@DatabaseTest
 @Transactional
 class SchemaMigrationTest {
 
