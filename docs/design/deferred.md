@@ -85,3 +85,14 @@ Not postponed features but loose ends the first build left, each with the work t
 | Kubernetes manifests | Manifests, schema validation, `kubectl --dry-run` and the kind deploy in CI are not written yet | The deployment work | ADR-0020 |
 | Elasticsearch headroom | Idle, it uses 1.4–1.5 GB of its 1.75 GB container limit — the estimate held, the margin is thin | Deployment, or the first OOM kill. The first lever is a 512 MB heap | ADR-0020 |
 | Dynamic agent warning | Mockito's byte-buddy agent attaches itself in the test JVM; the JDK warns now and will refuse by default in a later release | The first test that uses Mockito, or the move past Java 25: load it as a `-javaagent` in Surefire | — |
+
+## Open threads from the domain schema
+
+Loose ends of the `radar` and `person` migrations, each with the work that has to pick it up.
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Presence change events | ADR-0005 rule 6 records a "reappeared" event, and ADR-0016 delivers four kinds of change; the schema has no table for them. They are derivable from the observation journal, so adding one later is an additive migration | The presence work, together with the delta of ADR-0016 | ADR-0005, ADR-0016 |
+| Reading scope for a run | `radar.board_scope` is a history, and nothing reads it yet. The scope in force for run N is the row with the greatest `effective_from_run_id` not above N, a null run counting as the lowest | Board selection in `radar.scan`, and presence if absence ever depends on scope | ADR-0014 addendum |
+| Normalised fields without a version | `posting_content.title_normalised`, `city_normalised` and `company.normalised_name` depend on the normalisation rules but carry no version, unlike `posting.similarity_key`. Either they are recomputed in place with the key, or they move beside it | The interpretation work, before the first normalisation rule changes | ADR-0008 |
+| What the rule set hash covers | `content_hash` is computed by the application. Over the file's bytes, reformatting a file registers a new version; over canonical content, it does not. The second is the intended meaning | Rule set registration on startup | ADR-0008 |

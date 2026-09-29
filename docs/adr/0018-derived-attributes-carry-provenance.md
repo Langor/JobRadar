@@ -59,3 +59,21 @@ Negative, accepted:
   patterns).
 - The "needs a human look" bucket will be non-empty every week, which is honest but is still work for
   the reader.
+
+## Addendum, 2026-09-29: a manual override lives with the person who made it
+
+The first data model recorded a manual override twice: as `manual` provenance in `radar.attribute`, and
+as an `attribute_override` annotation in `person.annotation`. The schema keeps only the second.
+
+- **An override is authored.** Point 2 above wants it to outrank everything and survive recomputation;
+  ADR-0010 wants human judgement kept with its author, date and reason. An author makes it personal
+  data, so it belongs in `person` (invariant 14), and erasing the author removes it.
+- **Invariant 7 becomes structural.** Recomputation writes to `radar` only, so it cannot overwrite what
+  it cannot reach, whatever a future bug in the recompute job does.
+- **Market slices stay free of one reader's judgement.** ADR-0017 describes the market with "no tie to
+  any particular CV"; an override that entered `radar` would enter every slice.
+
+The effective value for a reader is therefore their override when one exists, and otherwise the
+effective value in `radar`. `radar.attribute.provenance` is `provider_field`, `markup` or
+`text_inference`, and an override accepts exactly the closed vocabularies `radar.attribute` accepts,
+which a test inserts from one shared list.

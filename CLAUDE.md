@@ -91,9 +91,15 @@ Worth knowing before the first change:
 - Formatting is palantir-java-format through Spotless, and `verify` fails on unformatted code. The
   formatter cannot wrap a text block chained into a call, so put such SQL in a local variable first, or
   Checkstyle's line limit fails instead.
-- Only `harvest` has tables so far; `radar` and `person` are empty schemas. Migrations go in
-  `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
-  schema-qualified, or `ForeignKeyDirectionTest` fails.
+- All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`); no Java reads them yet.
+  Migrations go in `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every
+  `REFERENCES` schema-qualified, or `ForeignKeyDirectionTest` fails.
+- Database tests `@Import(TestDatabase.class)` rather than declaring their own `@Container`: one cached
+  context, one Postgres for all of them. `MarketRows` and `PersonRows` insert the smallest valid row of
+  each table.
+- A refused statement aborts the test's transaction, so in a constraint test the refusal comes last.
+  Assert it with `Constraints.assertViolates(name, …)`, which checks the constraint's name: a row that
+  trips a NOT NULL on the way would otherwise pass a test meant for a CHECK.
 - `ArchitectureRulesTest`, `SourceVocabularyTest`, `ForeignKeyDirectionTest` and `PackageLayoutTest` are
   ADR-0011 and invariants 1 and 9 in executable form. When one fails, the change needs rethinking, not the
   test; the ADR-0011 addendum says what each one guards.
@@ -105,7 +111,8 @@ Worth knowing before the first change:
 
 ## Schema conventions
 
-Set by `V2__harvest.sql`. Further migrations follow them unless an ADR says otherwise.
+Set by `V2__harvest.sql`, extended by V3 and V4. Further migrations follow them unless an ADR says
+otherwise.
 
 - Keys are `bigint GENERATED ALWAYS AS IDENTITY`; Java refers to them through typed id records such as
   `RunId`, `SourceId` and `SnapshotId`.
@@ -118,6 +125,12 @@ Set by `V2__harvest.sql`. Further migrations follow them unless an ADR says othe
 - An invariant the database can hold is a named `CHECK` constraint rather than a habit of the code that
   writes the rows; `snapshot_is_addressed_by_its_body` is the model to copy.
 - Postgres does not index foreign keys by itself. Index the ones that queries follow.
+- A reference to `radar.rule_set_version` carries the kind it expects as a stored constant
+  (`dictionary_kind text NOT NULL GENERATED ALWAYS AS ('dictionary') STORED`) and a foreign key over both
+  columns to `(id, kind)`. `RadarSchemaTest` fails on a plain single-column reference, and it counts the
+  references, so a new one updates that count.
+- Cascades stay inside `person`, where erasure is one `DELETE` of a person row (invariant 14). A new
+  `person` table also needs its owner query in `PersonErasureTest`, which fails until it has one.
 
 ## Never commit
 
