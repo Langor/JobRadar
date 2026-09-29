@@ -1,5 +1,6 @@
 package dev.jobradar.migration;
 
+import static dev.jobradar.migration.Constraints.assertViolates;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -110,6 +111,87 @@ class SchemaMigrationTest {
 
             assertThat(inserted).as(kind.name()).isEqualTo(1);
         }
+    }
+
+    @Test
+    void acceptsTheCompletenessEachOutcomeAllows() {
+        MarketRows rows = new MarketRows(jdbc);
+        long source = rows.source();
+
+        assertThat(insertAttempt(rows.run(), source, "'ok_full'", "'complete'")).isEqualTo(1);
+        assertThat(insertAttempt(rows.run(), source, "'ok_partial'", "'partial_structural'"))
+                .isEqualTo(1);
+        // A 304 inherits the completeness of the snapshot it points at, whichever that was (ADR-0005).
+        assertThat(insertAttempt(rows.run(), source, "'not_modified'", "'partial_truncated'"))
+                .isEqualTo(1);
+        assertThat(insertAttempt(rows.run(), source, "'not_modified'", "NULL")).isEqualTo(1);
+        assertThat(insertAttempt(rows.run(), source, "'transient_error'", "NULL"))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void refusesAFullListingThatIsNotComplete() {
+        MarketRows rows = new MarketRows(jdbc);
+        long source = rows.source();
+
+        // Invariant 3: only a complete listing is evidence of absence.
+        assertViolates(
+                "fetch_attempt_completeness_fits_the_outcome",
+                () -> insertAttempt(rows.run(), source, "'ok_full'", "'partial_truncated'"));
+    }
+
+    @Test
+    void refusesAFullListingWithoutItsCompleteness() {
+        MarketRows rows = new MarketRows(jdbc);
+        long source = rows.source();
+
+        assertViolates(
+                "fetch_attempt_completeness_fits_the_outcome",
+                () -> insertAttempt(rows.run(), source, "'ok_full'", "NULL"));
+    }
+
+    @Test
+    void refusesCompletenessOnAFailedAttempt() {
+        MarketRows rows = new MarketRows(jdbc);
+        long source = rows.source();
+
+        assertViolates(
+                "fetch_attempt_completeness_fits_the_outcome",
+                () -> insertAttempt(rows.run(), source, "'transient_error'", "'complete'"));
+    }
+
+    @Test
+    void refusesRulesFromARobotsFileThatWasNotRead() {
+        String sql = """
+                INSERT INTO harvest.robots_cache (host, body, availability, fetched_at, expires_at)
+                VALUES (:host, :body, :availability, :fetchedAt, :expiresAt)""";
+        jdbc.sql(sql)
+                .param("host", "boards.example.org")
+                .param("body", "User-agent: *\nDisallow: /private")
+                .param("availability", "available")
+                .param("fetchedAt", NOON)
+                .param("expiresAt", NOON.plusDays(1))
+                .update();
+
+        assertViolates(
+                "robots_cache_rules_only_when_available",
+                () -> jdbc.sql(sql)
+                        .param("host", "careers.example.org")
+                        .param("body", "User-agent: *\nDisallow: /")
+                        .param("availability", "unreachable")
+                        .param("fetchedAt", NOON)
+                        .param("expiresAt", NOON.plusHours(1))
+                        .update());
+    }
+
+    private int insertAttempt(long run, long source, String outcome, String completeness) {
+        String template = """
+                INSERT INTO harvest.fetch_attempt (run_id, source_id, url, outcome, completeness)
+                VALUES (:run, :source, 'https://boards.example.org/', %s, %s)""";
+        return jdbc.sql(template.formatted(outcome, completeness))
+                .param("run", run)
+                .param("source", source)
+                .update();
     }
 
     private List<String> tablesOf(String schema) {
