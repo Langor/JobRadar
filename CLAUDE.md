@@ -4,10 +4,10 @@ JobRadar pulls vacancies straight from company ATS endpoints and career sites, k
 history, scores them against a profile with a visible breakdown, and turns the archive into
 skill-frequency analytics. One modular monolith, one deployable.
 
-**Status: the design is done, and the build skeleton and the full schema exist; there is no feature code
-yet.** Twenty-three decisions are recorded in `docs/adr/`, with the data model, module boundaries and
-deferred work in `docs/design/`. Those files are the specification. This file exists so a fresh session
-does not have to rediscover them.
+**Status: the design is done; the full schema and the harvest intake path — fetch, robots.txt, host
+limits, archive, runs — exist; nothing in `radar` has code yet.** Twenty-three decisions are recorded in
+`docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
+the specification. This file exists so a fresh session does not have to rediscover them.
 
 ## Read before touching
 
@@ -95,18 +95,29 @@ Worth knowing before the first change:
 - Formatting is palantir-java-format through Spotless, and `verify` fails on unformatted code. The
   formatter cannot wrap a text block chained into a call, so put such SQL in a local variable first, or
   Checkstyle's line limit fails instead.
-- All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`); no Java reads them yet.
-  Migrations go in `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every
-  `REFERENCES` schema-qualified, or `ForeignKeyDirectionTest` fails.
-- Database tests `@Import(TestDatabase.class)` rather than declaring their own `@Container`: one cached
-  context, one Postgres for all of them. `MarketRows` and `PersonRows` insert the smallest valid row of
-  each table.
+- All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`); only
+  `harvest` has Java that reads and writes them. Migrations go in
+  `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
+  schema-qualified, or `ForeignKeyDirectionTest` fails.
+- Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
+  context — no properties, no dynamic property sources — so all of them share one cached context and one
+  Postgres. A test that needs other settings builds its objects by hand, as `FetcherHarness` does.
+  `MarketRows`, `PersonRows` and `HarvestRows` insert the smallest valid row of each table.
+- **A fetch refuses to run inside a database transaction** (ADR-0022 addendum of 2026-09-29): its intake
+  commits on its own so a failed parse cannot roll the archive back. Tests that fetch are therefore not
+  `@Transactional`; `HttpFetcherTest` removes the rows of its WireMock hosts after each test instead.
+- Transport tests use WireMock through `WireMockExtension` with `gzipDisabled(true)`, so compression is
+  what the stub says, and never leave the loopback interface. WireMock serves `localhost` and `127.0.0.1`
+  as two hosts, which is how cross-host redirects are tested.
 - A refused statement aborts the test's transaction, so in a constraint test the refusal comes last.
   Assert it with `Constraints.assertViolates(name, …)`, which checks the constraint's name: a row that
   trips a NOT NULL on the way would otherwise pass a test meant for a CHECK.
 - `ArchitectureRulesTest`, `SourceVocabularyTest`, `ForeignKeyDirectionTest` and `PackageLayoutTest` are
-  ADR-0011 and invariants 1 and 9 in executable form. When one fails, the change needs rethinking, not the
-  test; the ADR-0011 addendum says what each one guards.
+  ADR-0011 and invariants 1 and 9 in executable form, and `TableWritersTest` is ADR-0023's one writer per
+  table. When one fails, the change needs rethinking, not the test; the ADR-0011 addendum says what each
+  of the first four guards. SQL that writes a table goes in the package modules.md names for it.
+- The harvest root package holds `UserAgent`: `JobRadar/0.1 (personal job-search agent)`, with no contact
+  and no link on purpose (ADR-0013 addendum). Do not add either.
 - Provider names are matched as whole words after splitting camel case, so ordinary English words that
   are also provider names — lever, workable, workday — fail `SourceVocabularyTest` anywhere in `src/main`
   outside `radar.adapter`, comments included. Rephrase; do not weaken the scan.

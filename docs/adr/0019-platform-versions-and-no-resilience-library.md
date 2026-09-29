@@ -89,3 +89,13 @@ Not verified yet, because nothing in the first build exercises it: **WireMock**.
 3.13.x while 4.0 has been in beta for over a year, and no statement of JUnit Jupiter 6 support was found.
 That check belongs to the first transport test. The fallback, if the JUnit extension does not work, is
 driving `WireMockServer` directly.
+
+## Addendum, 2026-09-29: WireMock, verified at the first transport test
+
+The open question above is closed. `org.wiremock:wiremock-standalone` 3.13.2 is the test dependency, and
+its JUnit extension, `WireMockExtension` registered with `@RegisterExtension`, works on JUnit Jupiter 6:
+the transport tests run through it. The fallback of driving `WireMockServer` by hand was not needed.
+
+The standalone artifact rather than `org.wiremock:wiremock` is deliberate: it shades the Jetty 11 that
+WireMock 3 runs on. The plain artifact would take its Jetty version from Boot's dependency management,
+which manages a newer line, and fail at runtime.

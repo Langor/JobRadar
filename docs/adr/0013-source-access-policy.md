@@ -97,3 +97,18 @@ Negative, accepted:
 - One adapter (SmartRecruiters) rests on CSS selectors and will break more often than the others.
 - Microdata and JSON-LD both need support, which is more work than either alone.
 - Attribution obligations create a coupling between a source and the presentation layer.
+
+## Addendum, 2026-09-29: the User-Agent carries no contact
+
+Point 8 said the User-Agent carries a contact address, supplied by configuration. It does not. The
+header is `JobRadar/0.1 (personal job-search agent)`: the project names itself and says what it is, and
+nothing more — no address, and no link to the repository.
+
+The reason is the owner's exposure. Every request of every run sends the header to third-party hosts
+and into their logs, so a contact in it is a personal address handed to everyone the tool reads. For a
+personal tool that is a cost with no matching benefit: a site that objects says so in its robots.txt,
+which is honoured, and the rates are conservative whatever the header says.
+
+What point 8 was for still holds. The agent is never a browser and never another crawler, and the
+product token `JobRadar` is stable, so a site can address a robots.txt group to it by name. Only the
+channel for a site to write back is given up.
