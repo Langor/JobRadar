@@ -3,7 +3,7 @@
 Pulls vacancies straight from company ATS endpoints, keeps their full history, scores them
 transparently against a profile, and turns the accumulated archive into skill-frequency analytics.
 
-**Status: design, plus a build skeleton and the database schema, with no feature code yet.** What this
+**Status: design, the database schema and the harvest intake path; the domain has no code yet.** What this
 repository holds today is the reasoning, and it is meant to be read in this order:
 
 - [docs/adr/](docs/adr/) — twenty-three architecture decision records, each with context, options,

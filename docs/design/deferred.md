@@ -80,7 +80,7 @@ Not postponed features but loose ends the first build left, each with the work t
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
 | Telegram delivery against rule 4 | An outbound HTTP call to a third-party host that is not harvesting, has nothing to archive and must not wait on a run's politeness | The notification work, before any delivery code | ADR-0011 addendum |
-| WireMock on JUnit 6 | The stable line is 3.13.x and 4.0 has been in beta for over a year; no statement of JUnit Jupiter 6 support was found | The first transport test. Fallback: drive `WireMockServer` directly, without the JUnit extension | ADR-0019 addendum |
+| WireMock on JUnit 6 | **Closed.** `wiremock-standalone` 3.13.2, and its JUnit extension works on JUnit Jupiter 6 | — | ADR-0019 addendum of 2026-09-29 |
 | ShedLock library | `harvest.shedlock` exists, the dependency does not | Run orchestration | ADR-0006, ADR-0019 addendum |
 | Kubernetes manifests | Manifests, schema validation, `kubectl --dry-run` and the kind deploy in CI are not written yet | The deployment work | ADR-0020 |
 | Elasticsearch headroom | Idle, it uses 1.4–1.5 GB of its 1.75 GB container limit — the estimate held, the margin is thin | Deployment, or the first OOM kill. The first lever is a 512 MB heap | ADR-0020 |
@@ -96,4 +96,14 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 | Reading scope for a run | `radar.board_scope` is a history, and nothing reads it yet. The scope in force for run N is the row with the greatest `effective_from_run_id` not above N, a null run counting as the lowest | Board selection in `radar.scan`, and presence if absence ever depends on scope | ADR-0014 addendum |
 | Normalised fields without a version | `posting_content.title_normalised`, `city_normalised` and `company.normalised_name` depend on the normalisation rules but carry no version, unlike `posting.similarity_key`. Either they are recomputed in place with the key, or they move beside it | The interpretation work, before the first normalisation rule changes | ADR-0008 |
 | What the rule set hash covers | `content_hash` is computed by the application. Over the file's bytes, reformatting a file registers a new version; over canonical content, it does not. The second is the intended meaning | Rule set registration on startup | ADR-0008 |
-| One writer per table | ADR-0023 gives each table one writing package (`modules.md`), and keeps `radar.search` and `radar.market` from reading `person`. Nothing checks either yet: a source scan for writing statements and `person.` references outside the allowed packages, in the manner of `SourceVocabularyTest` and tested against deliberate violations | The first repository in `src/main` | ADR-0023 |
+| One writer per table | **Closed.** `TableWritersTest` checks both rules; columns are not told apart, so the column exceptions of modules.md are held by review | — | ADR-0023 addendum |
+
+## Open threads from the intake path
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Abandoned runs | A run left `running` by a process that died is meant to be marked `abandoned` at the next start. That needs to know nobody holds the run, which is ShedLock's job | Run orchestration, with ShedLock | ADR-0006 |
+| Robots verdict and source state | `robots_state` records the latest verdict on a source's requests; `state` never moves to `blocked_by_robots` by itself, because a robots.txt can change back | The source registry work: deciding when a blocked verdict becomes a state, and who confirms it | ADR-0014 |
+| robots.txt is not retried | One failed read marks the host unreachable for an hour, and so disallowed, unless an earlier copy is cached. Conservative, and cheap to change | The first real source that loses a run to it | RFC 9309, ADR-0013 |
+| A host's limit is sized once | A host's semaphore takes the concurrency of the first policy it meets; a policy changed while the application runs takes effect after a restart | When policies change at run time, i.e. with an admin UI for sources | ADR-0019 |
+| Content type of a shared snapshot | A snapshot keeps the content type and charset of the first response that carried its body. The page's own `Content-Type` is in `fetch_page.response_headers`, and that is the one to decode with | The first adapter that decodes text | ADR-0003 |

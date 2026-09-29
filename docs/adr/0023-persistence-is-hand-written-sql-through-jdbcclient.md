@@ -102,3 +102,12 @@ Negative, accepted:
 - The single-writer rule is not enforced yet. A source scan for writing statements outside the owning
   package, in the manner of `SourceVocabularyTest`, arrives with the first repository in `src/main`
   (`docs/design/deferred.md`).
+
+## Addendum, 2026-09-29: the single-writer rule is checked
+
+The rule arrived with the first SQL in `src/main`. `TableWritersTest` reads the SQL in the Java sources
+and fails on an insert, update, delete or merge of a table outside its writing package, on a write to a
+table modules.md gives no writer, and on any mention of `person` tables in `radar.search` or
+`radar.market`. Like the other scanners it is tested against deliberate violations. It does not tell
+columns apart: a package allowed to update some columns of a table could update the others too, so the
+column exceptions of modules.md are held by review.

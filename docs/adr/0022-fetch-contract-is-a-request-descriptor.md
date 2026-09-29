@@ -105,3 +105,33 @@ Settled together with the timeouts:
   skipped. A switch over it is checked for exhaustiveness by the compiler. The attempt-level outcomes
   `ok_full`, `ok_partial` and `parse_error` are deliberately absent: completeness is the adapter's verdict
   over a whole attempt, not a property of one request.
+
+## Addendum, 2026-09-29: what building the transport settled
+
+Measured before writing it, on JDK 25.0.4.1 against local sockets: the JDK client's connect timeout
+covers the TLS handshake as well as TCP — a server that accepts and never speaks produced
+`HttpConnectTimeoutException` after the connect timeout — while its request timeout ends when the
+response headers arrive. A body trickling in for six seconds was read to the end under a one-second
+request timeout. So `connect` and `response` map onto the client, one client per distinct connect
+timeout, and `total` is a deadline Harvesting keeps over the whole exchange, cancelling it when it
+passes.
+
+Settled with it:
+
+- **Compression is Harvesting's.** It sends `Accept-Encoding: gzip`, decompresses, and archives the body
+  decompressed, as ADR-0003 requires. `Accept-Encoding` joins the headers a request may not set, or an
+  adapter could have compressed bytes archived as if they were the body.
+- **A body has a cap**, 16 MB by default, applied before and after decompression. Past it the exchange is
+  abandoned with the new error kind `body_too_large`, so neither an endless stream nor a compressed bomb
+  can exhaust the heap within the total timeout.
+- **Redirects are followed by Harvesting, not by the client,** up to five, and only for GET. Each hop is a
+  page of its own and passes robots.txt and its host's limit, so a redirect to another host is no way
+  around either. Following a redirect of a POST would ask a different question, so it fails instead.
+- **HTTP/1.1 is pinned**, so production and the tests speak the same protocol.
+- **A fetch runs outside any database transaction.** Each exchange is recorded in its own short
+  transaction after the network has answered; a caller's transaction around a fetch would be held open
+  for as long as the network takes, and a parse failing later in it would roll the archive back
+  (ADR-0006). The fetcher refuses to run inside one rather than relying on callers to remember.
+- **Validators come from the archive.** An adapter asks for the validators of the last successful
+  response to the same request, and a 304 points at that response's snapshot. Validators with no archived
+  response behind them are refused before anything is sent.

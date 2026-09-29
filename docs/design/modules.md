@@ -71,7 +71,9 @@ cached in another package's table, it writes those columns only, and they are li
 |---|---|---|
 | `harvest.source` | `harvest.source` | — |
 | `harvest.robots_cache` | `harvest.robots` | — |
-| `harvest.run`, `harvest.fetch_attempt`, `harvest.fetch_page` | `harvest.run` | — |
+| `harvest.run` | `harvest.run` | — |
+| `harvest.fetch_attempt` | `harvest.run`, which opens it and records the adapter's verdict | `error_kind`, `http_status`, `error_message`, `duration_ms`: `harvest.fetch` |
+| `harvest.fetch_page` | `harvest.fetch`, one row per exchange | — |
 | `harvest.snapshot` | `harvest.archive` | — |
 | `harvest.shedlock` | the ShedLock library | — |
 | `radar.rule_set_version` | `radar.interpretation` — one registration mechanism for every kind (ADR-0008); scoring and market already depend on interpretation | — |
@@ -84,6 +86,9 @@ cached in another package's table, it writes those columns only, and they are li
 | `radar.projection_state` | `radar.search` | — |
 | `person.person`, `person.intent`, `person.intent_board`, `person.delivery_channel`, `person.subscription`, `person.annotation` | `radar.person`; a report advances `intent.last_reviewed_run_id` through it | `subscription.last_delivered_run_id`: `radar.notify` |
 | `person.notification` | `radar.notify` | — |
+
+The table is checked by `TableWritersTest`, which reads the SQL in `src/main/java`; it does not tell columns
+apart, so the column exceptions above are held by review.
 
 Reads may join across the tables of the reader's own context and of the contexts it depends on.
 `harvest` reads nothing in `radar` or `person`; `radar.search` and `radar.market` read nothing in

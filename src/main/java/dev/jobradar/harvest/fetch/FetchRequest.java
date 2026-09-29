@@ -26,11 +26,11 @@ public record FetchRequest(
         ConditionalValidators validators,
         boolean retryable) {
 
-    // Identification is honest and uniform (ADR-0013 §8), conditional requests have one path through the
-    // validators, and framing belongs to the transport. An adapter setting any of these would be working
-    // around Harvesting rather than through it.
+    // Identification is honest and uniform (ADR-0013 §8), compression is Harvesting's because the archive holds
+    // bodies decompressed (ADR-0003), conditional requests have one path through the validators, and framing
+    // belongs to the transport. An adapter setting any of these would be working around Harvesting.
     private static final Set<String> HEADERS_OWNED_BY_HARVESTING =
-            Set.of("user-agent", "if-none-match", "if-modified-since", "host", "content-length");
+            Set.of("user-agent", "accept-encoding", "if-none-match", "if-modified-since", "host", "content-length");
 
     public FetchRequest {
         Objects.requireNonNull(method, "method");

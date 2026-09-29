@@ -3,13 +3,12 @@ package dev.jobradar.migration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jobradar.migration.MarketRows.Market;
+import dev.jobradar.testing.DatabaseTest;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
  * harvest. The person's rows sit on real market rows — postings, content, scores, runs, snapshots — so a
  * cascade that leaked out of person would have something to destroy.
  */
-@SpringBootTest
-@Import(TestDatabase.class)
+@DatabaseTest
 @Transactional
 class PersonErasureTest {
 

@@ -19,40 +19,51 @@ dependency rules (ADR-0011). Erasing a person deletes their rows in `person` and
 | Column | Notes |
 |---|---|
 | `id`, `key` | `key` is the stable canonical identifier, e.g. `greenhouse:amdaris` |
-| `host`, `base_url` | `host` is the unit of politeness and of failure (ADR-0013, ADR-0019) |
-| `politeness_delay_ms`, `max_concurrency` | per host, enforced by a keyed semaphore |
-| `robots_state`, `robots_checked_at` | `allowed` / `blocked` / `unknown` |
+| `host`, `base_url` | `host` is the unit of politeness and of failure (ADR-0013, ADR-0019): the lower-case host name, with the port only when the address names one |
+| `politeness_delay_ms`, `max_concurrency` | per host, enforced by a keyed semaphore; a host shared by several sources gets the strictest of their policies, and a `Crawl-delay` in its robots.txt is a floor on the delay |
+| `robots_state`, `robots_checked_at` | `allowed` / `blocked` / `unknown`: the latest verdict on the source's own requests. It does not change `state` |
 | `state` | `candidate` / `active` / `disabled` / `blocked_by_robots` / `closed` (ADR-0014) |
 | `candidate_verdict` | why a candidate was not connected — the research log as data |
 | `terms_of_use` | e.g. the mandatory followed backlink required by RemoteOK (ADR-0013) |
-| `last_success_at`, `consecutive_failures` | health across runs, deliberately not in library memory (ADR-0019) |
+| `last_success_at`, `consecutive_failures` | health across runs, deliberately not in library memory (ADR-0019); moved one step per attempt by the adapter's verdict, so a parse error counts and a skipped attempt does not |
 
 **`harvest.run`** — `id`, `trigger` (`schedule` / `manual`), `started_at`, `finished_at`, `status`
 (`running` / `completed` / `completed_with_errors` / `failed` / `abandoned`), `correlation_id`.
-Counters are **not** stored: they are derived from per-source rows (ADR-0006).
+Counters are **not** stored: they are derived from per-source rows (ADR-0006). The status a run is closed
+with comes from its attempts: all successful (`ok_full`, `ok_partial`, `not_modified`) is `completed`, none
+is `failed`, anything between is `completed_with_errors`; an attempt left without a verdict counts as
+unsuccessful.
 
-**`harvest.fetch_attempt`** — one attempt to read one source in one run.
+**`harvest.fetch_attempt`** — one attempt to read one source in one run. The transport opens it with its
+first exchange and writes the error and duration columns; the adapter closes it with the outcome and
+completeness (ADR-0002).
 
 | Column | Notes |
 |---|---|
 | `run_id`, `source_id`, `url` | |
 | `outcome` | `ok_full` / `ok_partial` / `not_modified` / `not_found` / `blocked_by_robots` / `transient_error` / `parse_error` / `skipped` (ADR-0005) |
-| `completeness` | `complete` / `partial_structural` / `partial_truncated` — only `complete` is evidence of absence |
-| `http_status`, `error_kind`, `error_message`, `duration_ms` | `error_kind` is an enum so metrics can count error types |
-| `etag`, `last_modified` | validators for the next conditional request |
+| `completeness` | `complete` / `partial_structural` / `partial_truncated` — only `complete` is evidence of absence. A CHECK ties it to the outcome: `ok_full` is complete, `ok_partial` is partial, `not_modified` inherits either from its snapshot, every other outcome has none (invariant 3) |
+| `http_status`, `error_kind`, `error_message`, `duration_ms` | the last failure of the attempt, if any, and the time its exchanges took. `error_kind` is an enum so metrics can count error types; `body_too_large` is a body over the configured cap |
 
 **`harvest.fetch_page`** — `fetch_attempt_id`, `page_no`, `snapshot_id`, `url`, `method`,
 `request_body`, `http_status`, `response_headers` (jsonb), `requested_at`, `received_at`. A paginated
 board is several pages of one attempt; a 304 is a page row pointing at the **previous** snapshot
 (ADR-0003). Method and request body are archived with the response, because a page queried by POST
-cannot be replayed without the body that produced it (ADR-0022).
+cannot be replayed without the body that produced it (ADR-0022). Each hop of a redirect is a page of its
+own, with its 3xx and no snapshot. Validators for the next conditional request are read from the
+`response_headers` of the last successful page for the same request, so an attempt of many pages holds no
+second copy of them.
 
 **`harvest.snapshot`** — `id`, `body_sha256` (unique), `body` (bytea, exactly as received),
 `byte_size`, `content_type`, `declared_charset`, `created_at`. Content-addressed, so an unchanged
 board costs a reference rather than another copy. Insertion is insert-on-conflict-do-nothing followed
-by a re-read, never check-then-insert (ADR-0006).
+by a re-read, never check-then-insert (ADR-0006). The body is stored after transport decompression
+(ADR-0003); `content_type` and `declared_charset` are those of the first response that carried it.
 
-**`harvest.robots_cache`** — `host`, `body`, `fetched_at`, `expires_at`.
+**`harvest.robots_cache`** — `host`, `body`, `availability`, `fetched_at`, `expires_at`. `availability` is the
+RFC 9309 state: `available` (read; its rules apply), `unavailable` (4xx; everything allowed) or
+`unreachable` (5xx, 429 or no answer; everything disallowed). Only an available file keeps a body. A file
+is trusted for 24 hours; when its host stops answering, an expired available copy keeps applying.
 
 **`shedlock`** — the standard ShedLock table (ADR-0006).
 
