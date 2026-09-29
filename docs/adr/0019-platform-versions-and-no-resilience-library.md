@@ -55,3 +55,37 @@ Negative, accepted:
   are expected to be fine, and the Elasticsearch client is independent of Boot, but this is verified at
   the first build rather than assumed here. If something is genuinely not ready, that is its own
   decision — not a reason to return to an end-of-life line.
+
+## Addendum, 2026-09-13: verified at the first build
+
+The promise above — "verified at the first build rather than assumed here" — kept. Each line was checked
+against Maven Central metadata and the project's own release notes or compatibility matrix, then
+exercised by the skeleton build wherever the skeleton uses it. ShedLock is the one line not exercised
+yet: it arrives with run orchestration.
+
+| Component | Version used | Evidence of readiness for Boot 4.1 on Java 25 |
+|---|---|---|
+| Spring Boot | 4.1.1 | System requirements: Java 17 up to and including Java 26 |
+| ShedLock | 7.10.1 | Compatibility matrix: the 7.x line targets Spring 7.0 and Spring Boot 4.x |
+| Flyway | 12.4.0, managed by Boot (13.6.0 exists) | Boot's managed line is the tested pairing; the harvest migration runs on it under Java 25 |
+| Testcontainers | 2.0.5, managed by Boot | The line Boot 4.1 itself is built against |
+| Thymeleaf | 3.1.5, managed by Boot | The Spring integration artifact is still `thymeleaf-spring6` on Spring Framework 7 |
+| Elasticsearch Java client | 9.4.5, managed by Boot (9.5.3 exists) | Requires Java 17 |
+| ArchUnit | 1.5.0, as `archunit-junit6` | Java 25 class files since 1.4.1; a JUnit 6 module since 1.5.0 |
+| Spotless | Maven plugin 3.10.2 | Handles `import module` declarations; formatter versions adjusted for JVM 25 |
+| Checkstyle | 14.1.0 | Parses all Java 25 language features; needs a JRE of 21 or later |
+| SpotBugs | 4.10.4, Maven plugin 4.10.4.1 | Built on ASM 9.10.1, which reads Java 25 class files |
+
+Three details that are not decisions, but would each cost an afternoon to rediscover:
+
+- Boot 4.1 brings JUnit Jupiter 6, so ArchUnit's JUnit 5 artifact is the wrong one: use `archunit-junit6`.
+- Testcontainers 2 renamed every module — `org.testcontainers:postgresql` is now
+  `org.testcontainers:testcontainers-postgresql` — and moved container classes to
+  `org.testcontainers.<module>`. The old coordinates stop at 1.21.4 and are not managed by the 2.x BOM.
+- `maven-checkstyle-plugin` 3.6.0 bundles an older Checkstyle that cannot parse Java 25, so the
+  Checkstyle dependency is overridden explicitly.
+
+Not verified yet, because nothing in the first build exercises it: **WireMock**. Its stable line is
+3.13.x while 4.0 has been in beta for over a year, and no statement of JUnit Jupiter 6 support was found.
+That check belongs to the first transport test. The fallback, if the JUnit extension does not work, is
+driving `WireMockServer` directly.

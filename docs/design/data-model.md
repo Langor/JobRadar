@@ -41,9 +41,11 @@ Counters are **not** stored: they are derived from per-source rows (ADR-0006).
 | `http_status`, `error_kind`, `error_message`, `duration_ms` | `error_kind` is an enum so metrics can count error types |
 | `etag`, `last_modified` | validators for the next conditional request |
 
-**`harvest.fetch_page`** — `fetch_attempt_id`, `page_no`, `snapshot_id`, `url`, `http_status`,
-`response_headers` (jsonb), `requested_at`, `received_at`. A paginated board is several pages of one
-attempt; a 304 is a page row pointing at the **previous** snapshot (ADR-0003).
+**`harvest.fetch_page`** — `fetch_attempt_id`, `page_no`, `snapshot_id`, `url`, `method`,
+`request_body`, `http_status`, `response_headers` (jsonb), `requested_at`, `received_at`. A paginated
+board is several pages of one attempt; a 304 is a page row pointing at the **previous** snapshot
+(ADR-0003). Method and request body are archived with the response, because a page queried by POST
+cannot be replayed without the body that produced it (ADR-0022).
 
 **`harvest.snapshot`** — `id`, `body_sha256` (unique), `body` (bytea, exactly as received),
 `byte_size`, `content_type`, `declared_charset`, `created_at`. Content-addressed, so an unchanged

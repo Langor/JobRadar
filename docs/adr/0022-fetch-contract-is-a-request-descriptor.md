@@ -73,3 +73,35 @@ Negative, accepted:
   amount of unused generality — justified only because it sits exactly on a context boundary.
 - Idempotency of retries becomes per-source configuration rather than a property derived from the HTTP
   method.
+
+## Addendum, 2026-09-13: the three timeouts, named, and the rest of the descriptor
+
+ADR-0002 and ADR-0012 speak of "the three explicit HTTP timeouts" without naming them. The descriptor
+names them, because a timeout nobody can name is a timeout nobody can test.
+
+| Timeout | Bounds | Why it is separate |
+|---|---|---|
+| `connect` | establishing the TCP connection and the TLS handshake | A host that does not answer at all is given up on in seconds, long before a slow but live board would be |
+| `response` | from sending the request until the response headers arrive | Catches a server that accepts the connection and then stalls — the usual failure of an overloaded career site |
+| `total` | the whole exchange, including reading the body | A body that trickles in byte by byte defeats both of the others; without a total bound one source can hold a run hostage |
+
+`connect` and `response` must each fit inside `total`, or they would never fire; the descriptor rejects
+anything else when it is constructed. The values travel with the request rather than living in global
+configuration, because a large board that legitimately streams half a megabyte needs a different `total`
+from a feed of ten items — and that is provider knowledge, which ADR-0002 puts in the adapter.
+
+Settled together with the timeouts:
+
+- **Methods are GET and POST, and only POST carries a body.** Another method is a new enum constant, not
+  a change to the boundary.
+- **Harvesting owns some headers.** `User-Agent` (ADR-0013 §8: honest identification, never
+  impersonation); `If-None-Match` and `If-Modified-Since`, which come from the descriptor's validators so
+  that there is one path to a 304, not two; and the framing headers `Host` and `Content-Length`. A
+  descriptor that sets any of them is rejected, as is a header value containing a line break.
+- **The result never carries the body.** A fetch returns an outcome and a reference to the archived
+  snapshot; the bytes are reachable only through the archive. ADR-0002's second rule becomes structural:
+  an adapter cannot parse the in-flight response, because it never receives it.
+- **The result is a closed set of cases:** archived, not modified, not found, blocked by robots, failed,
+  skipped. A switch over it is checked for exhaustiveness by the compiler. The attempt-level outcomes
+  `ok_full`, `ok_partial` and `parse_error` are deliberately absent: completeness is the adapter's verdict
+  over a whole attempt, not a property of one request.

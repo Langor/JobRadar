@@ -4,9 +4,10 @@ JobRadar pulls vacancies straight from company ATS endpoints and career sites, k
 history, scores them against a profile with a visible breakdown, and turns the archive into
 skill-frequency analytics. One modular monolith, one deployable.
 
-**Status: the design is done and the code is not started.** Twenty-one decisions are recorded in
-`docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files
-are the specification. This file exists so a fresh session does not have to rediscover them.
+**Status: the design is done and the build skeleton exists; there is no feature code yet.** Twenty-two
+decisions are recorded in `docs/adr/`, with the data model, module boundaries and deferred work in
+`docs/design/`. Those files are the specification. This file exists so a fresh session does not have to
+rediscover them.
 
 ## Read before touching
 
@@ -67,10 +68,35 @@ an ADR — do not deviate silently.
 
 ## Build
 
-No build exists yet. The first implementation session creates it: Maven, Java 25, Spring Boot 4.1,
-PostgreSQL with Flyway, Elasticsearch 9 via the official Java client, Thymeleaf with HTMX,
-Testcontainers and WireMock. When it exists, document the real commands here — at minimum how to run
-the full verification and how to start the local stack.
+Java 25 (Temurin), Maven through the wrapper (3.9.16), Docker. Versions and the evidence behind each: the
+ADR-0019 addendum. On Windows outside Git Bash, use `mvnw.cmd` in place of `./mvnw`.
+
+| Task | Command |
+|---|---|
+| Full verification, exactly what CI runs | `./mvnw verify` |
+| Apply formatting before verifying | `./mvnw spotless:apply` |
+| One test class | `./mvnw test -Dtest=ArchitectureRulesTest` |
+| Start the local stack | `docker compose up -d --wait` |
+| Stop it (`-v` also drops its data) | `docker compose down` |
+| Run the application against the local stack | `./mvnw spring-boot:run` |
+
+`verify` is the whole gate, in this order: tests (unit, architecture, and Testcontainers against a
+throwaway Postgres), then the Spotless check, Checkstyle and SpotBugs; compilation runs with
+`-Xlint:all -Werror`. It needs Docker running and nothing else — tests never use the local stack.
+
+Worth knowing before the first change:
+
+- The local stack's Postgres listens on **5433**, not 5432, because a locally installed Postgres usually
+  holds 5432. Elasticsearch is on 9200 without security, bound to 127.0.0.1: local use only.
+- Formatting is palantir-java-format through Spotless, and `verify` fails on unformatted code. The
+  formatter cannot wrap a text block chained into a call, so put such SQL in a local variable first, or
+  Checkstyle's line limit fails instead.
+- Only `harvest` has tables so far; `radar` and `person` are empty schemas. Migrations go in
+  `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
+  schema-qualified, or `ForeignKeyDirectionTest` fails.
+- `ArchitectureRulesTest`, `SourceVocabularyTest`, `ForeignKeyDirectionTest` and `PackageLayoutTest` are
+  ADR-0011 and invariants 1 and 9 in executable form. When one fails, the change needs rethinking, not the
+  test; the ADR-0011 addendum says what each one guards.
 
 ## Never commit
 

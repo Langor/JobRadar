@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: jobradar
+  # Defaults match compose.yaml, so the local stack needs no configuration. Production supplies all of
+  # these from the environment; nothing secret is committed (ADR-0020).
+  datasource:
+    url: ${JOBRADAR_DB_URL:jdbc:postgresql://localhost:5433/jobradar}
+    username: ${JOBRADAR_DB_USER:jobradar}
+    password: ${JOBRADAR_DB_PASSWORD:jobradar}
+  elasticsearch:
+    uris: ${JOBRADAR_ES_URL:http://localhost:9200}

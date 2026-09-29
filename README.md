@@ -3,8 +3,8 @@
 Pulls vacancies straight from company ATS endpoints, keeps their full history, scores them
 transparently against a profile, and turns the accumulated archive into skill-frequency analytics.
 
-**Status: design. There is no code yet.** What this repository holds today is the reasoning, and it
-is meant to be read in this order:
+**Status: design, plus a build skeleton with no feature code yet.** What this repository holds today is
+the reasoning, and it is meant to be read in this order:
 
 - [docs/adr/](docs/adr/) — twenty-two architecture decision records, each with context, options,
   decision and consequences. Start with ADR-0001: why this is one focused product rather than a
