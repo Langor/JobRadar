@@ -1,6 +1,6 @@
 # Data model
 
-Derived from ADR-0001 … ADR-0020. Three schemas, and the separation between them is load-bearing.
+Derived from ADR-0001 … ADR-0022. Three schemas, and the separation between them is load-bearing.
 
 | Schema | Owns | May reference |
 |---|---|---|
@@ -61,7 +61,24 @@ by a re-read, never check-then-insert (ADR-0006).
 **`radar.rule_set_version`** — every versioned rule set in one table: `id`, `kind` (`dictionary` /
 `normalisation` / `scoring_profile` / `market_gate` / `attribute_precedence`), `content_hash`,
 `content` (jsonb — the full rule set, so history stays self-contained even if the file later changes
-or is not committed), `registered_at`. Self-registering on startup (ADR-0008).
+or is not committed), `registered_at`. Self-registering on startup (ADR-0008); `(kind, content_hash)`
+is unique, so two intents with identical profiles share one version and therefore one set of scores.
+
+Every reference to a rule set names the kind it expects: beside `profile_version_id` sits a stored
+constant `profile_kind = 'scoring_profile'`, and the foreign key covers both columns against
+`(id, kind)`. A plain key would accept a dictionary id where a profile id belongs, and comparability
+(ADR-0008) rests on every result naming the right versions. Which references are mandatory:
+
+| Reference | Required | Why |
+|---|---|---|
+| `skill_mention.dictionary_version_id`, `score.profile_version_id`, `score.dictionary_version_id` | yes | part of the result's key |
+| `attribute.rules_version_id` (`attribute_precedence`) | yes | each version keeps its own effective value |
+| `market_snapshot.gate_version_id`, `market_snapshot.dictionary_version_id` | yes | two slices compare only when both match |
+| `person.intent.profile_version_id` | yes | an intent without a profile cannot be scored |
+| `posting.normalisation_version_id` | together with `similarity_key` | the adapter inserts the posting; interpretation computes the key later |
+
+A scoring profile is weights over skills, stored here rather than in `person`. It identifies nobody:
+once erasure removes the intents that point at it, nothing links it to a person.
 
 **`radar.company`** — `id`, `canonical_key` (unique, stable), `display_name`, `normalised_name`,
 `country`, `careers_url`, `sector`, `informational_flags` (jsonb — e.g. bank screening, zero weight
@@ -70,20 +87,28 @@ change, never an identity change (ADR-0004). Imported idempotently by `canonical
 deletes (ADR-0009).
 
 **`radar.board`** — the domain view of a source: `id`, `company_id`, `harvest_source_id` (unique),
-`extraction_kind` (`ats_feed` / `schema_org` / `rss` / `embedded_json` / `css`), `provider`, `slug`,
-`declares_complete`, `scope_country`, `scope_work_arrangement`, `scope_role_families` (array),
-`scope_rules_version_id`, `discovery_state` (`auto_confirmed` / `proposal` / `confirmed` /
-`rejected`), `discovery_evidence` (jsonb: which URL matched, what the probe answered). Scope decides
-which intents poll it **and** whether its absence counts at all (ADR-0014).
+`extraction_kind` (`ats_feed` / `schema_org` / `rss` / `embedded_json` / `css` / `sitemap` —
+ADR-0021), `provider`, `slug`, `declares_complete`, `discovery_state` (`auto_confirmed` / `proposal` /
+`confirmed` / `rejected`), `discovery_evidence` (jsonb: which URL matched, what the probe answered).
+An `ats_feed` board names its provider and slug; a board discovery accepted or proposed keeps its
+evidence (invariant 13). The provider is unconstrained text, because a board of a known kind is added
+as data alone (ADR-0014, tier 1).
+
+**`radar.board_scope`** — what a board claims to cover, as a history (ADR-0014 addendum): `id`,
+`board_id`, `effective_from_run_id` (null: from the beginning; unique with `board_id`), `countries`,
+`work_arrangements`, `role_families`, `languages` (arrays), `declared_at`. The current scope is the row
+with the latest run. A null restriction covers everything on its axis; an empty one is refused, since
+it would read as covering nothing. Scope decides which intents poll a board **and** whether its absence
+counts at all.
 
 **`radar.posting`** — identity (ADR-0004): `id`, `board_id`, `external_id`, unique together.
 
 | Column | Notes |
 |---|---|
-| `vacancy_group_id` | grouping, never destructive merging |
-| `similarity_key`, `normalisation_version_id` | recomputed when rules change; not identity |
+| `vacancy_group_id` | grouping, never destructive merging. Never null: the group is created with the posting, so no posting is missing from the index for want of one |
+| `similarity_key`, `normalisation_version_id` | recomputed when rules change; not identity. Null together until interpretation computes them |
 | `first_observed_run_id` | "new" is derived from this, never stored as a state (ADR-0005) |
-| `presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at` | cached projection, recomputable |
+| `presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at` | cached projection, recomputable. `presence_state` is `active` / `gone`, and `gone_at` is set exactly when it is `gone`. "Missing" is `missing_streak > 0`; staleness and "not confirmed for N days" are computed at read time (ADR-0005 rules 4 and 7). The streak is not tied to the state: the threshold lives in configuration, and a targeted check can end a posting at any streak |
 | `index_lastmod` | the `lastmod` a sitemap-indexed source reported; gates whether the posting page is fetched at all (ADR-0021) |
 
 **`radar.vacancy_group`** — `id`, `created_at`. The vacancy as the reader thinks of it; its presented
@@ -108,31 +133,38 @@ recomputable from the archive (ADR-0005).
 **`radar.attribute`** — ADR-0018. Several rows per attribute are allowed, so conflicts stay visible:
 `posting_content_id`, `attribute` (`role_family` / `role_stack` / `seniority` / `work_arrangement` /
 `remote_scope` / `employment_type` / `language_requirement`), `value`, `provenance` (`provider_field`
-/ `markup` / `text_inference` / `manual`), `confidence`, `evidence`, `rules_version_id`,
+/ `markup` / `text_inference`), `confidence` (`high` / `low`), `evidence`, `rules_version_id`,
 `is_effective`. The effective value is resolved by the per-attribute precedence rule set;
-`is_effective` caches that resolution for queries.
+`is_effective` caches that resolution for queries, at most one per content, attribute and rules
+version, since results of earlier versions are kept (ADR-0008). Seniority, employment type and work
+arrangement have closed vocabularies, each with `unknown` (ADR-0018; `lead` covers staff, `principal`
+covers architect). Manual overrides are not here: they are authored, so they live in
+`person.annotation` (ADR-0018 addendum).
 
-**`radar.skill_mention`** — `posting_content_id`, `skill_key`, `matched_alias`, `in_title`,
-`dictionary_version_id`, unique together. One row per skill per content version however many times it
-occurs, and parents are materialised too, so OpenShift yields both OpenShift and Kubernetes
+**`radar.skill_mention`** — `posting_content_id`, `dictionary_version_id`, `skill_key` (the key),
+`matched_alias` (the evidence), `in_title`. One row per skill per content version however many times
+it occurs, and parents are materialised too, so OpenShift yields both OpenShift and Kubernetes
 (ADR-0013, ADR-0017).
 
 **`radar.score`** — `posting_content_id`, `profile_version_id`, `dictionary_version_id` (unique
 together), `outcome` (`scored` / `excluded`), `exclusion_reason`, `total`, `computed_at`. Note what is
-absent: no person. A score is a function of content and rule versions (ADR-0010), so two intents on
-the same profile version share it and nothing personal leaks into `radar`.
+absent: no person, no presence. A score is a function of content and rule versions (ADR-0010,
+invariant 6), so two intents on the same profile version share it and nothing personal leaks into
+`radar`. An excluded score has a reason and no total; a scored one has a total and no reason.
 
 **`radar.score_term`** — `score_id`, `kind` (`core` / `adjacent` / `cap` / `bonus` / `penalty`),
 `rule_key`, `label`, `points`, `evidence`. The cap is a visible term: "nine adjacent found, six
-counted".
+counted". Caps and penalties take points away, the other kinds add them.
 
 **`radar.posting_flag`** — `posting_id`, `flag` (`evergreen` / `incomplete_source` / `date_unknown` /
-`needs_review`), `reasons` (jsonb), `rules_version_id`, `computed_at`.
+`needs_review`), the two together the key, `reasons` (jsonb), `computed_at`. A current projection like
+presence, recomputed wholesale; no rules version, because none of the five rule sets produces it, and
+its versioned inputs — attributes — carry their own.
 
 **`radar.market_snapshot`** — a saved slice, for reproducible comparison: `id`, `filters` (jsonb),
 `mode` (`flow` / `stock`), `period_from`, `period_to`, `gate_version_id`, `dictionary_version_id`,
 `result` (jsonb), `computed_at`. Two snapshots are comparable only when both version ids match
-(ADR-0017).
+(ADR-0017). Stock is taken at one date, stored as `period_from = period_to`.
 
 **`radar.projection_state`** — `name` (`search_index`), `last_indexed_run_id`, `updated_at`. The
 watermark is counted in runs, never in timestamps, because concurrent per-source commits make a
@@ -140,7 +172,12 @@ timestamp watermark silently lose rows (ADR-0007).
 
 ## `person` — personal data
 
-**`person.person`** — `id`, `email`, `display_name`, `password_hash`, `created_at`. One row in v1.
+Erasure is one `DELETE` of a `person.person` row. Every cascade stays inside this schema: person →
+intent, delivery channel, annotation; intent → intent board, subscription; subscription →
+notification, whose payload is personal too. References into `radar` and `harvest` never cascade.
+
+**`person.person`** — `id`, `email` (unique ignoring case), `display_name`, `password_hash`,
+`created_at`. One row in v1.
 
 **`person.intent`** — `id`, `person_id`, `name`, `criteria` (jsonb: region, work arrangement,
 employment types, role families, languages), `profile_version_id`, `freshness_days`,
@@ -153,18 +190,26 @@ overrides on top of scope matching.
 **`person.delivery_channel`** — `id`, `person_id`, `kind` (`email` / `telegram`), `address`,
 `verified_at`.
 
-**`person.subscription`** — `id`, `intent_id`, `channel_id`, `min_score`, `max_age_days`, `mode`
-(`digest` / `immediate`), `schedule`, `last_delivered_run_id`, `active`. Two thresholds, not one
-(ADR-0016).
+**`person.subscription`** — `id`, `person_id`, `intent_id`, `channel_id`, `min_score`,
+`max_age_days`, `mode` (`digest` / `immediate`), `schedule` (exactly when a digest),
+`last_delivered_run_id`, `active`. Two thresholds, not one (ADR-0016). The intent and the channel are
+referenced together with `person_id`, so one person's intent can never be delivered to another
+person's channel. Removing a channel that subscriptions still use fails instead of dropping them.
 
 **`person.notification`** — the queue for non-derivable side effects (ADR-0007): `id`,
-`subscription_id`, `dedup_key` (unique), `payload` (jsonb), `state` (`pending` / `sent` / `failed`),
-`attempts`, `created_at`, `sent_at`. Claimed with `FOR UPDATE SKIP LOCKED`.
+`subscription_id`, `dedup_key` (unique per subscription, so one event reaches every channel of an
+intent once), `payload` (jsonb), `state` (`pending` / `sent` / `failed`), `attempts`, `last_error`,
+`created_at`, `not_before`, `sent_at`. Claimed with `FOR UPDATE SKIP LOCKED` through a partial index
+on `not_before` over pending rows. `not_before` starts at `created_at` and moves forward after a failed
+attempt, so a failing message waits instead of being retried in a tight loop.
 
 **`person.annotation`** — `id`, `person_id`, `posting_id`, `kind` (`score_term` /
-`attribute_override` / `note`), `value`, `reason`, `created_at`. Human judgement that recomputation
-must never overwrite (ADR-0010, ADR-0018), and the concrete reason the personal/market split pays
-off: erasure removes these and leaves the market intact.
+`attribute_override` / `note`), `attribute`, `value`, `points`, `reason`, `created_at`. Human judgement
+that recomputation must never overwrite (ADR-0010, ADR-0018), and the concrete reason the
+personal/market split pays off: erasure removes these and leaves the market intact. An override names
+its attribute and a value from the same vocabulary `radar.attribute` accepts; a manual score term has
+points and a reason and is added beside the computed score, never into it; a note has text in `value`.
+Recomputation writes only to `radar`, so it cannot reach these (invariant 7).
 
 ## Elasticsearch document
 

@@ -41,7 +41,7 @@ override.
    edited old posting looks fresh — the defect the prototype's Greenhouse adapter has. When a provider
    gives no date, the vacancy goes to a "date unknown" section, its age is estimated from first
    observation with an explicit estimate flag, and it is not notified automatically.
-5. **The notification threshold is двойной: score and publication age.** Score alone is not enough: a
+5. **The notification threshold is two-fold: score and publication age.** Score alone is not enough: a
    six-month-old posting from a newly connected board scores well and wakes you for nothing. The
    de-duplication key is intent, vacancy, and the event that produced the notification (appeared, or
    score crossed the threshold for the first time).

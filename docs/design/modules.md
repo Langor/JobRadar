@@ -62,6 +62,33 @@ dev.jobradar
 Two commits per source, and a run is not a transaction (ADR-0006). A failing source produces an
 outcome, not an aborted run.
 
+## Who writes each table
+
+Each table has one writing package; others ask it (ADR-0023). Where a package computes a projection
+cached in another package's table, it writes those columns only, and they are listed here.
+
+| Table | Written by | Columns written by another package |
+|---|---|---|
+| `harvest.source` | `harvest.source` | — |
+| `harvest.robots_cache` | `harvest.robots` | — |
+| `harvest.run`, `harvest.fetch_attempt`, `harvest.fetch_page` | `harvest.run` | — |
+| `harvest.snapshot` | `harvest.archive` | — |
+| `harvest.shedlock` | the ShedLock library | — |
+| `radar.rule_set_version` | `radar.interpretation` — one registration mechanism for every kind (ADR-0008); scoring and market already depend on interpretation | — |
+| `radar.company`, `radar.board`, `radar.board_scope` | `radar.company`; discovery records its proposals through it | — |
+| `radar.vacancy_group`, `radar.posting`, `radar.posting_link`, `radar.posting_content` | `radar.posting` | `posting.presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at`: `radar.presence`. `posting.similarity_key`, `normalisation_version_id`: `radar.interpretation` |
+| `radar.observation` | `radar.presence` | — |
+| `radar.attribute`, `radar.skill_mention`, `radar.posting_flag` | `radar.interpretation` | — |
+| `radar.score`, `radar.score_term` | `radar.scoring` | — |
+| `radar.market_snapshot` | `radar.market` | — |
+| `radar.projection_state` | `radar.search` | — |
+| `person.person`, `person.intent`, `person.intent_board`, `person.delivery_channel`, `person.subscription`, `person.annotation` | `radar.person`; a report advances `intent.last_reviewed_run_id` through it | `subscription.last_delivered_run_id`: `radar.notify` |
+| `person.notification` | `radar.notify` | — |
+
+Reads may join across the tables of the reader's own context and of the contexts it depends on.
+`harvest` reads nothing in `radar` or `person`; `radar.search` and `radar.market` read nothing in
+`person`, because the index and the slices are what the public instance exposes (ADR-0015).
+
 ## What each context may assume
 
 `harvest` may assume: it is given an address, a politeness policy and a run to attribute the attempt

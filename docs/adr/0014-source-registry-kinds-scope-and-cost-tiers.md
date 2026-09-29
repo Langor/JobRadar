@@ -64,3 +64,21 @@ Negative, accepted:
   decisions look wrong. Scope changes therefore need the same versioned treatment as other rules.
 - The registry holds sources that are not used, which invites clutter; the candidate state has to be
   curated or it becomes a graveyard.
+
+## Addendum, 2026-09-29: scope is kept as a history, not as a rule set version
+
+The first data model gave each board scope columns plus a `scope_rules_version_id`. That reference had
+nothing to point at: scope arrives with the company import, which is data (ADR-0009), and none of the
+five versioned rule sets of ADR-0008 describes it. It would have stayed null forever while looking
+like the versioned treatment this ADR asks for.
+
+The versioned treatment is a history instead. `radar.board_scope` holds one row per declared scope,
+effective from a run onwards, with a null run meaning from the beginning; the current scope is the
+latest row. Run numbers rather than timestamps mark the change, for the reason ADR-0007 gives for
+watermarks. The argument above — observations recorded without knowing what a source claimed to
+cover cannot be reinterpreted later — applies to changes of scope just as much as to its absence, so
+the history is kept from the first row. Scope also gains `languages`, which this ADR lists and the
+first data model omitted.
+
+A null restriction covers everything on its axis. An empty array is refused, because it would read as
+covering nothing, and a board that covers nothing would silently stop contributing absence evidence.
