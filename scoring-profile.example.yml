@@ -1,0 +1,48 @@
+# An example of scoring-profile.yml: how to rank (ADR-0010). The real profiles are private; the weights and lists
+# below are illustrations, not anyone's preferences. Each profile is registered as a rule set version of its own,
+# found again by the hash of its content, so an unchanged profile keeps its version and its scores (ADR-0008).
+#
+# Skills are keys of src/main/resources/rules/skill-dictionary.yml. A term tests exactly one condition: skill,
+# skill-category, city, seniority, employment-type, work-arrangement, role-family or remote-scope. Unknown is never
+# named: a vacancy with an unknown attribute is kept and flagged (invariant 4). Status is never scored (invariant 6).
+
+profiles:
+  - name: city-hybrid
+    gate:
+      role-stacks: [jvm]
+    exclusions:
+      seniority-below: mid
+      role-families: [frontend, mobile, data, qa, support, management]
+      role-stacks: [dotnet, python, go]
+      required-languages: [de]
+    core:
+      points: 2
+      skills: [java, spring-boot, postgresql, docker, rest]
+    adjacent:
+      points: 1
+      cap: 5
+      skills: [kotlin, kafka, kubernetes, redis, ci-cd, test-automation]
+    bonuses:
+      - { key: in-the-city, points: 3, city: cluj-napoca }
+      - { key: kotlin-asked, points: 2, skill: kotlin }
+    penalties:
+      - { key: legacy-stack, points: 4, skill-category: legacy }
+      - { key: fullstack-role, points: 2, role-family: fullstack }
+
+  - name: remote-europe
+    gate:
+      role-stacks: [jvm]
+    exclusions:
+      seniority-below: senior
+      role-families: [frontend, mobile, data, qa, support, management]
+    core:
+      points: 2
+      skills: [java, kotlin, spring-boot, kafka]
+    adjacent:
+      points: 1
+      cap: 4
+      skills: [kubernetes, distributed-systems, event-driven, elasticsearch]
+    bonuses:
+      - { key: b2b-contract, points: 2, employment-type: b2b }
+    penalties:
+      - { key: niche-platform, points: 5, skill-category: niche-platform }

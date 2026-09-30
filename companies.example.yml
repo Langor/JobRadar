@@ -1,0 +1,104 @@
+# An example of companies.yml: where to look (ADR-0009). The real list is private and lives next to it,
+# untracked. Copy this file to companies.yml in the configuration directory and edit it; the application imports
+# it on start, inserting and updating by key and never deleting (docs/design/configuration.md).
+#
+# Every board below is a public source examined in docs/design/source-research.md, where the evidence for each
+# lives. Keys are kebab-case; vocabulary values are spelled as they are stored (ats_feed, blocked_by_robots).
+
+defaults:
+  # Three seconds between requests to a host, one at a time. A board may set its own.
+  politeness: { delay-ms: 3000, max-concurrency: 1 }
+
+companies:
+  - key: ing-hubs-romania            # identity: never changes, even when the name does
+    name: ING Hubs Romania
+    country: RO
+    careers-url: https://careers.ing.com
+    sector: bank
+    flags: [bank-screening]          # informational, no weight in any score
+    boards:
+      - key: sitemap:careers.ing.com
+        kind: sitemap                # a complete listing; posting pages carry schema.org JobPosting
+        url: https://careers.ing.com/sitemap.xml
+        scope: {}                    # required; {} covers everything, a list restricts one axis
+        evidence: sitemap declared in robots.txt; JSON-LD JobPosting on posting pages
+
+  - key: uipath
+    name: UiPath
+    country: RO
+    careers-url: https://www.uipath.com/careers
+    sector: product
+    boards:
+      - key: ashby:uipath
+        kind: ats_feed
+        provider: ashby              # a provider the adapters know; see Providers in radar.company
+        slug: uipath                 # from a pointer the company publishes, never guessed (invariant 13)
+        url: https://api.ashbyhq.com/posting-api/job-board/uipath
+        scope: {}
+        evidence: uipath.com/careers links jobs.ashbyhq.com/uipath
+
+  - key: endava
+    name: Endava
+    country: RO
+    careers-url: https://www.endava.com/careers
+    sector: outsourcing
+    boards:
+      - key: smartrecruiters:endava
+        kind: ats_feed
+        provider: smartrecruiters
+        slug: Endava
+        # The listing is a query, capped at a hundred per request, so it is narrowed to Romania and scoped to match.
+        url: https://jobs.smartrecruiters.com/sr-jobs/search?limit=100&company=Endava&keyword=Romania
+        scope: { countries: [RO] }
+        evidence: endava.com/careers/jobs embeds jobBaseUrl jobs.smartrecruiters.com/Endava
+
+  - key: lseg
+    name: LSEG
+    country: RO
+    careers-url: https://www.lseg.com/en/careers
+    sector: fintech
+    boards:
+      - key: workday:lseg/careers
+        kind: ats_feed
+        provider: workday
+        slug: lseg/Careers
+        url: https://lseg.wd3.myworkdayjobs.com
+        scope: { countries: [RO] }
+        evidence: lseg.com/en/careers links lseg.wd3.myworkdayjobs.com/Careers
+      - key: sitemap:lseg.wd3.myworkdayjobs.com
+        kind: sitemap
+        url: https://lseg.wd3.myworkdayjobs.com/Careers/siteMap.xml
+        scope: {}
+        complete: false              # a sitemap would be complete, but this one stops at a hundred entries
+        state: candidate
+        verdict: capped at 100 URLs without lastmod; the POST listing is the complete one
+
+  - key: raiffeisen-bank-romania
+    name: Raiffeisen Bank Romania
+    country: RO
+    careers-url: https://www.raiffeisen.ro/cariere/
+    sector: bank
+    sources:                         # examined, no way to read them: kept with the reason
+      - key: site:cariere.raiffeisen.ro
+        url: https://cariere.raiffeisen.ro
+        state: blocked_by_robots
+        verdict: "robots.txt: User-agent * / Disallow /"
+
+  - key: emag
+    name: eMAG
+    country: RO
+    careers: closed                  # the careers site now redirects to the shop
+
+# Boards of many employers stand on their own: the vacancy matters more than whose it is (ADR-0024).
+boards:
+  - key: sitemap:www.hipo.ro
+    kind: sitemap
+    url: https://www.hipo.ro/sitemap_lastjobs.xml
+    scope: { countries: [RO] }
+    evidence: recent postings with lastmod; JSON-LD JobPosting on posting pages
+
+sources:
+  - key: site:remotive.com
+    url: https://remotive.com/api/remote-jobs
+    state: blocked_by_robots
+    verdict: "robots.txt disallows /api/*"

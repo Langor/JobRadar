@@ -1,0 +1,5 @@
+# The test suite has no private configuration files, and the import is tested by building it by hand, so it does
+# not run when the shared test context starts. Every test sees this one setting, which keeps the context cached.
+jobradar:
+  configuration:
+    import-on-startup: false
