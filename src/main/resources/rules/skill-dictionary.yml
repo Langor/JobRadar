@@ -3,7 +3,9 @@
 # this file registers a new version on the next start, and reformatting it does not.
 #
 # This is the minimum the scoring profiles and the market gate need. Matching is on word boundaries, never on
-# substrings (invariant 12): "java" does not match "JavaScript". The full dictionary grows with interpretation.
+# substrings (invariant 12): "java" does not match "JavaScript". Aliases match in any case; the ones under "exact"
+# match only as written, for a skill whose name is also an ordinary word. The full dictionary grows with
+# interpretation.
 
 skills:
   # Languages and the core JVM stack.
@@ -38,7 +40,8 @@ skills:
     aliases: [microservices, microservice, micro-services, microservice architecture]
   - key: rest
     name: REST APIs
-    aliases: [rest, rest api, rest apis, restful]
+    aliases: [rest api, rest apis, restful, rest services, rest/json]
+    exact: [REST]
   - key: distributed-systems
     name: Distributed systems
     aliases: [distributed systems, distributed system]
@@ -130,7 +133,8 @@ skills:
     aliases: [ibatis]
   - key: ant
     name: Apache Ant
-    aliases: [ant, apache ant]
+    aliases: [apache ant]
+    exact: [Ant]
   - key: svn
     name: Subversion
     aliases: [svn, subversion]
@@ -157,13 +161,15 @@ skills:
   # Stream and batch data processing: a marker of a data-engineering role rather than a backend one (ADR-0010).
   - key: spark
     name: Apache Spark
-    aliases: [spark, apache spark]
+    aliases: [apache spark, pyspark, spark streaming]
+    exact: [Spark]
   - key: flink
     name: Apache Flink
     aliases: [flink, apache flink]
   - key: storm
     name: Apache Storm
-    aliases: [storm, apache storm]
+    aliases: [apache storm]
+    exact: [Storm]
 
 categories:
   - key: legacy

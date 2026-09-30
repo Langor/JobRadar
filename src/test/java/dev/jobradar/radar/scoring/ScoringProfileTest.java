@@ -72,7 +72,7 @@ class ScoringProfileTest {
     @Test
     void namesEverySkillAndCategoryTheDictionaryDoesNotDefine() {
         SkillDictionary dictionary = new SkillDictionary(
-                List.of(new Skill("java", "Java", List.of("java"), null)),
+                List.of(new Skill("java", "Java", List.of("java"), null, List.of())),
                 List.of(new Category("jvm-languages", "JVM languages", List.of("java"))));
         ScoringProfile profile = new ScoringProfile(
                 "gaps",
