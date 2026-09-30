@@ -75,3 +75,13 @@ Next increment, deliberately deferred: manual invitations for two or three peopl
 registration and without CVs — a real test that the intent model is not shaped solely around the owner.
 Open registration and CV upload only on real demand, with a privacy policy and a security review priced
 into the scope from the start, never appended afterwards.
+
+## Addendum, 2026-09-30: a person is found by a key, not by an address
+
+The first schema identified a person by email and kept a password hash on the same row. Neither belongs there. An
+email address is one way to deliver — `person.delivery_channel` already models it, beside Telegram — and one of
+several ways a person might later sign in. If it identified the person, replacing it would orphan their intents.
+
+So `person.person` carries a key the owner chooses and never changes, and a display name. Delivery addresses are
+channels, created when mail is actually sent and replaceable without touching anything else. Sign-in methods get a
+table of their own when authentication is built, so more than one kind can exist.

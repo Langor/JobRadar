@@ -68,3 +68,18 @@ Negative, accepted:
   recompute leaves the active layer stale until the next run.
 - Storage grows with each version's results. At this volume, negligible; pruning old result layers is
   deferred alongside snapshot retention.
+
+## Addendum, 2026-09-30: what the hash covers, and what registers
+
+**The hash covers meaning, not bytes.** A rule set is written as canonical JSON — every object's keys sorted, no
+insignificant whitespace, absent fields left out — and `content_hash` is the SHA-256 of that text, which is also
+what `content` stores. Lists keep their order, because some are ordered by meaning (derivation patterns will be);
+a list whose order means nothing, such as the aliases of a skill or the core skills of a profile, is sorted by
+the rule set itself before it is hashed. Reformatting a file, reordering its keys or rewriting it as JSON
+registers no new version; changing a weight does.
+
+**What registers on startup.** The skill dictionary and the market gate come from committed files on the
+classpath; the scoring profiles come from the private scoring profile file, where each profile is a version of
+its own, so an intent names its profile and follows that profile's latest version. Normalisation rules and
+attribute precedence are not registered until interpretation reads them: a version nothing uses would only look
+like history. How the files are found, read and checked is in docs/design/configuration.md.

@@ -77,3 +77,12 @@ The effective value for a reader is therefore their override when one exists, an
 effective value in `radar`. `radar.attribute.provenance` is `provider_field`, `markup` or
 `text_inference`, and an override accepts exactly the closed vocabularies `radar.attribute` accepts,
 which a test inserts from one shared list.
+
+## Addendum, 2026-09-30: role family and role stack are closed vocabularies
+
+Scoring profiles and the market gate name role families and role stacks — "exclude frontend", "only the JVM
+stack". A misspelt value in a rule set would match nothing and exclude silently, so both vocabularies are closed,
+like seniority: role family is backend, fullstack, frontend, mobile, data, qa, devops, support, management, other
+and unknown; role stack is jvm, scala, dotnet, cpp, python, javascript, go, php, ruby, other and unknown. `jvm`
+means Java and Kotlin. A Scala-first role is its own stack: it runs on the JVM, but a profile that wants Java does
+not want it. Enums mirror both, and a test inserts every constant into `radar.attribute` and `person.annotation`.

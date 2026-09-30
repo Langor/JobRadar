@@ -135,3 +135,17 @@ Settled with it:
 - **Validators come from the archive.** An adapter asks for the validators of the last successful
   response to the same request, and a 304 points at that response's snapshot. Validators with no archived
   response behind them are refused before anything is sent.
+
+## Addendum, 2026-09-30: repeatability is the adapter's declaration; Workday measured
+
+**Point 2 said a POST's repeatability is declared "in the registry". It is declared by the adapter**, on each
+request, which the descriptor already carries as `retryable`. Every query-by-POST source the second sweep found —
+Workday, Taleo, the EURES search — is a pure query for every tenant, so repeatability is provider knowledge with no
+per-source variation to store; a registry column nobody would ever set differently was not added.
+
+**Workday, measured on real tenants.** A `limit` above 20 now answers HTTP 400 rather than 200 with zero postings;
+the rule of point 4 stands for whatever the next silent cap looks like. One tenant reported a total of exactly
+2000, which looks like a display cap, so paging stops on a short page rather than on the total alone. The country
+facet id for Romania is the same on every tenant. Tenants declare sitemaps, but they are capped at a hundred
+entries (ADR-0021 addendum), so the POST listing is the complete one. Six target employers now sit on Workday, so
+the adapter is tier 2 work with targets.

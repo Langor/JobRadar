@@ -1,6 +1,6 @@
 # Data model
 
-Derived from ADR-0001 … ADR-0022. Three schemas, and the separation between them is load-bearing.
+Derived from ADR-0001 … ADR-0024. Three schemas, and the separation between them is load-bearing.
 
 | Schema | Owns | May reference |
 |---|---|---|
@@ -22,8 +22,8 @@ dependency rules (ADR-0011). Erasing a person deletes their rows in `person` and
 | `host`, `base_url` | `host` is the unit of politeness and of failure (ADR-0013, ADR-0019): the lower-case host name, with the port only when the address names one |
 | `politeness_delay_ms`, `max_concurrency` | per host, enforced by a keyed semaphore; a host shared by several sources gets the strictest of their policies, and a `Crawl-delay` in its robots.txt is a floor on the delay |
 | `robots_state`, `robots_checked_at` | `allowed` / `blocked` / `unknown`: the latest verdict on the source's own requests. It does not change `state` |
-| `state` | `candidate` / `active` / `disabled` / `blocked_by_robots` / `closed` (ADR-0014) |
-| `candidate_verdict` | why a candidate was not connected — the research log as data |
+| `state` | `candidate` / `active` / `disabled` / `blocked_by_robots` / `closed` (ADR-0014). Declared by a person through the configuration; the fetcher never moves it (ADR-0014 addendum) |
+| `candidate_verdict` | why a candidate was not connected — the research log as data. A candidate must have one (`source_candidate_states_its_verdict`) |
 | `terms_of_use` | e.g. the mandatory followed backlink required by RemoteOK (ADR-0013) |
 | `last_success_at`, `consecutive_failures` | health across runs, deliberately not in library memory (ADR-0019); moved one step per attempt by the adapter's verdict, so a parse error counts and a skipped attempt does not |
 
@@ -74,6 +74,8 @@ is trusted for 24 hours; when its host stops answering, an expired available cop
 `content` (jsonb — the full rule set, so history stays self-contained even if the file later changes
 or is not committed), `registered_at`. Self-registering on startup (ADR-0008); `(kind, content_hash)`
 is unique, so two intents with identical profiles share one version and therefore one set of scores.
+The hash is of canonical JSON — keys sorted, absent fields left out — so reformatting a file registers
+nothing new (ADR-0008 addendum); `content` stores that JSON.
 
 Every reference to a rule set names the kind it expects: beside `profile_version_id` sits a stored
 constant `profile_kind = 'scoring_profile'`, and the foreign key covers both columns against
@@ -95,20 +97,28 @@ once erasure removes the intents that point at it, nothing links it to a person.
 `country`, `careers_url`, `sector`, `informational_flags` (jsonb — e.g. bank screening, zero weight
 per ADR-0010), `state` (`unresolved` / `active` / `board_closed`), `created_at`. Renaming is a display
 change, never an identity change (ADR-0004). Imported idempotently by `canonical_key`; import never
-deletes (ADR-0009).
+deletes (ADR-0009). `normalised_name` is a fixed fold — no diacritics, lower case, whitespace collapsed —
+until interpretation's versioned normalisation takes it over (deferred.md). `state` follows the file: a
+company whose careers page is gone is `board_closed`, one with an active board is `active`.
 
-**`radar.board`** — the domain view of a source: `id`, `company_id`, `harvest_source_id` (unique),
+**`radar.board`** — the domain view of a source: `id`, `company_id` (absent for a board of many
+employers, whose employer is an attribute of each vacancy — ADR-0024), `harvest_source_id` (unique),
 `extraction_kind` (`ats_feed` / `schema_org` / `rss` / `embedded_json` / `css` / `sitemap` —
 ADR-0021), `provider`, `slug`, `declares_complete`, `discovery_state` (`auto_confirmed` / `proposal` /
 `confirmed` / `rejected`), `discovery_evidence` (jsonb: which URL matched, what the probe answered).
 An `ats_feed` board names its provider and slug; a board discovery accepted or proposed keeps its
 evidence (invariant 13). The provider is unconstrained text, because a board of a known kind is added
-as data alone (ADR-0014, tier 1).
+as data alone (ADR-0014, tier 1); whether the design can read it is the adapters' answer. Kind, provider
+and slug are a board's identity, and a board does not move between companies (ADR-0014 addendum).
+`declares_complete` is what the kind of listing allows, lowered where the file says so (ADR-0013
+addendum).
 
 **`radar.board_scope`** — what a board claims to cover, as a history (ADR-0014 addendum): `id`,
-`board_id`, `effective_from_run_id` (null: from the beginning; unique with `board_id`), `countries`,
-`work_arrangements`, `role_families`, `languages` (arrays), `declared_at`. The current scope is the row
-with the latest run. A null restriction covers everything on its axis; an empty one is refused, since
+`board_id`, `effective_after_run_id` (the row applies to runs after this one; null: from the beginning;
+unique with `board_id`), `countries`, `work_arrangements`, `role_families`, `languages` (arrays),
+`declared_at`. The current scope is the row with the latest run; the scope in force for run N is the row
+with the greatest run below N. A change made before any run has read the latest row corrects it in place
+(ADR-0014 addendum of 2026-09-30). A null restriction covers everything on its axis; an empty one is refused, since
 it would read as covering nothing. Scope decides which intents poll a board **and** whether its absence
 counts at all.
 
@@ -147,9 +157,9 @@ recomputable from the archive (ADR-0005).
 / `markup` / `text_inference`), `confidence` (`high` / `low`), `evidence`, `rules_version_id`,
 `is_effective`. The effective value is resolved by the per-attribute precedence rule set;
 `is_effective` caches that resolution for queries, at most one per content, attribute and rules
-version, since results of earlier versions are kept (ADR-0008). Seniority, employment type and work
-arrangement have closed vocabularies, each with `unknown` (ADR-0018; `lead` covers staff, `principal`
-covers architect). Manual overrides are not here: they are authored, so they live in
+version, since results of earlier versions are kept (ADR-0008). Seniority, employment type, work
+arrangement, role family and role stack have closed vocabularies, each with `unknown` (ADR-0018 and its
+addenda; `lead` covers staff, `principal` covers architect, `jvm` means Java and Kotlin). Manual overrides are not here: they are authored, so they live in
 `person.annotation` (ADR-0018 addendum).
 
 **`radar.skill_mention`** — `posting_content_id`, `dictionary_version_id`, `skill_key` (the key),
@@ -187,11 +197,13 @@ Erasure is one `DELETE` of a `person.person` row. Every cascade stays inside thi
 intent, delivery channel, annotation; intent → intent board, subscription; subscription →
 notification, whose payload is personal too. References into `radar` and `harvest` never cascade.
 
-**`person.person`** — `id`, `email` (unique ignoring case), `display_name`, `password_hash`,
-`created_at`. One row in v1.
+**`person.person`** — `id`, `key` (unique, lower kebab case, chosen by the owner and never changed),
+`display_name`, `created_at`. One row in v1. An email address is not an identity: it is a delivery
+channel, and sign-in methods get their own table with authentication (ADR-0015 addendum).
 
-**`person.intent`** — `id`, `person_id`, `name`, `criteria` (jsonb: region, work arrangement,
-employment types, role families, languages), `profile_version_id`, `freshness_days`,
+**`person.intent`** — `id`, `person_id`, `name`, `criteria` (jsonb, canonical: countries, cities,
+work arrangements, countries a remote vacancy must be open to, employment types, role families,
+languages), `profile_version_id`, `freshness_days`,
 `source_selection` (`by_scope` / `explicit`), `last_reviewed_run_id`, `created_at`. Two rows from day
 one: Bucharest onsite or hybrid, and remote from Romania (ADR-0015).
 

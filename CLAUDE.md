@@ -4,8 +4,9 @@ JobRadar pulls vacancies straight from company ATS endpoints and career sites, k
 history, scores them against a profile with a visible breakdown, and turns the archive into
 skill-frequency analytics. One modular monolith, one deployable.
 
-**Status: the design is done; the full schema and the harvest intake path — fetch, robots.txt, host
-limits, archive, runs — exist; nothing in `radar` has code yet.** Twenty-three decisions are recorded in
+**Status: the design is done; the full schema, the harvest intake path — fetch, robots.txt, host limits,
+archive, runs — and the configuration import — rule sets, companies and boards, intents — exist; no adapter,
+interpretation or scoring code yet.** Twenty-four decisions are recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
 
@@ -13,13 +14,13 @@ the specification. This file exists so a fresh session does not have to rediscov
 
 | Area | ADRs |
 |---|---|
-| Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022 |
+| Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022, 0024 |
 | Snapshot archive, re-parsing | 0003 |
 | Vacancy identity, grouping, continuation links | 0004 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
 | Run orchestration, transactions, partial failure | 0006 |
 | Search index, projections, notification queue | 0007, 0017 |
-| Configuration, versioned rule sets | 0008, 0009 |
+| Configuration files, their import, versioned rule sets | 0008, 0009, and `docs/design/configuration.md` |
 | Scoring, exclusions, derived attributes | 0010, 0018 |
 | Module boundaries and dependency rules | 0011 |
 | Test strategy, fixtures | 0012 |
@@ -28,8 +29,8 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Deployment, memory budget | 0020 |
 | Persistence, SQL, which package writes each table | 0023 |
 
-Also: `docs/design/data-model.md`, `docs/design/modules.md`, `docs/design/deferred.md`, and
-`docs/design/source-research.md` — which sources work, which do not, and the evidence for each. Check it
+Also: `docs/design/data-model.md`, `docs/design/modules.md`, `docs/design/deferred.md`,
+`docs/design/configuration.md`, and `docs/design/source-research.md` — which sources work, which do not, and the evidence for each. Check it
 before probing any source by hand; it will usually have the answer already.
 
 ## Invariants that must not be quietly "simplified"
@@ -83,6 +84,7 @@ ADR-0019 addendum. On Windows outside Git Bash, use `mvnw.cmd` in place of `./mv
 | Start the local stack | `docker compose up -d --wait` |
 | Stop it (`-v` also drops its data) | `docker compose down` |
 | Run the application against the local stack | `./mvnw spring-boot:run` |
+| Import the configuration | happens on start; `JOBRADAR_CONFIG_DIR` points at the private files |
 
 `verify` is the whole gate, in this order: tests (unit, architecture, and Testcontainers against a
 throwaway Postgres), then the Spotless check, Checkstyle and SpotBugs; compilation runs with
@@ -95,8 +97,8 @@ Worth knowing before the first change:
 - Formatting is palantir-java-format through Spotless, and `verify` fails on unformatted code. The
   formatter cannot wrap a text block chained into a call, so put such SQL in a local variable first, or
   Checkstyle's line limit fails instead.
-- All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`); only
-  `harvest` has Java that reads and writes them. Migrations go in
+- All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`, V6
+  shaping all three for the configuration import). Migrations go in
   `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
   schema-qualified, or `ForeignKeyDirectionTest` fails.
 - Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
@@ -121,6 +123,22 @@ Worth knowing before the first change:
 - Provider names are matched as whole words after splitting camel case, so ordinary English words that
   are also provider names — lever, workable, workday — fail `SourceVocabularyTest` anywhere in `src/main`
   outside `radar.adapter`, comments included. Rephrase; do not weaken the scan.
+- **The application imports its configuration on start** and stops if a file is missing or invalid:
+  `companies.yml`, `scoring-profile.yml` and `intents.yml` from the working directory (or
+  `JOBRADAR_CONFIG_DIR`), the skill dictionary and market gate from `src/main/resources/rules/`. Start from
+  the `*.example.yml` files in the root; the real ones are private and ignored. The test suite switches the
+  import off in `src/test/resources/config/application.yaml`, one setting every test shares, and tests it by
+  building `ConfigurationImport` with a temporary directory.
+- `@Transactional` cannot proxy the `final` components this code base uses. A component that needs its
+  caller's transaction checks for one and refuses to run without it, as `CompanyImport` does; whoever owns the
+  unit of work opens it with a `TransactionTemplate`.
+- A configuration property bound as a `Path` resolves as a Spring resource: in the running web application "."
+  became Tomcat's temporary document root, while the test context, with no servlet container, got it right.
+  Bind text and call `Path.of` on it.
+- Inside one transaction an update keeps a row's `xmin`, so "this import changed no row" is asserted with
+  `ctid`, which every update moves.
+- SpotBugs reads a record's list field as exposed unless the constructor assigns it straight from
+  `List.copyOf(...)`; a helper that returns an unmodifiable list is not enough for it.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
   `docs/design/deferred.md`. Check them before starting a package that touches the same area.
 
@@ -146,6 +164,11 @@ otherwise.
   references, so a new one updates that count.
 - Cascades stay inside `person`, where erasure is one `DELETE` of a person row (invariant 14). A new
   `person` table also needs its owner query in `PersonErasureTest`, which fails until it has one.
+- A person is found by `person.person.key`, never by an email address or another way to reach or sign in
+  them (ADR-0015 addendum). A board may have no company: a board of many employers (ADR-0024).
+- The closed attribute vocabularies — seniority, employment type, work arrangement, role family, role stack —
+  are mirrored by enums in `radar.interpretation`, and `Constraints.CLOSED_VOCABULARIES` is built from those
+  enums, so a constant the schema does not know fails the schema tests.
 
 ## Never commit
 

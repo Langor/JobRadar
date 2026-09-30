@@ -217,6 +217,10 @@ remote-from-Romania employers seldom appear in the company list, and 155 posting
 single company source offers that intent. Connecting it would be the first layer-2 source, so it is a
 proposal for an ADR, to be made when the remote intent's yield from company sources has been measured.
 
+**Superseded on 2026-09-30 by the owner's decision, ADR-0024:** coverage matters more than provenance, so boards
+of many employers are sources like any other, and duplicates wait for cross-source linking. The measurements above
+stay as the evidence for which boards to read first; the verdicts in the table say what each one still needs.
+
 ## Corrections to the target list
 
 | Entry | Problem | Correction |
