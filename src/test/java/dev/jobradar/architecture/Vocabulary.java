@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
  */
 final class Vocabulary {
 
-    // The providers of modules.md, plus the two query-by-POST providers named in ADR-0022.
+    // The providers of modules.md, the two query-by-POST providers named in ADR-0022, and the providers the source
+    // research of September 2026 settled (the catalogue in radar.adapter).
     static final Vocabulary PROVIDERS = new Vocabulary(
             "greenhouse",
             "lever",
@@ -25,7 +26,14 @@ final class Vocabulary {
             "personio",
             "luxoft",
             "workday",
-            "taleo");
+            "taleo",
+            "remote ?ok",
+            "bee ?site",
+            "job ?stream",
+            "amazon ?jobs",
+            "oracle ?recruiting",
+            "himalayas",
+            "peviitor");
 
     static final Vocabulary DOMAIN_WORDS = new Vocabulary("vacanc(?:y|ies)", "compan(?:y|ies)", "skills?");
 
