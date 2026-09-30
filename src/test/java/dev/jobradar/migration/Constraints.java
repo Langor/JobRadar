@@ -2,7 +2,14 @@ package dev.jobradar.migration;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.jobradar.radar.interpretation.EmploymentType;
+import dev.jobradar.radar.interpretation.RoleFamily;
+import dev.jobradar.radar.interpretation.RoleStack;
+import dev.jobradar.radar.interpretation.Seniority;
+import dev.jobradar.radar.interpretation.WorkArrangement;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,13 +18,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 final class Constraints {
 
     /**
-     * The closed vocabularies of ADR-0018, each with unknown (invariant 4). radar.attribute and
-     * person.annotation must accept exactly these, so both tests insert from this one list.
+     * The closed vocabularies of ADR-0018, each with unknown (invariant 4), taken from the enums that mirror
+     * them. radar.attribute and person.annotation must accept exactly these, so both tests insert from this one
+     * list, and an enum constant the schema does not know fails both.
      */
     static final Map<String, List<String>> CLOSED_VOCABULARIES = Map.of(
-            "seniority", List.of("intern", "junior", "mid", "senior", "lead", "principal", "unknown"),
-            "employment_type", List.of("permanent", "fixed_term", "b2b", "internship", "unknown"),
-            "work_arrangement", List.of("onsite", "hybrid", "remote", "unknown"));
+            "seniority", valuesOf(Seniority.values()),
+            "employment_type", valuesOf(EmploymentType.values()),
+            "work_arrangement", valuesOf(WorkArrangement.values()),
+            "role_family", valuesOf(RoleFamily.values()),
+            "role_stack", valuesOf(RoleStack.values()));
 
     private Constraints() {}
 
@@ -29,5 +39,11 @@ final class Constraints {
         assertThatThrownBy(statement)
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("\"" + constraint + "\"");
+    }
+
+    private static List<String> valuesOf(Enum<?>[] constants) {
+        return Arrays.stream(constants)
+                .map(constant -> constant.name().toLowerCase(Locale.ROOT))
+                .toList();
     }
 }

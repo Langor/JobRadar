@@ -88,6 +88,13 @@ class RadarSchemaTest {
     }
 
     @Test
+    void acceptsABoardOfManyEmployersWithoutACompany() {
+        assertThat(insertBoard(null, rows.source(), "sitemap", "NULL", "NULL", "confirmed", "NULL"))
+                .as("a job board, whose employer is an attribute of each vacancy (ADR-0024)")
+                .isEqualTo(1);
+    }
+
+    @Test
     void refusesADiscoveryProposalWithoutEvidence() {
         long company = rows.company();
         insertBoard(company, rows.source(), "schema_org", "NULL", "NULL", "proposal", "'{\"probe\":200}'");
@@ -208,7 +215,7 @@ class RadarSchemaTest {
                         .isEqualTo(1);
             }
         }
-        assertThat(insertAttribute(market.content(), "role_stack", "jvm", "text_inference", rules, false))
+        assertThat(insertAttribute(market.content(), "remote_scope", "RO", "text_inference", rules, false))
                 .as("an open vocabulary")
                 .isEqualTo(1);
     }
@@ -320,14 +327,14 @@ class RadarSchemaTest {
                 () -> insertSlice("stock", date, date.plusMonths(3), gate, dictionary));
     }
 
-    private void insertBoard(
-            long company, long source, String kind, String provider, String slug, String state, String evidence) {
+    private int insertBoard(
+            Long company, long source, String kind, String provider, String slug, String state, String evidence) {
         String template = """
                 INSERT INTO radar.board (company_id, harvest_source_id, extraction_kind, provider, slug,
                                          declares_complete, discovery_state, discovery_evidence)
                 VALUES (:company, :source, :kind, %s, %s, true, :state, %s::jsonb)""";
         String sql = template.formatted(provider, slug, evidence);
-        jdbc.sql(sql)
+        return jdbc.sql(sql)
                 .param("company", company)
                 .param("source", source)
                 .param("kind", kind)
@@ -337,7 +344,7 @@ class RadarSchemaTest {
 
     private void insertScope(long board, Long run, String workArrangements) {
         String sql = """
-                INSERT INTO radar.board_scope (board_id, effective_from_run_id, work_arrangements, declared_at)
+                INSERT INTO radar.board_scope (board_id, effective_after_run_id, work_arrangements, declared_at)
                 VALUES (:board, :run, %s, :declaredAt)""".formatted(workArrangements);
         jdbc.sql(sql)
                 .param("board", board)

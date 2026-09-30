@@ -17,11 +17,11 @@ final class PersonRows {
 
     long person() {
         String sql = """
-                INSERT INTO person.person (email, display_name, password_hash, created_at)
-                VALUES (:email, 'Owner', 'not-a-real-hash', :createdAt)
+                INSERT INTO person.person (key, display_name, created_at)
+                VALUES (:key, 'Owner', :createdAt)
                 RETURNING id""";
         return jdbc.sql(sql)
-                .param("email", "owner" + sequence.incrementAndGet() + "@example.org")
+                .param("key", "owner-" + sequence.incrementAndGet())
                 .param("createdAt", NOON)
                 .query(Long.class)
                 .single();
