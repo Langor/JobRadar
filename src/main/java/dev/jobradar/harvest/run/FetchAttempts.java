@@ -3,6 +3,7 @@ package dev.jobradar.harvest.run;
 import dev.jobradar.harvest.source.SourceId;
 import dev.jobradar.harvest.source.SourceRegistry;
 import java.net.URI;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -46,6 +47,30 @@ public class FetchAttempts {
                 .optional()
                 .map(AttemptId::new);
     }
+
+    /**
+     * Every attempt at this source that archived anything and still has all its bodies, oldest first: what a re-parse
+     * from the archive walks when an adapter has changed, so each posting is read again from the last page that
+     * described it (ADR-0002). An attempt whose bodies the retention window removed cannot be read again.
+     */
+    public List<RecordedAttempt> recorded(SourceId source) {
+        String sql = """
+                SELECT a.id, a.run_id
+                FROM harvest.fetch_attempt a
+                WHERE a.source_id = :source
+                  AND EXISTS (SELECT 1 FROM harvest.fetch_page p WHERE p.fetch_attempt_id = a.id)
+                  AND NOT EXISTS (SELECT 1 FROM harvest.fetch_page p JOIN harvest.snapshot s ON s.id = p.snapshot_id
+                                  WHERE p.fetch_attempt_id = a.id AND s.body IS NULL)
+                ORDER BY a.run_id""";
+        return jdbc.sql(sql)
+                .param("source", source.value())
+                .query((row, n) ->
+                        new RecordedAttempt(new AttemptId(row.getLong("id")), new RunId(row.getLong("run_id"))))
+                .list();
+    }
+
+    /** An attempt and the run it belongs to. */
+    public record RecordedAttempt(AttemptId attempt, RunId run) {}
 
     /**
      * Records the adapter's verdict and, in the same transaction, moves the source's health one step. An attempt

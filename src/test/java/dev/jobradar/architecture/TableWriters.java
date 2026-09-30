@@ -34,6 +34,7 @@ final class TableWriters {
             Map.entry("harvest.fetch_attempt", new Writers("harvest.run", Set.of("harvest.fetch"))),
             Map.entry("harvest.fetch_page", new Writers("harvest.fetch")),
             Map.entry("harvest.snapshot", new Writers("harvest.archive")),
+            Map.entry("harvest.snapshot_dictionary", new Writers("harvest.archive")),
             Map.entry("radar.rule_set_version", new Writers("radar.interpretation")),
             Map.entry("radar.company", new Writers("radar.company")),
             Map.entry("radar.board", new Writers("radar.company")),

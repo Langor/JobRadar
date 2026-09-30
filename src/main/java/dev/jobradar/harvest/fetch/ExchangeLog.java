@@ -17,6 +17,8 @@ import java.util.OptionalInt;
 import java.util.TreeMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.ObjectWriter;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,10 +32,44 @@ public class ExchangeLog {
 
     private final JdbcClient jdbc;
     private final ObjectWriter headersWriter;
+    private final ObjectReader headersReader;
 
     public ExchangeLog(JdbcClient jdbc, JsonMapper json) {
         this.jdbc = jdbc;
         this.headersWriter = json.writer();
+        this.headersReader = json.readerFor(new TypeReference<Map<String, List<String>>>() {});
+    }
+
+    /**
+     * Every exchange of an attempt, in the order it happened: what an adapter parses, from the archive rather than
+     * from the network (ADR-0002, invariant 2).
+     */
+    public List<RecordedPage> pages(AttemptId attempt) {
+        String sql = """
+                SELECT page_no, url, method, request_body, http_status, response_headers::text AS headers,
+                       received_at, snapshot_id
+                FROM harvest.fetch_page
+                WHERE fetch_attempt_id = :attempt
+                ORDER BY page_no""";
+        return jdbc.sql(sql)
+                .param("attempt", attempt.value())
+                .query((row, n) -> {
+                    byte[] requestBody = row.getBytes("request_body");
+                    long snapshot = row.getLong("snapshot_id");
+                    Optional<SnapshotId> archived =
+                            row.wasNull() ? Optional.empty() : Optional.of(new SnapshotId(snapshot));
+                    Map<String, List<String>> headers = headersReader.readValue(row.getString("headers"));
+                    return new RecordedPage(
+                            row.getInt("page_no"),
+                            URI.create(row.getString("url")),
+                            HttpMethod.valueOf(row.getString("method")),
+                            requestBody == null ? new byte[0] : requestBody,
+                            row.getInt("http_status"),
+                            headers,
+                            row.getObject("received_at", OffsetDateTime.class).toInstant(),
+                            archived);
+                })
+                .list();
     }
 
     /**

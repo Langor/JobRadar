@@ -2,8 +2,11 @@ package dev.jobradar.harvest.archive;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.jobradar.harvest.source.Host;
 import dev.jobradar.testing.DatabaseTest;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +27,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @DatabaseTest
 class SnapshotStoreTest {
 
+    private static final Host HOST = Host.of(URI.create("https://careers.example.org/"));
+
     @Autowired
     private SnapshotStore store;
 
@@ -34,7 +39,7 @@ class SnapshotStoreTest {
     void readsBackTheBodyExactlyAsStored() {
         byte[] body = uniqueBody();
 
-        SnapshotId id = store.store(body, Optional.of("application/json"), Optional.of("utf-8"));
+        SnapshotId id = store.store(body, Optional.of("application/json"), Optional.of("utf-8"), HOST);
 
         assertThat(store.read(id))
                 .isEqualTo(new StoredSnapshot(id, body, Optional.of("application/json"), Optional.of("utf-8")));
@@ -44,8 +49,8 @@ class SnapshotStoreTest {
     void anIdenticalBodyIsStoredOnce() {
         byte[] body = uniqueBody();
 
-        SnapshotId first = store.store(body, Optional.empty(), Optional.empty());
-        SnapshotId second = store.store(body.clone(), Optional.of("application/json"), Optional.empty());
+        SnapshotId first = store.store(body, Optional.empty(), Optional.empty(), HOST);
+        SnapshotId second = store.store(body.clone(), Optional.of("application/json"), Optional.empty(), HOST);
 
         assertThat(second).isEqualTo(first);
         assertThat(rowsHolding(body)).isEqualTo(1);
@@ -60,7 +65,7 @@ class SnapshotStoreTest {
             for (int i = 0; i < 8; i++) {
                 writers.add(pool.submit(() -> {
                     start.await();
-                    return store.store(body, Optional.empty(), Optional.empty());
+                    return store.store(body, Optional.empty(), Optional.empty(), HOST);
                 }));
             }
             start.countDown();
@@ -83,5 +88,39 @@ class SnapshotStoreTest {
 
     private static byte[] uniqueBody() {
         return ("{\"jobs\":[\"" + UUID.randomUUID() + "\"]}").getBytes(UTF_8);
+    }
+
+    @Test
+    void compressesPagesOfOneSiteAgainstItsFirstPage() {
+        Host site = Host.of(URI.create("https://" + UUID.randomUUID() + ".example.org/"));
+        String template = "<html><head><style>" + "body { margin: 0 } ".repeat(4000) + "</style></head><body>";
+        byte[] first = (template + "<h1>Senior Java Developer</h1></body></html>").getBytes(UTF_8);
+        byte[] second = (template + "<h1>Backend Engineer</h1></body></html>").getBytes(UTF_8);
+
+        SnapshotId firstId = store.store(first, Optional.of("text/html"), Optional.empty(), site);
+        SnapshotId secondId = store.store(second, Optional.of("text/html"), Optional.empty(), site);
+
+        assertThat(store.read(secondId).body()).isEqualTo(second);
+        assertThat(store.read(firstId).body()).isEqualTo(first);
+        int stored = jdbc.sql("SELECT octet_length(body) FROM harvest.snapshot WHERE id = :id")
+                .param("id", secondId.value())
+                .query(Integer.class)
+                .single();
+        assertThat(stored)
+                .as("a page that differs from the site's first page by its title costs a few bytes (ADR-0003)")
+                .isLessThan(second.length / 50);
+    }
+
+    @Test
+    void refusesABodyThatDoesNotMatchItsHash() {
+        Host site = Host.of(URI.create("https://" + UUID.randomUUID() + ".example.org/"));
+        byte[] body = ("<html>" + "x".repeat(5000) + UUID.randomUUID() + "</html>").getBytes(UTF_8);
+        SnapshotId id = store.store(body, Optional.of("text/html"), Optional.empty(), site);
+        jdbc.sql("UPDATE harvest.snapshot SET body_sha256 = :other WHERE id = :id")
+                .param("other", (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-", ""))
+                .param("id", id.value())
+                .update();
+
+        assertThatThrownBy(() -> store.read(id)).hasMessageContaining("does not match its hash");
     }
 }

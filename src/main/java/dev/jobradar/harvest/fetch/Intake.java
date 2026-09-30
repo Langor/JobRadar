@@ -6,6 +6,7 @@ import dev.jobradar.harvest.fetch.Exchange.Answered;
 import dev.jobradar.harvest.fetch.ExchangeLog.Page;
 import dev.jobradar.harvest.run.AttemptId;
 import dev.jobradar.harvest.run.FetchAttempts;
+import dev.jobradar.harvest.source.Host;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
@@ -42,7 +43,7 @@ class Intake {
     SnapshotId archived(FetchContext context, URI attemptUrl, FetchRequest hop, Answered answered, Duration spent) {
         AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
         ContentType type = ContentType.of(answered.header("Content-Type"));
-        SnapshotId snapshot = snapshots.store(answered.body(), type.mediaType(), type.charset());
+        SnapshotId snapshot = snapshots.store(answered.body(), type.mediaType(), type.charset(), Host.of(hop.url()));
         log.recordPage(attempt, page(hop, answered, Optional.of(snapshot)));
         log.addDuration(attempt, spent);
         return snapshot;
