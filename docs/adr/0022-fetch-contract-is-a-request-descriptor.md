@@ -149,3 +149,12 @@ the rule of point 4 stands for whatever the next silent cap looks like. One tena
 facet id for Romania is the same on every tenant. Tenants declare sitemaps, but they are capped at a hundred
 entries (ADR-0021 addendum), so the POST listing is the complete one. Six target employers now sit on Workday, so
 the adapter is tier 2 work with targets.
+
+## Addendum, 2026-10-01: Workday's country facet is found, not assumed
+
+The country facet id for Romania is the same on every tenant, but the name of the parameter it goes into is not, and
+the facets come nested — country and city under one location group. The adapter's first request is unnarrowed, and
+the parameter is taken from its answer: the facet whose parameter names a country, and in it the values whose
+descriptor is a country of the board's scope. A tenant with a country facet and no posting in those countries today
+reads its first page as a partial listing, never as an empty board. A posting's detail comes from the same JSON
+service, `/wday/cxs/{tenant}/{site}{externalPath}`, whose `startDate` is the publication date.

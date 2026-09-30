@@ -86,3 +86,23 @@ like seniority: role family is backend, fullstack, frontend, mobile, data, qa, d
 and unknown; role stack is jvm, scala, dotnet, cpp, python, javascript, go, php, ruby, other and unknown. `jvm`
 means Java and Kotlin. A Scala-first role is its own stack: it runs on the JVM, but a profile that wants Java does
 not want it. Enums mirror both, and a test inserts every constant into `radar.attribute` and `person.annotation`.
+
+## Addendum, 2026-10-01: the attribute rules as built
+
+The rules are one committed file, `rules/attributes.yml`, registered as an `attribute_precedence` rule set. Each
+attribute takes candidates from its sources in its order of precedence — the provider's field, the title and
+locations, the description — keeps every candidate, and makes the first that knows its value effective; a
+contradiction in a stronger source, such as "Regular-Senior", is unknown and is not settled by a weaker one. The one
+exception to "field first" is point 1's own example: a fixed term stated in the text outranks a provider's full-time.
+
+**City and country are attributes**, and several values of one may be effective at once, as for the remote scope and
+the language requirement: a posting in three cities of two countries holds all of them. This closes, for the city, the
+open question of normalised fields without a version; `posting_content.city_normalised` is not used. Places are a
+short list of Romanian cities with the ways postings write them; countries are known by their English names, with the
+extra spellings of Romania listed. Three-letter codes are not read as countries in text, since "and" is Andorra's.
+
+**A remote region names the countries it opens a posting to**, "EMEA" and "Europe" opening it to Romania, so a reader
+can tell "open to Romania" without knowing what EMEA covers. Unknown never excludes: the report sends a vacancy whose
+seniority, role family or role stack is unknown to "needs a look", and its work arrangement only for an intent that
+wants nothing but remote work, since for one that takes an office in its city a posting in that city is wanted
+whatever its arrangement.

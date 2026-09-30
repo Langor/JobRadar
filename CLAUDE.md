@@ -4,9 +4,11 @@ JobRadar pulls vacancies straight from company ATS endpoints and career sites, k
 history, scores them against a profile with a visible breakdown, and turns the archive into
 skill-frequency analytics. One modular monolith, one deployable.
 
-**Status: the design is done; the full schema, the harvest intake path — fetch, robots.txt, host limits,
-archive, runs — and the configuration import — rule sets, companies and boards, intents — exist; no adapter,
-interpretation or scoring code yet.** Twenty-four decisions are recorded in
+**Status: the pipeline runs end to end, by hand: boards selected by the intents' scope, collected through an
+adapter for every configured provider, parsed from a compressed and bounded archive, recorded as postings with
+presence, interpreted, scored, and written as a Markdown report. Not built yet: presence events and the delta
+kinds, scheduled runs, search, market analytics, notifications, the web interface.** Twenty-four decisions are
+recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
 
@@ -15,6 +17,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Area | ADRs |
 |---|---|
 | Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022, 0024 |
+| Runs, the report, attribute rules | 0006, 0016, 0018, and their addenda of 2026-10-01 |
 | Snapshot archive, re-parsing | 0003 |
 | Vacancy identity, grouping, continuation links | 0004 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
@@ -45,8 +48,8 @@ an ADR — do not deviate silently.
    neither increments nor resets the missing counter.
 4. **`unknown` never excludes.** Ambiguous derivation yields `unknown` plus a "needs review" flag.
 5. **URL pre-filtering may only exclude**, never decide inclusion; anything unparseable is fetched.
-6. **Status is not part of the score.** A score is a function of content version, profile version and
-   dictionary version — nothing else.
+6. **Status is not part of the score.** A score is a function of content version, profile version,
+   dictionary version and attribute rules version — nothing else (ADR-0010 addendum of 2026-10-01).
 7. **Manual annotations are never overwritten by recomputation.**
 8. **Grouping never merges destructively.** All postings in a group are kept; the vacancy view is
    assembled from them.
@@ -85,6 +88,8 @@ ADR-0019 addendum. On Windows outside Git Bash, use `mvnw.cmd` in place of `./mv
 | Stop it (`-v` also drops its data) | `docker compose down` |
 | Run the application against the local stack | `./mvnw spring-boot:run` |
 | Import the configuration | happens on start; `JOBRADAR_CONFIG_DIR` points at the private files |
+| Poll the boards once, write the report, exit | `./mvnw spring-boot:run -Dspring-boot.run.arguments="--jobradar.scan.mode=run --spring.main.web-application-type=none"` |
+| Rebuild the report from the archive, no network | the same with `--jobradar.scan.mode=rebuild` |
 
 `verify` is the whole gate, in this order: tests (unit, architecture, and Testcontainers against a
 throwaway Postgres), then the Spotless check, Checkstyle and SpotBugs; compilation runs with
@@ -145,6 +150,22 @@ Worth knowing before the first change:
   `ctid`, which every update moves.
 - SpotBugs reads a record's list field as exposed unless the constructor assigns it straight from
   `List.copyOf(...)`; a helper that returns an unmodifiable list is not enough for it.
+- **Archived bodies are compressed** with zstd against a dictionary of their host (ADR-0003 addendum of
+  2026-10-01): `convert_from(body, 'UTF8')` in psql shows noise. Read a body through `SnapshotStore.read`, which
+  also checks its hash. Bodies past the thirty-day window are gone (`pruned_at`), and a re-parse skips their
+  attempts.
+- zstd-jni loads a native library: the application and Surefire run with `--enable-native-access=ALL-UNNAMED`, and
+  anything else that starts the JVM needs it too.
+- **Adapters are tested without HTTP** from fixtures in `src/test/resources/fixtures/<provider>/`, exported from the
+  archive, trimmed and scrubbed; `Archived` (test sources, `radar.adapter`) builds the exchanges a parse reads. A
+  test that fetches, as `SourceScanTest` does, cannot be transactional and removes the rows of its WireMock host
+  afterwards, radar rows included.
+- Provider names are banned outside `radar.adapter` in comments too: say "an ATS" rather than naming one.
+- SpotBugs reads some of the application's own types as mutable from method names such as `record` or `write`,
+  and flags every component handed one; `config/spotbugs/exclude.xml` names those types, since its filter cannot
+  match a pattern of them. A JSON mapper is held as an `ObjectWriter` or `ObjectReader`, never as the mapper.
+- `radar.interpretation` takes content and posting ids as numbers: typed ids of `radar.posting` there close a
+  package cycle through `radar.company` (ADR-0011 addendum of 2026-10-01).
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
   `docs/design/deferred.md`. Check them before starting a package that touches the same area.
 
@@ -172,6 +193,9 @@ otherwise.
   `person` table also needs its owner query in `PersonErasureTest`, which fails until it has one.
 - A person is found by `person.person.key`, never by an email address or another way to reach or sign in
   them (ADR-0015 addendum). A board may have no company: a board of many employers (ADR-0024).
+- City, country, remote scope and language requirement are multi-valued attributes: every value is effective at
+  once, and the one-effective-value index leaves them out. A new multi-valued attribute joins that list in the
+  index and in `Interpretation.Attribute.multiValued`.
 - The closed attribute vocabularies — seniority, employment type, work arrangement, role family, role stack —
   are mirrored by enums in `radar.interpretation`, and `Constraints.CLOSED_VOCABULARIES` is built from those
   enums, so a constant the schema does not know fails the schema tests.

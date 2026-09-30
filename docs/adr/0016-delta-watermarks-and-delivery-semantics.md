@@ -63,3 +63,16 @@ Negative, accepted:
 - "Reviewed" is a manual act, so forgetting it makes the next report larger than expected.
 - Two watermarks mean two places where state can be wrong; both are visible in the UI so a wrong value
   is at least diagnosable.
+
+## Addendum, 2026-10-01: the first report
+
+The report is a Markdown file in the ignored `reports/` directory, one per run, a part per intent: matches as an
+overview table and a card each, whose score breaks down into its terms; then what needs a look, what has no
+publication date, what was excluded and why, and the coverage of the run. A posting counts as new when it was first
+seen after the run the intent was last reviewed at; a report written after a run moves that mark (point 1), and a
+report rebuilt from the archive to calibrate a profile does not, or calibration would consume the new postings.
+
+The appeared, reappeared, changed and disappeared kinds of point 3 wait for the presence events. Point 4 holds, with
+one rule added: a publication date later than the moment the posting was read is not a publication date — one site
+stamps every posting with tomorrow's date — so such a posting has no date and goes to its section, allowing four hours
+for a site a few time zones east.

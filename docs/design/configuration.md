@@ -9,6 +9,7 @@ application starts. This page says where the files are, what they hold and what 
 |---|---|---|---|---|
 | `rules/skill-dictionary.yml` | classpath, `src/main/resources` | yes | canonical skills, aliases, parents, categories | a `dictionary` rule set version |
 | `rules/market-gate.yml` | classpath | yes | which vacancies a market slice counts | a `market_gate` rule set version |
+| `rules/attributes.yml` | classpath | yes | the words and provider values each derived attribute is read from: places, regions, levels, role families and stacks, work arrangements, employment types, languages | an `attribute_precedence` rule set version, registered when a run starts |
 | `scoring-profile.yml` | the configuration directory | **no** | named scoring profiles | one `scoring_profile` version per profile |
 | `companies.yml` | the configuration directory | **no** | companies, boards and their scope, boards of many employers, sources examined | `radar.company`, `radar.board`, `radar.board_scope`, `harvest.source` |
 | `intents.yml` | the configuration directory | **no** | the owner and their intents | `person.person`, `person.intent` |
@@ -120,3 +121,27 @@ mail is sent (ADR-0015 addendum).
 - **Rule set versions follow meaning.** A version is the hash of canonical content, so reformatting a file changes
   nothing and changing a weight registers a new version; results already computed keep naming the old one
   (ADR-0008 addendum).
+
+## Running
+
+The application imports its configuration and then, when asked, runs once and exits:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--jobradar.scan.mode=run --spring.main.web-application-type=none"
+```
+
+`run` polls the boards the intents select, writes the report into `reports/` and marks it reviewed; `rebuild`
+re-parses every recorded attempt from the archive, recomputes and writes a report without touching the network or
+the reviewed mark, which is what calibrating a profile or a rule wants. `off`, the default, does neither.
+
+| Setting | Default | What it bounds |
+|---|---|---|
+| `jobradar.scan.posting-pages-per-board` | 200 | posting pages one board may fetch in one run; the rest follow in later runs (ADR-0021 §4) |
+| `jobradar.scan.gone-after-missing` | 3 | complete listings in a row without a posting before it is gone (ADR-0005) |
+| `jobradar.scan.lock-at-most-for` | 3 hours | how long a run's lock outlives a process that died holding it |
+| `jobradar.archive.keep-bodies-for` | 30 days | how long a body that is no longer the latest answer to its request is kept (ADR-0003) |
+| `jobradar.report.dir` | `reports` | where reports are written; ignored by git, since they hold real data |
+
+A board's scope that names countries also lets a sitemap board skip pages whose address names a place its earlier
+pages showed to be elsewhere (ADR-0021 addendum of 2026-10-01): declare the countries a company's board is for.
+

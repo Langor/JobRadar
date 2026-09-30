@@ -113,3 +113,15 @@ spellings of every key, map keys such as `c++` are mangled, and errors carry no 
 
 Costs: a second YAML parser, snakeyaml-engine (YAML 1.2), beside the SnakeYAML Boot uses for `application.yaml`.
 YAML 1.2 is itself a small gain here: `no` and `on` stay strings, so a country code `NO` is not a boolean.
+
+## Addendum, 2026-10-01: jsoup, ShedLock exercised, zstd-jni
+
+| Component | Version | Why, and the evidence |
+|---|---|---|
+| jsoup | 1.23.2 | HTML posting pages: schema.org microdata, JSON-LD in script elements, labelled pairs, descriptions to text. Pure Java; the latest release on Maven Central |
+| ShedLock | 7.10.1 | Exercised now: one run at a time through the `harvest.shedlock` table, with the database's clock |
+| zstd-jni | 1.5.7-20 | The archive compressed against a dictionary per host (ADR-0003 addendum of 2026-10-01). The JDK's `Deflater` has a 32 KB window, far smaller than a page template; measured ×89 against ×10 without a dictionary |
+
+zstd-jni loads a native library, bundled for Windows and Linux. Java 25 permits that only with native access enabled,
+and warns now and will refuse later without it, so the application and the test JVM run with
+`--enable-native-access=ALL-UNNAMED`; the production image needs the same flag.

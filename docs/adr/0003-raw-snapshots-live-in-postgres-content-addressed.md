@@ -67,3 +67,31 @@ Negative, accepted:
 Revisit when: the archive approaches a few gigabytes (realistically, only if aggregator sources
 are added). The fix is to move bodies behind the same archive abstraction into object storage,
 which is a change inside Harvesting and invisible to the domain.
+
+## Addendum, 2026-10-01: bodies compressed against their site, and kept for a window
+
+The first three runs with sitemap-indexed sources archived 1.36 GB of bodies, 248 MB on disk after TOAST, and 89 % of
+it was posting pages of four career sites. Measured on sixty of those pages: 629 KB each as received, 81 KB with
+gzip, and 7.6 KB when compressed as a set, because 98 % of every page is its site's template. The `JobPosting`
+markup a page is read for is 8.7 KB. What point 3 deferred — application-level compression, once TOAST stops being
+enough — has arrived, and so has the retention of point 5.
+
+**Compression with a dictionary per host.** Each body is compressed with zstd, level 9, against a dictionary of its
+host and media type: a body that host served earlier, stored once in `harvest.snapshot_dictionary`. Measured on the
+same pages: ×89 at 60 MB/s, where the same level without a dictionary gives ×10 and level 19 gains 12 % at an eighth
+of the speed. A body over 64 KB that packs worse than a quarter against its dictionary becomes the host's next
+dictionary, at most once a day, so a redesigned site is followed. Bodies under 2 KB are stored as they came. The
+archive of the first four runs went from 248 MB on disk to 30 MB plus 4.6 MB of dictionaries.
+
+What does not change: a body is still addressed by the SHA-256 of the bytes received, a read gives those bytes back
+exactly, and adapters see no difference. What changes: the database can no longer check the hash of a compressed
+body, so that constraint holds only for bodies stored as received, and the archive checks every body it reads against
+its hash and fails loudly on a mismatch. Bodies archived before compression are compressed at the start of the next
+run, a batch per transaction.
+
+**A retention window of thirty days.** A body is kept while it is the latest answer to its request — what the next
+conditional request and the next re-parse need — or while any page referred to it within the window. After that the
+body is removed while the row, its hash, size and pages stay (`pruned_at`). The archive then holds one copy of what
+is live plus a month, instead of every version ever received. The cost is stated rather than hidden: an attempt whose
+bodies are gone cannot be parsed again, and a re-parse skips it. Re-parsing after a broken adapter, the reason the
+archive exists, needs the recent past, which the window keeps.

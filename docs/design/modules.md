@@ -65,6 +65,13 @@ dev.jobradar
 Two commits per source, and a run is not a transaction (ADR-0006). A failing source produces an
 outcome, not an aborted run.
 
+As built (ADR-0006 addendum of 2026-10-01): `radar.scan.Scan` takes the run's lock and polls the
+selected boards side by side, one virtual thread each; `SourceScan` collects through the board's
+adapter outside any transaction and parses the archived attempt; `SourceInterpretation.apply` is the
+interpretation commit, calling `Postings`, `Presence`, `Understanding` (interpretation and scores) and
+the attempt's verdict; `RunReport` writes the report through `radar.report`. After the run closes,
+`harvest.archive.ArchiveRetention` prunes bodies past the window.
+
 ## Who writes each table
 
 Each table has one writing package; others ask it (ADR-0023). Where a package computes a projection
@@ -77,7 +84,7 @@ cached in another package's table, it writes those columns only, and they are li
 | `harvest.run` | `harvest.run` | — |
 | `harvest.fetch_attempt` | `harvest.run`, which opens it and records the adapter's verdict | `error_kind`, `http_status`, `error_message`, `duration_ms`: `harvest.fetch` |
 | `harvest.fetch_page` | `harvest.fetch`, one row per exchange | — |
-| `harvest.snapshot` | `harvest.archive` | — |
+| `harvest.snapshot`, `harvest.snapshot_dictionary` | `harvest.archive`, which also compresses and prunes bodies | — |
 | `harvest.shedlock` | the ShedLock library | — |
 | `radar.rule_set_version` | `radar.interpretation` — one registration mechanism for every kind (ADR-0008); scoring and market already depend on interpretation | — |
 | `radar.company`, `radar.board`, `radar.board_scope` | `radar.company`; discovery records its proposals through it | — |
