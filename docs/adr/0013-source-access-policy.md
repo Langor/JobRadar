@@ -112,3 +112,23 @@ which is honoured, and the rates are conservative whatever the header says.
 What point 8 was for still holds. The agent is never a browser and never another crawler, and the
 product token `JobRadar` is stable, so a site can address a robots.txt group to it by name. Only the
 channel for a site to write back is given up.
+
+## Addendum, 2026-09-30: completeness is how a listing is built; 200 is not content
+
+**Completeness (point 4) follows how a listing is built, which is provider knowledge.** The second source sweep
+found the kind of a source too coarse: Teamtailor is a structured ATS feed and serves only the top of a board,
+a Workday tenant's sitemap stops at a hundred entries, and SmartRecruiters' JSON listing answers at most a hundred
+postings per query. So the default comes from the adapters, per provider and kind, and a board may declare itself
+*less* complete than that default, never more. The asymmetry is deliberate: a false "complete" turns live
+vacancies into `GONE` without a trace (invariant 3), while a false "incomplete" only keeps a vacancy unconfirmed
+for longer, visibly. Each attempt is still judged by its adapter, which compares what it received with any total
+the listing states.
+
+**SmartRecruiters reads a JSON listing.** Point 1 cites it as the CSS-selector case. Its job search serves JSON
+(`jobs.smartrecruiters.com/sr-jobs/search`), capped at a hundred per query with `offset` ignored, so a listing is
+a query narrowed to its scope; only the posting page remains HTML.
+
+**An HTTP 200 can carry a refusal.** A WAF block page, a load balancer's "Request Rejected" and Taleo's "Career
+Section Unavailable" all arrived with status 200. Under point 3 each is a parse error, never an empty listing.
+
+The layer-2 deferral of job boards and aggregators is superseded by ADR-0024.

@@ -8,7 +8,7 @@ import java.time.Duration;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Registers sources the way the configuration import will, so transport tests can name their own hosts. */
+/** Registers sources directly, without the configuration import, so transport tests can name their own hosts. */
 public final class HarvestRows {
 
     private final JdbcClient jdbc;

@@ -1,0 +1,30 @@
+# An example of intents.yml: who searches and for what (ADR-0015). The real file is private. A person is found by
+# a key they choose and never change; an address to deliver to or a way to sign in is not an identity and does
+# not belong here. Each intent ranks by a profile of scoring-profile.yml, by name, and follows its latest version.
+
+person:
+  key: owner
+  display-name: Example Owner
+
+intents:
+  - name: city-hybrid
+    profile: city-hybrid
+    freshness-days: 14
+    source-selection: by_scope       # by_scope polls every board whose scope fits; explicit polls a list
+    criteria:
+      countries: [RO]
+      cities: [cluj-napoca]          # other cities still show, ranked by the profile
+      work-arrangements: [onsite, hybrid]
+      employment-types: [permanent]
+      role-families: [backend, fullstack]
+      languages: [en]
+
+  - name: remote-europe
+    profile: remote-europe
+    freshness-days: 30
+    criteria:
+      work-arrangements: [remote]
+      remote-open-to: [RO]
+      employment-types: [b2b, fixed_term]
+      role-families: [backend]
+      languages: [en]

@@ -1,0 +1,13 @@
+# The market gate (ADR-0017): which vacancies a market slice counts, independent of any person's profile. Generic
+# and committed: "all domains, English-language Java and Kotlin backend roles in Romania, middle and senior, with
+# no tie to any particular CV". Fullstack roles with a JVM backend count too, because they are a large part of the
+# same demand. Unknown is never named here: a vacancy with an unknown attribute passes and is flagged (invariant 4).
+
+name: romania-jvm
+countries: [RO]
+# A remote vacancy counts when applicants in Romania may take it, wherever the employer sits.
+remote-open-to: [RO]
+role-families: [backend, fullstack]
+role-stacks: [jvm]
+seniorities: [mid, senior]
+posting-languages: [en]

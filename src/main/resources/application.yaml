@@ -9,3 +9,7 @@ spring:
     password: ${JOBRADAR_DB_PASSWORD:jobradar}
   elasticsearch:
     uris: ${JOBRADAR_ES_URL:http://localhost:9200}
+jobradar:
+  configuration:
+    # The private configuration files: the working directory unless told otherwise (docs/design/configuration.md).
+    dir: ${JOBRADAR_CONFIG_DIR:.}

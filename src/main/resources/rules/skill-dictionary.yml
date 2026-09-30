@@ -1,0 +1,180 @@
+# The skill dictionary (ADR-0008, ADR-0010): canonical skills, the aliases that name them, parents and the
+# categories rules refer to. Generic and committed; its version is the hash of its canonical content, so editing
+# this file registers a new version on the next start, and reformatting it does not.
+#
+# This is the minimum the scoring profiles and the market gate need. Matching is on word boundaries, never on
+# substrings (invariant 12): "java" does not match "JavaScript". The full dictionary grows with interpretation.
+
+skills:
+  # Languages and the core JVM stack.
+  - key: java
+    name: Java
+    aliases: [java]
+  - key: kotlin
+    name: Kotlin
+    aliases: [kotlin]
+  - key: scala
+    name: Scala
+    aliases: [scala]
+  - key: spring-boot
+    name: Spring / Spring Boot
+    aliases: [spring, spring boot, springboot, spring framework]
+  - key: jpa
+    name: Hibernate / JPA
+    aliases: [jpa, hibernate, spring data jpa]
+  - key: maven
+    name: Maven
+    aliases: [maven]
+  - key: gradle
+    name: Gradle
+    aliases: [gradle]
+  - key: junit
+    name: JUnit
+    aliases: [junit, junit 5, junit5]
+
+  # Architecture and practices.
+  - key: microservices
+    name: Microservices
+    aliases: [microservices, microservice, micro-services, microservice architecture]
+  - key: rest
+    name: REST APIs
+    aliases: [rest, rest api, rest apis, restful]
+  - key: distributed-systems
+    name: Distributed systems
+    aliases: [distributed systems, distributed system]
+  - key: event-driven
+    name: Event-driven architecture
+    aliases: [event-driven, event driven, eda, event sourcing]
+  - key: system-design
+    name: System design
+    aliases: [system design, software architecture]
+  - key: performance
+    name: Performance and scalability
+    aliases: [scalability, high performance, high load, low latency, performance tuning, performance optimization,
+              performance optimisation]
+  - key: test-automation
+    name: Test automation
+    aliases: [test automation, automated tests, automated testing, integration tests, integration testing]
+  - key: code-review
+    name: Code review
+    aliases: [code review, code reviews]
+  - key: ci-cd
+    name: CI/CD
+    aliases: [ci/cd, ci cd, continuous integration, continuous delivery, continuous deployment]
+  - key: agile
+    name: Agile
+    aliases: [agile, scrum, kanban]
+  - key: git
+    name: Git
+    aliases: [git]
+
+  # Data stores and messaging.
+  - key: kafka
+    name: Apache Kafka
+    aliases: [kafka, apache kafka]
+  - key: postgresql
+    name: PostgreSQL
+    aliases: [postgresql, postgres]
+  - key: oracle-database
+    name: Oracle Database
+    aliases: [oracle, oracle database, oracle db]
+  - key: sql
+    name: SQL
+    aliases: [sql, pl/sql, plsql, t-sql]
+  - key: elasticsearch
+    name: Elasticsearch
+    aliases: [elasticsearch, elastic search]
+  - key: redis
+    name: Redis
+    aliases: [redis]
+  - key: hazelcast
+    name: Hazelcast
+    aliases: [hazelcast]
+
+  # Platforms.
+  - key: docker
+    name: Docker
+    aliases: [docker]
+  - key: kubernetes
+    name: Kubernetes
+    aliases: [kubernetes, k8s]
+  - key: openshift
+    name: OpenShift
+    aliases: [openshift]
+    parent: kubernetes
+  - key: azure
+    name: Microsoft Azure
+    aliases: [azure, microsoft azure]
+  - key: linux
+    name: Linux
+    aliases: [linux]
+
+  # The legacy Java EE stack (ADR-0010).
+  - key: struts
+    name: Apache Struts
+    aliases: [struts, struts2, struts 2]
+  - key: jsp
+    name: JavaServer Pages
+    aliases: [jsp, javaserver pages, java server pages]
+  - key: jsf
+    name: JavaServer Faces
+    aliases: [jsf, javaserver faces, primefaces]
+  - key: ejb
+    name: Enterprise JavaBeans
+    aliases: [ejb, enterprise javabeans, enterprise java beans]
+  - key: websphere
+    name: IBM WebSphere
+    aliases: [websphere]
+  - key: ibatis
+    name: iBatis
+    aliases: [ibatis]
+  - key: ant
+    name: Apache Ant
+    aliases: [ant, apache ant]
+  - key: svn
+    name: Subversion
+    aliases: [svn, subversion]
+
+  # Mainframe.
+  - key: cobol
+    name: COBOL
+    aliases: [cobol]
+  - key: as400
+    name: IBM i (AS/400)
+    aliases: [as400, as/400, iseries]
+
+  # Niche trading and contact-centre platforms (ADR-0010).
+  - key: calypso
+    name: Calypso
+    aliases: [calypso]
+  - key: murex
+    name: Murex
+    aliases: [murex]
+  - key: genesys
+    name: Genesys
+    aliases: [genesys]
+
+  # Stream and batch data processing: a marker of a data-engineering role rather than a backend one (ADR-0010).
+  - key: spark
+    name: Apache Spark
+    aliases: [spark, apache spark]
+  - key: flink
+    name: Apache Flink
+    aliases: [flink, apache flink]
+  - key: storm
+    name: Apache Storm
+    aliases: [storm, apache storm]
+
+categories:
+  - key: legacy
+    name: Legacy Java EE stack
+    skills: [struts, jsp, jsf, ejb, websphere, ibatis, ant, svn]
+  - key: mainframe
+    name: Mainframe
+    skills: [cobol, as400]
+  - key: niche-platform
+    name: Niche platforms
+    skills: [calypso, murex, genesys]
+  - key: data-processing
+    name: Data processing engines
+    skills: [spark, flink, storm]

@@ -99,3 +99,17 @@ the transport tests run through it. The fallback of driving `WireMockServer` by 
 The standalone artifact rather than `org.wiremock:wiremock` is deliberate: it shades the Jetty 11 that
 WireMock 3 runs on. The plain artifact would take its Jetty version from Boot's dependency management,
 which manages a newer line, and fail at runtime.
+
+## Addendum, 2026-09-30: Jackson YAML reads the configuration files
+
+`tools.jackson.dataformat:jackson-dataformat-yaml`, at the version Boot's Jackson BOM sets (3.1.5), reads the
+configuration files into the records their owners define. Chosen for what a person editing a file needs: exact
+kebab-case keys, an unknown key refused rather than ignored, and a failure that names the file, line, column and
+the path of the entry at fault. It is also the library that writes the canonical JSON a rule set version is hashed
+from (ADR-0008 addendum), so reading and hashing share one model.
+
+Rejected: Spring Boot's YAML loader and `Binder`, already on the classpath. Relaxed binding accepts three
+spellings of every key, map keys such as `c++` are mangled, and errors carry no line numbers.
+
+Costs: a second YAML parser, snakeyaml-engine (YAML 1.2), beside the SnakeYAML Boot uses for `application.yaml`.
+YAML 1.2 is itself a small gain here: `no` and `on` stay strings, so a country code `NO` is not a boolean.

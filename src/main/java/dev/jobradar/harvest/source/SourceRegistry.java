@@ -3,13 +3,14 @@ package dev.jobradar.harvest.source;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * The registry's rows as the transport sees them: the politeness a host has declared, and the health and
- * robots verdict of each source. Registering sources belongs to the configuration import.
+ * The registry's rows: sources as the configuration declares them, the politeness a host has declared, and the
+ * health and robots verdict of each source as the transport records them.
  */
 @Component
 public final class SourceRegistry {
@@ -20,6 +21,56 @@ public final class SourceRegistry {
     public SourceRegistry(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
         this.clock = clock;
+    }
+
+    /**
+     * Inserts the source or brings its declared columns up to date, by key. An unchanged declaration writes
+     * nothing, so importing the same configuration twice leaves every row as it was. Health and the robots
+     * verdict are the transport's and are never touched here.
+     */
+    public SourceRegistration register(SourceDeclaration declaration) {
+        String upsert = """
+                INSERT INTO harvest.source AS existing (key, host, base_url, politeness_delay_ms, max_concurrency,
+                                                        state, candidate_verdict, terms_of_use)
+                VALUES (:key, :host, :baseUrl, :delayMs, :maxConcurrency, :state, :verdict, :termsOfUse)
+                ON CONFLICT (key) DO UPDATE
+                SET host = excluded.host, base_url = excluded.base_url,
+                    politeness_delay_ms = excluded.politeness_delay_ms, max_concurrency = excluded.max_concurrency,
+                    state = excluded.state, candidate_verdict = excluded.candidate_verdict,
+                    terms_of_use = excluded.terms_of_use
+                WHERE (existing.host, existing.base_url, existing.politeness_delay_ms, existing.max_concurrency,
+                       existing.state, existing.candidate_verdict, existing.terms_of_use)
+                      IS DISTINCT FROM
+                      (excluded.host, excluded.base_url, excluded.politeness_delay_ms, excluded.max_concurrency,
+                       excluded.state, excluded.candidate_verdict, excluded.terms_of_use)
+                RETURNING id, xmax = 0 AS inserted""";
+        HostPolicy politeness = declaration.politeness();
+        Optional<SourceRegistration> written = jdbc.sql(upsert)
+                .param("key", declaration.key())
+                .param("host", declaration.host().name())
+                .param("baseUrl", declaration.baseUrl().toString())
+                .param("delayMs", Math.toIntExact(politeness.delay().toMillis()))
+                .param("maxConcurrency", politeness.maxConcurrency())
+                .param("state", declaration.state().name().toLowerCase(Locale.ROOT))
+                .param("verdict", declaration.verdict())
+                .param("termsOfUse", declaration.termsOfUse())
+                .query((row, n) -> new SourceRegistration(
+                        new SourceId(row.getLong("id")),
+                        row.getBoolean("inserted")
+                                ? SourceRegistration.Change.INSERTED
+                                : SourceRegistration.Change.UPDATED))
+                .optional();
+        return written.orElseGet(() ->
+                new SourceRegistration(idOf(declaration.key()).orElseThrow(), SourceRegistration.Change.UNCHANGED));
+    }
+
+    /** The source registered under this key, if any. */
+    public Optional<SourceId> idOf(String key) {
+        return jdbc.sql("SELECT id FROM harvest.source WHERE key = :key")
+                .param("key", key)
+                .query(Long.class)
+                .optional()
+                .map(SourceId::new);
     }
 
     /** The strictest policy among the sources on this host, or empty when no source lives there. */

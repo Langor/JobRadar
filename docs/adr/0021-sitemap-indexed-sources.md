@@ -80,3 +80,17 @@ Negative, accepted:
 - Sitemaps are generated on a schedule (`changefreq: weekly` at ING), so a posting can exist before it
   is listed. This source is therefore slower to see brand-new postings than a push-style ATS feed —
   worth stating in the report rather than pretending latency is uniform across sources.
+
+## Addendum, 2026-09-30: a sitemap's completeness is established per source
+
+Point 1 holds for the sitemaps it was written from, but not for every sitemap. A Workday tenant's sitemap lists
+exactly a hundred postings, without `lastmod`, against 672 open; a large job board's sitemap holds a fraction of
+its postings. Completeness is therefore corroborated per source and declared on the board, never assumed from the
+kind (ADR-0013 addendum of the same date).
+
+Found with it, for the adapter and its fixtures: the SuccessFactors Recruiting Marketing family — Worldline,
+Vodafone, NTT DATA, BCR — uses the pre-2006 namespace `http://www.google.com/schemas/sitemap/0.9`, which a parser
+of `sitemaps.org` alone reads as empty; some sitemaps are gzip-compressed; and one board publishes a sitemap of
+expired listings, a positive disappearance signal worth modelling if it is connected. Worldline is of that family,
+not Radancy. Its label-driven variant is named `labelled-pairs` in the adapters' catalogue, after the template
+rather than any vendor.

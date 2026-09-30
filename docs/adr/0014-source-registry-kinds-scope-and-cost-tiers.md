@@ -82,3 +82,24 @@ first data model omitted.
 
 A null restriction covers everything on its axis. An empty array is refused, because it would read as
 covering nothing, and a board that covers nothing would silently stop contributing absence evidence.
+
+## Addendum, 2026-09-30: scope after a run, sources without a board, who sets the state
+
+**A scope row applies to the runs after the run it names.** The first addendum said "from a run onwards", but the
+configuration is imported between runs, when the next run's id is not yet known. So a row now names the last run
+before it (`effective_after_run_id`), null still meaning from the beginning, and the scope in force for run N is
+the row with the greatest such run below N. If no run has started since the latest row was written, nobody has
+read it, and a change corrects it in place rather than stacking a row no run was ever polled under.
+
+**An address examined without a known way to read it is a source without a board.** It keeps its verdict in the
+registry — blocked, or its listing not found — so what was examined stays visible, and becomes a board when a
+mechanism is found.
+
+**A person sets a source's state; the fetcher only reports.** States are declared through the configuration,
+including `blocked_by_robots` when the research found a robots.txt that closes a listing. The fetcher records its
+latest verdict in `robots_state` and never moves the state, because a robots.txt can change back. A candidate must
+say why it is not connected, which the schema enforces.
+
+**A board's kind, provider and slug are its identity**, and a board does not move between companies. The address
+may change under the same key — a board moving host — but a different tenant is a new board with a new key, or
+its postings would be mixed with another tenant's.

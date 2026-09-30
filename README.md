@@ -3,16 +3,19 @@
 Pulls vacancies straight from company ATS endpoints, keeps their full history, scores them
 transparently against a profile, and turns the accumulated archive into skill-frequency analytics.
 
-**Status: design, the database schema and the harvest intake path; the domain has no code yet.** What this
-repository holds today is the reasoning, and it is meant to be read in this order:
+**Status: design, the database schema, the harvest intake path and the configuration import; no adapter
+or scoring code yet.** What this repository holds today is the reasoning, and it is meant to be read in
+this order:
 
-- [docs/adr/](docs/adr/) — twenty-three architecture decision records, each with context, options,
+- [docs/adr/](docs/adr/) — twenty-four architecture decision records, each with context, options,
   decision and consequences. Start with ADR-0001: why this is one focused product rather than a
   scraping platform.
 - [docs/design/data-model.md](docs/design/data-model.md) — Postgres schemas and the shape of the
   search document.
 - [docs/design/modules.md](docs/design/modules.md) — module boundaries and the dependency rules an
   architecture test enforces.
+- [docs/design/configuration.md](docs/design/configuration.md) — the configuration files, what the
+  import does with them, and why it refuses what it refuses.
 - [docs/design/deferred.md](docs/design/deferred.md) — what was postponed on purpose, and what would
   bring each item back.
 - [docs/design/source-research.md](docs/design/source-research.md) — which sources are connectable and

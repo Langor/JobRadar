@@ -63,6 +63,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-elasticsearch</artifactId>
         </dependency>
+        <!-- The configuration files: exact field names, unknown keys refused, and errors that name the line and the
+             path of the entry at fault (ADR-0019 addendum of 2026-09-30). The version comes from Boot's Jackson BOM. -->
+        <dependency>
+            <groupId>tools.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-yaml</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

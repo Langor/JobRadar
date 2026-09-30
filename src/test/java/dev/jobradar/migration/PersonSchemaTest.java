@@ -36,21 +36,18 @@ class PersonSchemaTest {
     }
 
     @Test
-    void refusesASecondPersonWithTheSameEmailInAnotherCase() {
-        String sql = """
-                INSERT INTO person.person (email, display_name, password_hash, created_at)
-                VALUES (:email, 'Owner', 'not-a-real-hash', :createdAt)""";
-        jdbc.sql(sql)
-                .param("email", "owner@example.org")
-                .param("createdAt", NOON)
-                .update();
+    void refusesASecondPersonWithTheSameKey() {
+        insertPerson("owner");
 
-        assertViolates(
-                "person_email_key",
-                () -> jdbc.sql(sql)
-                        .param("email", "Owner@Example.org")
-                        .param("createdAt", NOON)
-                        .update());
+        assertViolates("person_key_key", () -> insertPerson("owner"));
+    }
+
+    @Test
+    void refusesAKeyThatIsNotLowerKebabCase() {
+        insertPerson("second-owner");
+
+        // An address is a way to deliver, not an identity (ADR-0015 addendum); the key is the owner's own word.
+        assertViolates("person_key_is_lower_kebab", () -> insertPerson("owner@example.org"));
     }
 
     @Test
@@ -217,6 +214,13 @@ class PersonSchemaTest {
 
         assertViolates("annotation_has_a_value_unless_a_score_term", () -> insertAnnotation(person, posting, """
                 'note', NULL, NULL, NULL, 'no text'"""));
+    }
+
+    private void insertPerson(String key) {
+        jdbc.sql("INSERT INTO person.person (key, display_name, created_at) VALUES (:key, 'Owner', :createdAt)")
+                .param("key", key)
+                .param("createdAt", NOON)
+                .update();
     }
 
     private long aNotification() {

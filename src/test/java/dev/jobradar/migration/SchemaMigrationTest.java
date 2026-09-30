@@ -184,6 +184,23 @@ class SchemaMigrationTest {
                         .update());
     }
 
+    @Test
+    void refusesACandidateSourceThatDoesNotSayWhyItWasLeftUnconnected() {
+        String template = """
+                INSERT INTO harvest.source (key, host, base_url, politeness_delay_ms, max_concurrency, state,
+                                            candidate_verdict)
+                VALUES (:key, 'jobs.example.org', 'https://jobs.example.org/', 1000, 1, 'candidate', %s)""";
+        jdbc.sql(template.formatted("'robots.txt disallows the listing'"))
+                .param("key", "test:explained")
+                .update();
+
+        assertViolates(
+                "source_candidate_states_its_verdict",
+                () -> jdbc.sql(template.formatted("NULL"))
+                        .param("key", "test:unexplained")
+                        .update());
+    }
+
     private int insertAttempt(long run, long source, String outcome, String completeness) {
         String template = """
                 INSERT INTO harvest.fetch_attempt (run_id, source_id, url, outcome, completeness)

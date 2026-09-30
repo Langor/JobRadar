@@ -14,9 +14,9 @@ dev.jobradar
 │   └── run/                     run lifecycle, fetch attempts, outcomes
 │
 └── radar/                       ← core domain
-    ├── company/                 companies, boards, scope, file import
+    ├── company/                 companies, boards, scope, file import; declares Providers
     ├── discovery/               careers URL → provider + slug, probe, proposal
-    ├── adapter/                 one package per provider + generic schema.org / RSS readers
+    ├── adapter/                 one package per provider + generic readers; implements Providers
     ├── posting/                 identity, grouping, continuation links, content versions
     ├── presence/                observations, absence derivation, targeted URL checks
     ├── interpretation/          normalisation, skills, derived attributes, flags
@@ -26,7 +26,7 @@ dev.jobradar
     ├── report/                  markdown export, delta sections
     ├── notify/                  queue, digest assembly, email and Telegram delivery
     ├── person/                  people, intents, subscriptions, channels, annotations
-    ├── scan/                    run orchestration: the pipeline itself
+    ├── scan/                    run orchestration: the pipeline itself, and the configuration import
     └── web/                     Thymeleaf and HTMX controllers
 ```
 
@@ -37,7 +37,10 @@ dev.jobradar
 2. **Schema foreign keys point the same way as code dependencies:** `person` → `radar` → `harvest`,
    never back (see [data-model.md](data-model.md)).
 3. **Provider names live only in `radar.adapter`.** Greenhouse, Lever, Ashby, Workable,
-   SmartRecruiters, Recruitee, Teamtailor, Personio, Luxoft appear nowhere else.
+   SmartRecruiters, Recruitee, Teamtailor, Personio, Luxoft, Workday, Taleo and the providers the source
+   research settled appear nowhere else. The company import treats a provider as an opaque word and asks
+   `Providers` — an interface `radar.company` declares and `radar.adapter` implements — whether the design
+   can read it, so the adapters may depend on boards and the import never on them.
 4. **No HTTP client is created outside `harvest.fetch`.** This is what makes politeness, robots.txt
    and host limits impossible to bypass by accident, and what lets the whole domain be tested without
    a network (ADR-0012).
