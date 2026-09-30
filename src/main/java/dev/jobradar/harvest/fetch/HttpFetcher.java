@@ -44,7 +44,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * sent by POST into a GET would ask a different question.
  */
 @Component
-public final class HttpFetcher implements Fetcher {
+public class HttpFetcher implements Fetcher {
 
     private static final Logger LOG = LoggerFactory.getLogger(HttpFetcher.class);
 
@@ -107,6 +107,9 @@ public final class HttpFetcher implements Fetcher {
     public FetchResult fetch(FetchRequest request, FetchContext context) {
         // Held across a fetch, a transaction would stay open for as long as the network takes, and the intake
         // would join it: a parse that failed later in that transaction would roll the archive back (ADR-0006).
+        // Checked here rather than declared as propagation NEVER, because NEVER opens an empty transaction scope,
+        // and Spring keeps the first connection used inside one bound to the thread until the scope ends: across
+        // every network wait of the fetch.
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("A fetch must run outside any database transaction: its intake commits on"
                     + " its own, before anything is parsed");
@@ -367,7 +370,7 @@ public final class HttpFetcher implements Fetcher {
     private record Tried(Exchange last, Duration spent) {}
 
     /** Thrown to ask the retry template for another exchange; carries nothing, so it costs nothing. */
-    private static final class RetryableExchange extends Exception {
+    private static class RetryableExchange extends Exception {
 
         @Serial
         private static final long serialVersionUID = 1L;

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -139,7 +140,7 @@ class IntentImportTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void refusesToImportOutsideATransaction() {
         assertThatThrownBy(() -> intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalTransactionStateException.class);
     }
 
     private static IntentFile file(IntentEntry... intents) {

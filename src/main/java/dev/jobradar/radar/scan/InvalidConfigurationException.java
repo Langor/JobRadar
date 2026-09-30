@@ -6,7 +6,7 @@ import java.util.List;
  * The configuration cannot be imported, with every reason found. Thrown before anything is written, so the
  * application stops with the whole list instead of the first problem, and the database stays as it was.
  */
-public final class InvalidConfigurationException extends RuntimeException {
+public class InvalidConfigurationException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 

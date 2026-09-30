@@ -11,8 +11,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.InvalidMimeTypeException;
 import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
@@ -22,37 +21,34 @@ import org.springframework.util.MimeTypeUtils;
  * across it. The fetcher runs outside any transaction, so each exchange commits on its own: the pages of a
  * listing that fails part-way are in the archive when the failure is reported, and no later parse can roll
  * them back (ADR-0006).
+ *
+ * <p>A component of its own rather than private methods of the fetcher, because Spring opens the transaction
+ * only for a call that reaches this class through its proxy; a call from inside the same class would get none.
  */
 @Component
-final class Intake {
+class Intake {
 
     private final FetchAttempts attempts;
     private final ExchangeLog log;
     private final SnapshotStore snapshots;
-    private final TransactionTemplate transactions;
 
-    Intake(
-            FetchAttempts attempts,
-            ExchangeLog log,
-            SnapshotStore snapshots,
-            PlatformTransactionManager transactionManager) {
+    Intake(FetchAttempts attempts, ExchangeLog log, SnapshotStore snapshots) {
         this.attempts = attempts;
         this.log = log;
         this.snapshots = snapshots;
-        this.transactions = new TransactionTemplate(transactionManager);
     }
 
+    @Transactional
     SnapshotId archived(FetchContext context, URI attemptUrl, FetchRequest hop, Answered answered, Duration spent) {
-        return transactions.execute(status -> {
-            AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
-            ContentType type = ContentType.of(answered.header("Content-Type"));
-            SnapshotId snapshot = snapshots.store(answered.body(), type.mediaType(), type.charset());
-            log.recordPage(attempt, page(hop, answered, Optional.of(snapshot)));
-            log.addDuration(attempt, spent);
-            return snapshot;
-        });
+        AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
+        ContentType type = ContentType.of(answered.header("Content-Type"));
+        SnapshotId snapshot = snapshots.store(answered.body(), type.mediaType(), type.charset());
+        log.recordPage(attempt, page(hop, answered, Optional.of(snapshot)));
+        log.addDuration(attempt, spent);
+        return snapshot;
     }
 
+    @Transactional
     void notModified(
             FetchContext context,
             URI attemptUrl,
@@ -60,23 +56,21 @@ final class Intake {
             Answered answered,
             SnapshotId previous,
             Duration spent) {
-        transactions.executeWithoutResult(status -> {
-            AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
-            log.recordPage(attempt, page(hop, answered, Optional.of(previous)));
-            log.addDuration(attempt, spent);
-        });
+        AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
+        log.recordPage(attempt, page(hop, answered, Optional.of(previous)));
+        log.addDuration(attempt, spent);
     }
 
     /** An answer with no body to keep: a redirect hop, a 404, or an error status. */
+    @Transactional
     void answered(FetchContext context, URI attemptUrl, FetchRequest hop, Answered answered, Duration spent) {
-        transactions.executeWithoutResult(status -> {
-            AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
-            log.recordPage(attempt, page(hop, answered, Optional.empty()));
-            log.addDuration(attempt, spent);
-        });
+        AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
+        log.recordPage(attempt, page(hop, answered, Optional.empty()));
+        log.addDuration(attempt, spent);
     }
 
     /** An error status: the answer is kept as a page, and the attempt records why it failed. */
+    @Transactional
     void refused(
             FetchContext context,
             URI attemptUrl,
@@ -85,14 +79,13 @@ final class Intake {
             FetchErrorKind kind,
             String detail,
             Duration spent) {
-        transactions.executeWithoutResult(status -> {
-            AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
-            log.recordPage(attempt, page(hop, answered, Optional.empty()));
-            log.recordFailure(attempt, kind, OptionalInt.of(answered.status()), detail);
-            log.addDuration(attempt, spent);
-        });
+        AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
+        log.recordPage(attempt, page(hop, answered, Optional.empty()));
+        log.recordFailure(attempt, kind, OptionalInt.of(answered.status()), detail);
+        log.addDuration(attempt, spent);
     }
 
+    @Transactional
     void failed(
             FetchContext context,
             URI attemptUrl,
@@ -100,11 +93,9 @@ final class Intake {
             OptionalInt httpStatus,
             String detail,
             Duration spent) {
-        transactions.executeWithoutResult(status -> {
-            AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
-            log.recordFailure(attempt, kind, httpStatus, detail);
-            log.addDuration(attempt, spent);
-        });
+        AttemptId attempt = attempts.open(context.run(), context.source(), attemptUrl);
+        log.recordFailure(attempt, kind, httpStatus, detail);
+        log.addDuration(attempt, spent);
     }
 
     private static Page page(FetchRequest hop, Answered answered, Optional<SnapshotId> snapshot) {

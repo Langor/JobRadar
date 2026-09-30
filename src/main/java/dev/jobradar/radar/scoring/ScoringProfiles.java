@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * changed finds its existing version, so two identical profiles share one version and one set of scores.
  */
 @Component
-public final class ScoringProfiles {
+public class ScoringProfiles {
 
     private final RuleSets ruleSets;
 

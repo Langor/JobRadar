@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  * against the total it was told.
  */
 @Component
-final class KnownProviders implements Providers {
+class KnownProviders implements Providers {
 
     private record Entry(ExtractionKind kind, boolean complete) {}
 

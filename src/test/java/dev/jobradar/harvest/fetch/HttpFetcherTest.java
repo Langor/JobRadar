@@ -24,7 +24,6 @@ import dev.jobradar.harvest.fetch.FetchResult.Failed;
 import dev.jobradar.harvest.fetch.FetchResult.NotFound;
 import dev.jobradar.harvest.fetch.FetchResult.NotModified;
 import dev.jobradar.harvest.fetch.FetchResult.Skipped;
-import dev.jobradar.harvest.run.FetchAttempts;
 import dev.jobradar.harvest.source.SourceId;
 import dev.jobradar.harvest.source.SourceRegistry;
 import dev.jobradar.testing.DatabaseTest;
@@ -41,9 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The fetch path end to end, against WireMock and the test Postgres (ADR-0012): robots.txt, host limits,
@@ -66,19 +63,16 @@ class HttpFetcherTest {
     private JdbcClient jdbc;
 
     @Autowired
-    private JsonMapper json;
+    private ExchangeLog log;
+
+    @Autowired
+    private Intake intake;
 
     @Autowired
     private TransactionTemplate transactions;
 
     @Autowired
-    private PlatformTransactionManager transactionManager;
-
-    @Autowired
     private SourceRegistry sources;
-
-    @Autowired
-    private FetchAttempts attempts;
 
     @Autowired
     private SnapshotStore snapshots;
@@ -495,7 +489,7 @@ class HttpFetcherTest {
     }
 
     private FetcherHarness harness(int hostFailureThreshold) {
-        return new FetcherHarness(jdbc, json, transactionManager, sources, attempts, snapshots, hostFailureThreshold);
+        return new FetcherHarness(jdbc, sources, log, intake, hostFailureThreshold);
     }
 
     private FetchResult fetch(String path) {

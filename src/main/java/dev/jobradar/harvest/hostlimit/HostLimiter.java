@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  * sized by the policy it first meets; policies come from the registry and do not change within a run.
  */
 @Component
-public final class HostLimiter {
+public class HostLimiter {
 
     private final Clock clock;
     private final Sleeper sleeper;
@@ -71,7 +71,7 @@ public final class HostLimiter {
         return cancelled;
     }
 
-    private static final class HostSchedule {
+    private static class HostSchedule {
 
         private final Semaphore permits;
         private Instant nextStart = Instant.MIN;

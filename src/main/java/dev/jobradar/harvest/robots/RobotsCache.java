@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** One robots.txt per host, with the RFC 9309 state it was read in. */
-final class RobotsCache {
+class RobotsCache {
 
     enum Availability {
         AVAILABLE,

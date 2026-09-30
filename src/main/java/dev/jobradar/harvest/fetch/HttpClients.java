@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * the client: each hop is a request of its own, checked against robots.txt and the host's limit.
  */
 @Component
-final class HttpClients implements AutoCloseable {
+class HttpClients implements AutoCloseable {
 
     private final ConcurrentMap<Duration, HttpClient> byConnectTimeout = new ConcurrentHashMap<>();
 

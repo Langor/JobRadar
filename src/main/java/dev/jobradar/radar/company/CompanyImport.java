@@ -25,7 +25,8 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -35,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  * disabled, not by leaving it out.
  */
 @Component
-public final class CompanyImport {
+public class CompanyImport {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -97,13 +98,11 @@ public final class CompanyImport {
     }
 
     /**
-     * Imports the file, which must hold no problems. It runs inside the caller's transaction and refuses to run
+     * Imports the file, which must hold no problems. It is one part of the caller's transaction and refuses to run
      * outside one, so a refusal halfway through leaves the database as it was instead of half imported.
      */
+    @Transactional(propagation = Propagation.MANDATORY)
     public Summary importFile(CompanyFile file) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("The company list is imported inside one transaction, and none is active");
-        }
         List<String> problems = problems(file);
         if (!problems.isEmpty()) {
             throw new IllegalArgumentException("The company list cannot be imported: " + problems);

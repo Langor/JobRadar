@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * history stays explainable after the file has changed or was never committed.
  */
 @Component
-public final class RuleSets {
+public class RuleSets {
 
     private final JdbcClient jdbc;
     private final Clock clock;

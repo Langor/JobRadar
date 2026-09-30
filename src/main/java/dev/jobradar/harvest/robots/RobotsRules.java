@@ -157,7 +157,7 @@ public final class RobotsRules {
         }
     }
 
-    private static final class Rule {
+    private static class Rule {
 
         private final boolean allow;
         private final String pattern;

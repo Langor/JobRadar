@@ -45,7 +45,7 @@ import org.springframework.stereotype.Component;
  * exhaust the heap.
  */
 @Component
-final class Transport {
+class Transport {
 
     private static final byte[] NO_BODY = new byte[0];
 
@@ -183,7 +183,7 @@ final class Transport {
     }
 
     /** Collects a body up to the cap and abandons the exchange the moment it would pass it. */
-    private static final class CappedBody implements BodySubscriber<byte[]> {
+    private static class CappedBody implements BodySubscriber<byte[]> {
 
         private final int status;
         private final int cap;
@@ -245,7 +245,7 @@ final class Transport {
         }
     }
 
-    private static final class BodyTooLarge extends IOException {
+    private static class BodyTooLarge extends IOException {
 
         @Serial
         private static final long serialVersionUID = 1L;

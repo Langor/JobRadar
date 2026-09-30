@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * is written by {@code harvest.run}.
  */
 @Component
-public final class ExchangeLog {
+public class ExchangeLog {
 
     private final JdbcClient jdbc;
     private final ObjectWriter headersWriter;

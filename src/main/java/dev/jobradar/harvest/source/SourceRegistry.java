@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * health and robots verdict of each source as the transport records them.
  */
 @Component
-public final class SourceRegistry {
+public class SourceRegistry {
 
     private final JdbcClient jdbc;
     private final Clock clock;

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * the host answered with a client error or an oversized body says nothing about the host.
  */
 @Component
-public final class HostFailureGuard {
+public class HostFailureGuard {
 
     private final int threshold;
     private final ConcurrentMap<RunId, ConcurrentMap<Host, Integer>> failuresByRun = new ConcurrentHashMap<>();

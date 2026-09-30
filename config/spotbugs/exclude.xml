@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+    <!--
+        A finalizer attack needs hostile code inside this JVM that subclasses a class and resurrects a
+        half-built instance through finalize(), which Java has deprecated for removal (JEP 421). Classes here
+        are deliberately not final (ADR-0023 addendum of 2026-09-30), so the detector would flag every
+        constructor that validates its settings and protect against nothing.
+    -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+</FindBugsFilter>

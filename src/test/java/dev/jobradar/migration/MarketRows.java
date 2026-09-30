@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * Inserts the smallest valid row of each harvest and radar table, so a schema test spells out only the row
  * it is about. Every method returns the new row's id.
  */
-final class MarketRows {
+class MarketRows {
 
     static final OffsetDateTime NOON = OffsetDateTime.parse("2026-09-13T12:00:00Z");
 

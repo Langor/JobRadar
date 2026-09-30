@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Records the waits a policy asks for instead of spending them. */
-public final class RecordingSleeper implements Sleeper {
+public class RecordingSleeper implements Sleeper {
 
     private final List<Duration> waits = new CopyOnWriteArrayList<>();
 
