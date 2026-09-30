@@ -134,9 +134,20 @@ would have stood in the way of extending a component later. Reversed by the owne
 - Package-private methods may carry the annotation: Spring reads it on non-public methods of class-based
   proxies, which is what Boot creates.
 
-Spring applies the annotation only to a call that reaches the bean through its proxy, and says nothing
-when it cannot. `TransactionDeclarationsTest` finds every declaration in the main code and fails when the
-class is final, the method is final, private or static, the class is not a proxied bean, or Spring reads
-no transaction from it; it is tested against a deliberate final method. Two cases no scan sees are held by
-review: a call from inside the same class, and an object built with `new` — which is why `Intake` is a
-component of its own and the fetcher's test harness takes the context's instance.
+Declared transactions fail quietly in three ways, and `TransactionDeclarationsTest` checks the main code
+for each, every check shown to fail on a deliberate violation:
+
+- **Spring opens a transaction only for a call that reaches the bean through its proxy.** The test fails
+  when a declaring class is final, a declared method is final, private or static, the class is not a
+  proxied bean, or Spring reads no transaction from it.
+- **A method that ends with a checked exception commits what it wrote**, unlike a `TransactionTemplate`,
+  whose callback cannot throw one. The test fails on a declared method that throws a checked exception its
+  `rollbackFor` does not name.
+- **A proxy is built without running a constructor**, and a final method is one it cannot hand on to the
+  real object, so the method runs against the proxy's own empty fields. The test fails on a final method,
+  other than a private or static one, in any proxied bean.
+
+Two cases no scan sees are held by review: a call from inside the same class, and an object built with
+`new` — which is why `Intake` is a component of its own and the fetcher's test harness takes the context's
+instance. The first shapes the run orchestration to come: a loop that commits once per item, like the two
+commits per source of ADR-0006, calls a method of another component for each item, never one of its own.

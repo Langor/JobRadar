@@ -134,8 +134,10 @@ Worth knowing before the first change:
   (ADR-0023 addendum of 2026-09-30). Classes are not `final`, except where Checkstyle's `FinalClass` asks for
   it: all constructors private. Spring applies the annotation only to a call through the bean's proxy, so a
   call from inside the same class, or an object built with `new`, runs without a transaction — which is why
-  `FetcherHarness` takes the context's `Intake`. `TransactionDeclarationsTest` fails on a declaration Spring
-  would skip: a final class, or a final, private or static method.
+  `FetcherHarness` takes the context's `Intake`, and why a loop that commits once per item, such as the run's
+  per-source commits, calls another component for each item. A checked exception commits unless `rollbackFor`
+  names it. `TransactionDeclarationsTest` fails on a final class; a final, private or static transactional
+  method; a checked exception missing from `rollbackFor`; and a final method in any proxied bean.
 - A configuration property bound as a `Path` resolves as a Spring resource: in the running web application "."
   became Tomcat's temporary document root, while the test context, with no servlet container, got it right.
   Bind text and call `Path.of` on it.
