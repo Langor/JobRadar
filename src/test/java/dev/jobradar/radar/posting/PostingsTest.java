@@ -1,0 +1,146 @@
+package dev.jobradar.radar.posting;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.jobradar.harvest.archive.SnapshotId;
+import dev.jobradar.harvest.archive.SnapshotStore;
+import dev.jobradar.harvest.run.RunId;
+import dev.jobradar.harvest.source.Host;
+import dev.jobradar.radar.company.BoardId;
+import dev.jobradar.testing.DatabaseTest;
+import dev.jobradar.testing.RadarRows;
+import java.net.URI;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
+
+@DatabaseTest
+@Transactional
+class PostingsTest {
+
+    private static final Instant READ = Instant.parse("2026-09-30T12:00:00Z");
+
+    @Autowired
+    private Postings postings;
+
+    @Autowired
+    private SnapshotStore snapshots;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    private BoardId board;
+    private RunId run;
+    private SnapshotId snapshot;
+
+    @BeforeEach
+    void registerABoard() {
+        RadarRows rows = new RadarRows(jdbc);
+        board = rows.board(URI.create("https://boards.example.org/"), "feedvendor")
+                .board();
+        run = rows.run();
+        snapshot = snapshots.store(
+                UUID.randomUUID().toString().getBytes(UTF_8),
+                Optional.empty(),
+                Optional.empty(),
+                Host.of(URI.create("https://boards.example.org/")));
+    }
+
+    @Test
+    void recordsAPostingOnceAndAContentVersionOnlyWhenItChanges() {
+        PostingDraft draft = PostingDraft.titled("Senior Java Developer").withDescription("Java and Spring.");
+
+        Postings.Recorded first = postings.record(board, run, List.of(SeenPosting.read("42", draft, snapshot, READ)))
+                .getFirst();
+        Postings.Recorded again = postings.record(board, run, List.of(SeenPosting.read("42", draft, snapshot, READ)))
+                .getFirst();
+        Postings.Recorded changed = postings.record(
+                        board,
+                        run,
+                        List.of(SeenPosting.read(
+                                "42", draft.withDescription("Java, Spring, Kafka."), snapshot, READ.plusSeconds(60))))
+                .getFirst();
+
+        assertThat(first.isNew()).isTrue();
+        assertThat(again.id()).isEqualTo(first.id());
+        assertThat(again.addedContent()).as("an unchanged posting adds no row").isEmpty();
+        assertThat(changed.addedContent()).isPresent();
+        assertThat(postings.latestContent(first.id())).isEqualTo(changed.addedContent());
+    }
+
+    @Test
+    void keepsTheSameIdentityOnAnotherBoardApart() {
+        BoardId other = new RadarRows(jdbc)
+                .board(URI.create("https://other.example.org/"), "feedvendor")
+                .board();
+        PostingDraft draft = PostingDraft.titled("Senior Java Developer");
+
+        PostingId here = postings.record(board, run, List.of(SeenPosting.read("42", draft, snapshot, READ)))
+                .getFirst()
+                .id();
+        PostingId there = postings.record(other, run, List.of(SeenPosting.read("42", draft, snapshot, READ)))
+                .getFirst()
+                .id();
+
+        // Identity is the board and the provider's id, nothing else (ADR-0004).
+        assertThat(there).isNotEqualTo(here);
+    }
+
+    @Test
+    void neverLetsASummaryReplaceADescription() {
+        PostingDraft described = PostingDraft.titled("Java Developer").withDescription("The whole posting.");
+        PostingDraft summary = PostingDraft.titled("Java Developer");
+        postings.record(board, run, List.of(SeenPosting.read("7", described, snapshot, READ)));
+
+        Postings.Recorded later = postings.record(
+                        board, run, List.of(SeenPosting.provisional("7", summary, snapshot, READ.plusSeconds(60))))
+                .getFirst();
+        Postings.Recorded unknown = postings.record(
+                        board, run, List.of(SeenPosting.provisional("8", summary, snapshot, READ)))
+                .getFirst();
+
+        assertThat(later.addedContent()).isEmpty();
+        assertThat(unknown.addedContent())
+                .as("a posting never read before is known by its summary")
+                .isPresent();
+    }
+
+    @Test
+    void leavesAListedPostingThatWasNeverReadForLater() {
+        List<Postings.Recorded> recorded =
+                postings.record(board, run, List.of(SeenPosting.listed("9", snapshot, READ, Optional.empty())));
+
+        assertThat(recorded).isEmpty();
+    }
+
+    @Test
+    void dropsAPublicationDateLaterThanTheReading() {
+        PostingDraft tomorrow = PostingDraft.titled("Java Developer")
+                .withPublished(new PostingDraft.Publication(READ.plusSeconds(86_400), PostingDraft.DateSource.MARKUP));
+
+        Postings.Recorded recorded = postings.record(
+                        board, run, List.of(SeenPosting.read("10", tomorrow, snapshot, READ)))
+                .getFirst();
+
+        assertThat(postings.content(recorded.addedContent().orElseThrow()).publishedAt())
+                .isEmpty();
+    }
+
+    @Test
+    void recordsTheLastmodAPageWasReadUnder() {
+        Instant lastmod = Instant.parse("2026-09-29T00:00:00Z");
+        SeenPosting seen = new SeenPosting(
+                "11", Optional.of(PostingDraft.titled("Java Developer")), snapshot, READ, Optional.of(lastmod), false);
+
+        postings.record(board, run, List.of(seen));
+
+        assertThat(postings.known(board).get("11").indexLastmod()).contains(lastmod);
+    }
+}

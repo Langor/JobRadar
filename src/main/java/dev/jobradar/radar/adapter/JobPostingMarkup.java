@@ -1,0 +1,292 @@
+package dev.jobradar.radar.adapter;
+
+import dev.jobradar.radar.posting.PostingDraft;
+import dev.jobradar.radar.posting.PostingField;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.json.JsonReadFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * schema.org {@code JobPosting} on a page, as JSON-LD or as microdata (ADR-0013 §1): one reader for any site that
+ * publishes it. Microdata is turned into the same tree JSON-LD gives, so both are read by one set of rules.
+ */
+public final class JobPostingMarkup {
+
+    // Sites write JSON-LD by hand often enough that raw line breaks inside strings are common.
+    private static final JsonMapper LENIENT = JsonMapper.builder()
+            .enable(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS)
+            .enable(JsonReadFeature.ALLOW_TRAILING_COMMA)
+            .build();
+
+    private JobPostingMarkup() {}
+
+    /** The page's JobPosting, from JSON-LD first and microdata otherwise; empty when the page has neither. */
+    public static Optional<Marked> read(Document page) {
+        return jsonLd(page).or(() -> microdata(page)).map(node -> marked(node, page.location()));
+    }
+
+    /** A JobPosting given as a JSON tree already, as a feed that embeds the page's markup gives it. */
+    public static Marked fromTree(JsonNode posting, String address) {
+        return marked(posting, address);
+    }
+
+    /** A posting read from markup, with what identifies it on its site when the markup says. */
+    public record Marked(PostingDraft draft, Optional<String> identifier) {}
+
+    private static Optional<JsonNode> jsonLd(Document page) {
+        for (Element script : page.select("script[type=application/ld+json]")) {
+            JsonNode tree;
+            try {
+                tree = LENIENT.readTree(script.data());
+            } catch (JacksonException e) {
+                continue;
+            }
+            Optional<JsonNode> posting = findPosting(tree);
+            if (posting.isPresent()) {
+                return posting;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<JsonNode> findPosting(JsonNode node) {
+        if (node.isArray()) {
+            for (JsonNode item : node.values()) {
+                Optional<JsonNode> found = findPosting(item);
+                if (found.isPresent()) {
+                    return found;
+                }
+            }
+            return Optional.empty();
+        }
+        if (!node.isObject()) {
+            return Optional.empty();
+        }
+        if (isPosting(node.path("@type"))) {
+            return Optional.of(node);
+        }
+        return findPosting(node.path("@graph"));
+    }
+
+    private static boolean isPosting(JsonNode type) {
+        if (type.isArray()) {
+            return type.values().stream().anyMatch(JobPostingMarkup::isPosting);
+        }
+        return type.isString() && type.asString().replaceFirst(".*/", "").equals("JobPosting");
+    }
+
+    private static Optional<JsonNode> microdata(Document page) {
+        Element scope = page.selectFirst("[itemscope][itemtype~=(?i)schema\\.org/JobPosting]");
+        return Optional.ofNullable(scope).map(JobPostingMarkup::item);
+    }
+
+    // An item scope as a tree: each property is the nested item, or the value the element carries.
+    private static ObjectNode item(Element scope) {
+        ObjectNode node = JsonNodeFactory.instance.objectNode();
+        for (Element property : properties(scope)) {
+            JsonNode value = property.hasAttr("itemscope")
+                    ? item(property)
+                    : JsonNodeFactory.instance.stringNode(valueOf(property));
+            for (String name : property.attr("itemprop").trim().split("\\s+")) {
+                JsonNode existing = node.get(name);
+                if (existing == null) {
+                    node.set(name, value);
+                } else if (existing.isArray()) {
+                    ((ArrayNode) existing).add(value);
+                } else {
+                    ArrayNode both = JsonNodeFactory.instance.arrayNode();
+                    both.add(existing);
+                    both.add(value);
+                    node.set(name, both);
+                }
+            }
+        }
+        return node;
+    }
+
+    // The properties of this scope, not of the scopes nested inside it.
+    private static List<Element> properties(Element scope) {
+        List<Element> found = new ArrayList<>();
+        for (Element child : scope.children()) {
+            collect(child, found);
+        }
+        return found;
+    }
+
+    private static void collect(Element element, List<Element> found) {
+        if (element.hasAttr("itemprop")) {
+            found.add(element);
+            if (element.hasAttr("itemscope")) {
+                return;
+            }
+        } else if (element.hasAttr("itemscope")) {
+            return;
+        }
+        for (Element child : element.children()) {
+            collect(child, found);
+        }
+    }
+
+    private static String valueOf(Element property) {
+        return switch (property.normalName()) {
+            case "meta" -> property.attr("content");
+            case "a", "link", "area" -> property.absUrl("href");
+            case "time" -> property.hasAttr("datetime") ? property.attr("datetime") : property.text();
+            case "img" -> property.absUrl("src");
+            default -> property.hasAttr("content") ? property.attr("content") : Html.text(property);
+        };
+    }
+
+    private static Marked marked(JsonNode posting, String pageAddress) {
+        String title = Json.text(posting, "title")
+                .or(() -> Json.text(posting, "name"))
+                .orElseThrow(() -> new UnreadableListing("A JobPosting without a title on " + pageAddress));
+        PostingDraft draft = PostingDraft.titled(Html.text(title));
+        Optional<URI> url =
+                Json.text(posting, "url").flatMap(JobPostingMarkup::uri).or(() -> uri(pageAddress));
+        if (url.isPresent()) {
+            draft = draft.withUrl(url.get());
+        }
+        Optional<String> description = Json.text(posting, "description").map(Html::text);
+        if (description.isPresent()) {
+            draft = draft.withDescription(description.get());
+        }
+        Optional<Instant> posted = Json.text(posting, "datePosted").flatMap(Dates::parse);
+        if (posted.isPresent()) {
+            draft = draft.withPublished(new PostingDraft.Publication(posted.get(), PostingDraft.DateSource.MARKUP));
+        }
+        Optional<String> employer = organisation(posting.path("hiringOrganization"));
+        if (employer.isPresent()) {
+            draft = draft.withEmployer(employer.get());
+        }
+        Places places = places(posting.path("jobLocation"));
+        draft = draft.withLocations(places.locations());
+        if (places.countries().size() == 1) {
+            draft = draft.withCountry(places.countries().iterator().next());
+        }
+        draft = draft.withField(PostingField.EMPLOYMENT_TYPE, joined(posting.path("employmentType")));
+        String locationType = joined(posting.path("jobLocationType"));
+        if (locationType != null && locationType.toUpperCase(Locale.ROOT).contains("TELECOMMUTE")) {
+            draft = draft.withField(PostingField.WORKPLACE, "remote");
+        }
+        draft = draft.withField(
+                PostingField.REMOTE_SCOPE, applicantLocations(posting.path("applicantLocationRequirements")));
+        draft = draft.withField(PostingField.DEPARTMENT, joined(posting.path("occupationalCategory")));
+        Optional<String> identifier = identifier(posting.path("identifier"));
+        return new Marked(draft, identifier);
+    }
+
+    private static Optional<String> organisation(JsonNode node) {
+        if (node.isString()) {
+            return Json.text(node);
+        }
+        if (node.isArray()) {
+            return node.values().stream()
+                    .map(JobPostingMarkup::organisation)
+                    .flatMap(Optional::stream)
+                    .findFirst();
+        }
+        return Json.text(node, "name");
+    }
+
+    private static Optional<String> identifier(JsonNode node) {
+        if (node.isString() || node.isNumber()) {
+            return Json.text(node);
+        }
+        if (node.isArray()) {
+            return node.values().stream()
+                    .map(JobPostingMarkup::identifier)
+                    .flatMap(Optional::stream)
+                    .findFirst();
+        }
+        return Json.text(node, "value").or(() -> Json.text(node, "@id"));
+    }
+
+    private record Places(List<String> locations, Set<String> countries) {}
+
+    private static Places places(JsonNode node) {
+        List<String> locations = new ArrayList<>();
+        Set<String> countries = new LinkedHashSet<>();
+        List<JsonNode> each = node.isArray() ? new ArrayList<>(node.values()) : List.of(node);
+        for (JsonNode place : each) {
+            if (place.isString()) {
+                Json.text(place).ifPresent(locations::add);
+                continue;
+            }
+            // One place may carry several addresses: SuccessFactors lists every city of a posting that way.
+            JsonNode given = place.path("address");
+            List<JsonNode> addresses = given.isArray() ? new ArrayList<>(given.values()) : List.of(given);
+            boolean named = false;
+            for (JsonNode address : addresses) {
+                if (address.isString()) {
+                    Json.text(address).ifPresent(locations::add);
+                    named = true;
+                    continue;
+                }
+                Optional<String> country =
+                        Json.text(address, "addressCountry").or(() -> Json.text(address, "addressCountry", "name"));
+                List<String> parts = new ArrayList<>();
+                // SuccessFactors pages put the whole place in the street address, as "Cluj, RO".
+                Json.text(address, "streetAddress").ifPresent(parts::add);
+                Json.text(address, "addressLocality")
+                        .filter(locality -> !parts.contains(locality))
+                        .ifPresent(parts::add);
+                Json.text(address, "addressRegion")
+                        .filter(region -> !parts.contains(region))
+                        .ifPresent(parts::add);
+                country.filter(code -> !parts.contains(code)).ifPresent(parts::add);
+                if (!parts.isEmpty()) {
+                    locations.add(String.join(", ", parts));
+                    named = true;
+                }
+                country.flatMap(Countries::iso2).ifPresent(countries::add);
+            }
+            if (!named) {
+                Json.text(place, "name").ifPresent(locations::add);
+            }
+        }
+        return new Places(locations, countries);
+    }
+
+    private static String applicantLocations(JsonNode node) {
+        List<String> names = new ArrayList<>();
+        List<JsonNode> each = node.isArray() ? new ArrayList<>(node.values()) : List.of(node);
+        for (JsonNode place : each) {
+            Json.text(place, "name").or(() -> Json.text(place)).ifPresent(names::add);
+        }
+        return names.isEmpty() ? null : String.join(", ", names);
+    }
+
+    private static String joined(JsonNode node) {
+        if (node.isArray()) {
+            List<String> values = new ArrayList<>();
+            node.values().forEach(value -> Json.text(value).ifPresent(values::add));
+            return values.isEmpty() ? null : String.join(", ", values);
+        }
+        return Json.text(node).orElse(null);
+    }
+
+    private static Optional<URI> uri(String text) {
+        try {
+            URI uri = new URI(text.strip());
+            return uri.isAbsolute() ? Optional.of(uri) : Optional.empty();
+        } catch (URISyntaxException e) {
+            return Optional.empty();
+        }
+    }
+}

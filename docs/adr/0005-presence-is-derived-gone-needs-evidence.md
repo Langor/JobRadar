@@ -79,3 +79,12 @@ Negative, accepted:
   Trivial for Postgres, and full recomputation from the archive stays possible.
 - Targeted checks add requests outside the normal listing fetch, so they must go through the same
   politeness and host limits as any other fetch.
+
+## Addendum, 2026-10-01: what the first report needed of presence
+
+Built for the first report: observations, one per posting and attempt; the missing streak, moved only by a complete
+listing (rule 1); `GONE` after three complete listings in a row without the posting, the threshold being
+`jobradar.scan.gone-after-missing`; and reappearance, which returns the same posting to active and resets the streak
+(rule 6). Still to come, with the delta of ADR-0016: the table of presence events, the targeted checks of rule 3 for
+incomplete sources, and the "not confirmed for N days" label of rule 7, which a report can derive from
+`last_confirmed_at` when it needs it.

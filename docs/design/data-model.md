@@ -54,11 +54,21 @@ own, with its 3xx and no snapshot. Validators for the next conditional request a
 `response_headers` of the last successful page for the same request, so an attempt of many pages holds no
 second copy of them.
 
-**`harvest.snapshot`** — `id`, `body_sha256` (unique), `body` (bytea, exactly as received),
-`byte_size`, `content_type`, `declared_charset`, `created_at`. Content-addressed, so an unchanged
-board costs a reference rather than another copy. Insertion is insert-on-conflict-do-nothing followed
-by a re-read, never check-then-insert (ADR-0006). The body is stored after transport decompression
-(ADR-0003); `content_type` and `declared_charset` are those of the first response that carried it.
+**`harvest.snapshot`** — `id`, `body_sha256` (unique), `body`, `byte_size`, `content_type`,
+`declared_charset`, `codec` (`identity` / `zstd`), `dictionary_id`, `pruned_at`, `created_at`.
+Content-addressed, so an unchanged board costs a reference rather than another copy. Insertion is
+insert-on-conflict-do-nothing followed by a re-read, never check-then-insert (ADR-0006). The body is
+the one received after transport decompression (ADR-0003), stored compressed with zstd against a
+dictionary of its host when that pays; `byte_size` and the hash are those of the body as received, and
+the archive checks the hash on every read, since the database can check it only for a body stored as
+it came. A body past the retention window and no longer the latest answer to its request is removed,
+and `pruned_at` says when (ADR-0003 addendum of 2026-10-01). `content_type` and `declared_charset` are
+those of the first response that carried it.
+
+**`harvest.snapshot_dictionary`** — `id`, `host`, `media_type`, `body`, `created_at`: a body a host
+served, kept whole as the dictionary its later bodies of the same media type are compressed against.
+A host gets a new one when its template changes enough that a body no longer packs, at most once a
+day.
 
 **`harvest.robots_cache`** — `host`, `body`, `availability`, `fetched_at`, `expires_at`. `availability` is the
 RFC 9309 state: `available` (read; its rules apply), `unavailable` (4xx; everything allowed) or
@@ -84,7 +94,7 @@ constant `profile_kind = 'scoring_profile'`, and the foreign key covers both col
 
 | Reference | Required | Why |
 |---|---|---|
-| `skill_mention.dictionary_version_id`, `score.profile_version_id`, `score.dictionary_version_id` | yes | part of the result's key |
+| `skill_mention.dictionary_version_id`, `score.profile_version_id`, `score.dictionary_version_id`, `score.attributes_version_id` | yes | part of the result's key |
 | `attribute.rules_version_id` (`attribute_precedence`) | yes | each version keeps its own effective value |
 | `market_snapshot.gate_version_id`, `market_snapshot.dictionary_version_id` | yes | two slices compare only when both match |
 | `person.intent.profile_version_id` | yes | an intent without a profile cannot be scored |
@@ -144,7 +154,10 @@ so changing normalisation does not dissolve it (ADR-0008).
 with `posting_id`), `snapshot_id`, `observed_at` (the snapshot's time, not processing time —
 ADR-0003), `title`, `title_normalised`, `city_raw`, `city_normalised`, `country`, `url`,
 `published_at`, `published_at_provenance` (`provider_field` / `markup` / `estimated`), `description`,
-`language`, `parsed_item` (jsonb — what the adapter extracted, for debugging a schema change).
+`language`, `employer_name` (the employer the posting names, as it names it — ADR-0024), `parsed_item`
+(jsonb — what the adapter extracted, for debugging a schema change, and the provider's structured
+fields interpretation reads). A publication date later than the moment the posting was read is not
+stored (ADR-0016 addendum of 2026-10-01). `city_normalised` is not used: the city is an attribute.
 
 **`radar.observation`** — `posting_id`, `fetch_attempt_id` (unique together), `observed_at`. **Only
 presence is recorded.** Absence is derived: a posting with no observation for a `complete` attempt of
@@ -153,11 +166,14 @@ recomputable from the archive (ADR-0005).
 
 **`radar.attribute`** — ADR-0018. Several rows per attribute are allowed, so conflicts stay visible:
 `posting_content_id`, `attribute` (`role_family` / `role_stack` / `seniority` / `work_arrangement` /
-`remote_scope` / `employment_type` / `language_requirement`), `value`, `provenance` (`provider_field`
-/ `markup` / `text_inference`), `confidence` (`high` / `low`), `evidence`, `rules_version_id`,
-`is_effective`. The effective value is resolved by the per-attribute precedence rule set;
-`is_effective` caches that resolution for queries, at most one per content, attribute and rules
-version, since results of earlier versions are kept (ADR-0008). Seniority, employment type, work
+`remote_scope` / `employment_type` / `language_requirement` / `city` / `country`), `value`, `provenance`
+(`provider_field` / `markup` / `text_inference`), `confidence` (`high` / `low`), `evidence`,
+`rules_version_id`, `is_effective`. The effective value is resolved by the per-attribute precedence rule
+set; `is_effective` caches that resolution for queries, at most one per content, attribute and rules
+version for a single-valued attribute, since results of earlier versions are kept (ADR-0008). City,
+country, remote scope and language requirement are multi-valued: every value of a posting in three cities
+is effective at once. A city is a key of the places in the attribute rules, a country an ISO code, and a
+remote scope a region key or the country codes it opens the posting to. Seniority, employment type, work
 arrangement, role family and role stack have closed vocabularies, each with `unknown` (ADR-0018 and its
 addenda; `lead` covers staff, `principal` covers architect, `jvm` means Java and Kotlin). Manual overrides are not here: they are authored, so they live in
 `person.annotation` (ADR-0018 addendum).
@@ -167,11 +183,11 @@ addenda; `lead` covers staff, `principal` covers architect, `jvm` means Java and
 it occurs, and parents are materialised too, so OpenShift yields both OpenShift and Kubernetes
 (ADR-0013, ADR-0017).
 
-**`radar.score`** — `posting_content_id`, `profile_version_id`, `dictionary_version_id` (unique
-together), `outcome` (`scored` / `excluded`), `exclusion_reason`, `total`, `computed_at`. Note what is
-absent: no person, no presence. A score is a function of content and rule versions (ADR-0010,
-invariant 6), so two intents on the same profile version share it and nothing personal leaks into
-`radar`. An excluded score has a reason and no total; a scored one has a total and no reason.
+**`radar.score`** — `posting_content_id`, `profile_version_id`, `dictionary_version_id`,
+`attributes_version_id` (unique together), `outcome` (`scored` / `excluded`), `exclusion_reason`,
+`total`, `computed_at`. Note what is absent: no person, no presence. A score is a function of content
+and of the profile, dictionary and attribute rule versions (ADR-0010 and its addendum, invariant 6),
+so two intents on the same profile version share it and nothing personal leaks into `radar`. An excluded score has a reason and no total; a scored one has a total and no reason.
 
 **`radar.score_term`** — `score_id`, `kind` (`core` / `adjacent` / `cap` / `bonus` / `penalty`),
 `rule_key`, `label`, `points`, `evidence`. The cap is a visible term: "nine adjacent found, six

@@ -1,0 +1,218 @@
+package dev.jobradar.radar.adapter.sitemap;
+
+import dev.jobradar.harvest.run.AttemptOutcome;
+import dev.jobradar.radar.adapter.ArchivedExchange;
+import dev.jobradar.radar.adapter.BoardAdapter;
+import dev.jobradar.radar.adapter.BoardRequests;
+import dev.jobradar.radar.adapter.Collected;
+import dev.jobradar.radar.adapter.Fetched;
+import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.adapter.UnreadableListing;
+import dev.jobradar.radar.company.Board;
+import dev.jobradar.radar.posting.PostingDraft;
+import dev.jobradar.radar.posting.Postings;
+import dev.jobradar.radar.posting.SeenPosting;
+import java.net.URI;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * A sitemap-indexed source (ADR-0021): the listing is the sitemap, and a posting's page is read when it is new or
+ * its {@code lastmod} moved, the freshest first, up to the run's cap; the rest follow in later runs. Absence from
+ * a whole sitemap is evidence of disappearance, so a sitemap child that failed makes the listing truncated.
+ *
+ * <p>What a posting page says is template knowledge, not vendor knowledge (ADR-0021 §5): the generic reader takes
+ * schema.org markup, the labelled-pairs reader takes labels and their values.
+ */
+abstract class SitemapAdapter implements BoardAdapter {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SitemapAdapter.class);
+
+    private static final int MAX_CHILD_SITEMAPS = 60;
+    // Posting pages sit under a path segment that names them; a listing page ends there, a posting goes on.
+    private static final Pattern POSTING_PATH = Pattern.compile(
+            "(?i)/(job|jobs|job-offers?|jobdetail|vacanc(y|ies)|positions?|locuri-de-munca|oferte?)/[^/?#]+");
+
+    @Override
+    public Collected collect(BoardRequests requests) {
+        Board board = requests.board();
+        Fetched root = requests.get(board.address(), Map.of(), BoardRequests.LARGE);
+        if (!(root instanceof Fetched.Received received)) {
+            return stopped(root);
+        }
+        Sitemap sitemap = Sitemap.read(received.body());
+        List<Sitemap.Entry> entries = new ArrayList<>();
+        if (sitemap.index()) {
+            for (Sitemap.Entry child :
+                    sitemap.entries().stream().limit(MAX_CHILD_SITEMAPS).toList()) {
+                Fetched fetched = requests.get(child.location(), Map.of(), BoardRequests.LARGE);
+                if (fetched instanceof Fetched.Received childSitemap) {
+                    Sitemap read = Sitemap.read(childSitemap.body());
+                    if (!read.index()) {
+                        entries.addAll(read.entries());
+                    }
+                } else if (fetched instanceof Fetched.Refused refused && refused.outcome() == AttemptOutcome.SKIPPED) {
+                    break;
+                }
+            }
+        } else {
+            entries.addAll(sitemap.entries());
+        }
+        Map<String, Postings.Known> known = requests.known();
+        ElsewhereByUrl elsewhere = ElsewhereByUrl.learn(known.values(), requests.scopeCountries());
+        List<Sitemap.Entry> worth = postings(entries).values().stream()
+                .filter(entry -> worthReading(entry, known.get(externalId(entry.location()))))
+                .toList();
+        List<Sitemap.Entry> toRead = worth.stream()
+                .filter(entry -> !elsewhere.test(entry.location()))
+                .sorted(Comparator.comparing(
+                        (Sitemap.Entry entry) -> entry.lastmod().orElse(Instant.EPOCH), Comparator.reverseOrder()))
+                .toList();
+        if (toRead.size() < worth.size()) {
+            LOG.info(
+                    "{}: {} posting page(s) not fetched, their address names a place outside the scope",
+                    board.key(),
+                    worth.size() - toRead.size());
+        }
+        for (Sitemap.Entry entry : toRead) {
+            if (!requests.mayReadPostingPage()) {
+                break;
+            }
+            Fetched page = requests.postingPage(pageRequest(entry.location()), Map.of("Accept", "text/html"));
+            if (page instanceof Fetched.Refused refused && refused.outcome() == AttemptOutcome.SKIPPED) {
+                break;
+            }
+        }
+        return Collected.READY;
+    }
+
+    @Override
+    public Listing parse(Board board, List<ArchivedExchange> exchanges) {
+        Map<URI, ArchivedExchange> byRequest = new HashMap<>();
+        exchanges.forEach(exchange -> byRequest.putIfAbsent(exchange.requested(), exchange));
+        ArchivedExchange root = byRequest.get(board.address());
+        if (root == null || !root.hasBody()) {
+            throw new UnreadableListing("No sitemap of " + board.key() + " in the archive");
+        }
+        Sitemap sitemap = Sitemap.read(root.body());
+        List<Sitemap.Entry> entries = new ArrayList<>();
+        Map<URI, ArchivedExchange> listedBy = new HashMap<>();
+        boolean cut = false;
+        if (sitemap.index()) {
+            for (Sitemap.Entry child :
+                    sitemap.entries().stream().limit(MAX_CHILD_SITEMAPS).toList()) {
+                ArchivedExchange childSitemap = byRequest.get(child.location());
+                if (childSitemap == null || !childSitemap.hasBody()) {
+                    cut = true;
+                    continue;
+                }
+                Sitemap read = Sitemap.read(childSitemap.body());
+                if (!read.index()) {
+                    read.entries().forEach(entry -> listedBy.put(entry.location(), childSitemap));
+                    entries.addAll(read.entries());
+                }
+            }
+        } else {
+            sitemap.entries().forEach(entry -> listedBy.put(entry.location(), root));
+            entries.addAll(sitemap.entries());
+        }
+        Map<String, Sitemap.Entry> postings = postings(entries);
+        if (postings.isEmpty()) {
+            throw new UnreadableListing(
+                    "The sitemap of " + board.key() + " lists no posting pages among " + entries.size() + " addresses");
+        }
+        List<SeenPosting> seen = new ArrayList<>();
+        int pagesRead = 0;
+        int pagesUnreadable = 0;
+        for (Map.Entry<String, Sitemap.Entry> posting : postings.entrySet()) {
+            Sitemap.Entry entry = posting.getValue();
+            ArchivedExchange page = byRequest.get(pageRequest(entry.location()));
+            ArchivedExchange listing = listedBy.get(entry.location());
+            if (page == null || !page.hasBody()) {
+                // Listed, and its page not read in this attempt: present, with what was read before still standing.
+                seen.add(SeenPosting.listed(
+                        posting.getKey(), listing.requireSnapshot(), listing.receivedAt(), Optional.empty()));
+                continue;
+            }
+            pagesRead++;
+            Optional<PostingDraft> draft = readable(page);
+            if (draft.isEmpty()) {
+                // A page that is not a posting any more, such as a redirect to the search: listed, not described.
+                pagesUnreadable++;
+                seen.add(SeenPosting.listed(
+                        posting.getKey(), listing.requireSnapshot(), listing.receivedAt(), Optional.empty()));
+                continue;
+            }
+            seen.add(new SeenPosting(
+                    posting.getKey(), draft, page.requireSnapshot(), page.receivedAt(), entry.lastmod(), false));
+        }
+        if (pagesRead >= 3 && pagesUnreadable == pagesRead) {
+            throw new UnreadableListing("None of the " + pagesRead + " posting pages of " + board.key()
+                    + " could be read: the template has changed");
+        }
+        if (cut) {
+            return Listing.truncated(seen);
+        }
+        return board.declaresComplete() ? Listing.complete(seen) : Listing.structurallyPartial(seen);
+    }
+
+    // One page that does not read is one posting not described; the board fails only when no page reads.
+    private Optional<PostingDraft> readable(ArchivedExchange page) {
+        try {
+            return readPage(page);
+        } catch (UnreadableListing e) {
+            return Optional.empty();
+        }
+    }
+
+    /** The posting read from its page; empty when the page carries no posting. */
+    protected abstract Optional<PostingDraft> readPage(ArchivedExchange page);
+
+    /** The request that reads a posting's page, which may pin the locale (ADR-0021 §6). */
+    protected URI pageRequest(URI location) {
+        return location;
+    }
+
+    // One entry per posting, however many locales or duplicates the sitemap lists it under.
+    private static Map<String, Sitemap.Entry> postings(List<Sitemap.Entry> entries) {
+        Map<String, Sitemap.Entry> postings = new LinkedHashMap<>();
+        for (Sitemap.Entry entry : entries) {
+            if (POSTING_PATH.matcher(entry.location().getRawPath()).find()) {
+                postings.putIfAbsent(externalId(entry.location()), entry);
+            }
+        }
+        return postings;
+    }
+
+    private static boolean worthReading(Sitemap.Entry entry, Postings.Known known) {
+        if (known == null || !known.described()) {
+            return true;
+        }
+        return entry.lastmod().isPresent() && !entry.lastmod().equals(known.indexLastmod());
+    }
+
+    // The page's address without its query: a posting's identity must not change with a tracking parameter.
+    static String externalId(URI location) {
+        return (location.getRawAuthority() + location.getRawPath()).toLowerCase(Locale.ROOT);
+    }
+
+    private static Collected stopped(Fetched fetched) {
+        return switch (fetched) {
+            case Fetched.Refused refused -> Collected.stopped(refused);
+            case Fetched.Absent absent ->
+                Collected.stopped(
+                        new Fetched.Refused(AttemptOutcome.NOT_FOUND, "the sitemap answered " + absent.status()));
+            case Fetched.Received received -> Collected.READY;
+        };
+    }
+}

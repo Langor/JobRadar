@@ -71,3 +71,12 @@ Negative, accepted:
 - Deriving seniority, role stack and employment type from text is itself a heuristic that needs its own
   tests and will be wrong sometimes; being wrong in an attribute is at least inspectable, unlike being
   wrong inside a substring match.
+
+## Addendum, 2026-10-01: a score names the attribute rules it was computed under
+
+Exclusions and terms read seniority, role family, role stack, city and employment type, which the attribute rules of
+ADR-0018 derive. A score keyed by content, profile and dictionary alone would stay the same when those rules change,
+which is the silent drift ADR-0008 exists to prevent. `radar.score` therefore also carries `attributes_version_id`, a
+reference to an `attribute_precedence` rule set, and the four together are unique. Invariant 6 reads accordingly: a
+score is a function of the content version and of the profile, dictionary and attribute rule versions, and of nothing
+else — still never of presence or of a person.

@@ -6,6 +6,9 @@ import java.util.Locale;
 import java.util.Objects;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Registers rule set versions: the one writer of radar.rule_set_version, for every kind (ADR-0008). A version is
@@ -14,6 +17,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class RuleSets {
+
+    // The canonical form is kebab-case with lower-case constants, so it is read back the same way.
+    private static final JsonMapper CONTENT = JsonMapper.builder()
+            .propertyNamingStrategy(PropertyNamingStrategies.KEBAB_CASE)
+            .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS)
+            .build();
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -41,6 +50,19 @@ public class RuleSets {
                 .optional()
                 .map(id -> new Registration(new RuleSetVersionId(id), true))
                 .orElseGet(() -> new Registration(existing(kindValue, content.sha256()), false));
+    }
+
+    /**
+     * A registered version's content read back into its record: what a run ranks by is the version an intent
+     * names, not whatever the file says now (ADR-0008).
+     */
+    public <T> T read(RuleSetVersionId version, Class<T> type) {
+        String json = jdbc.sql("SELECT content::text FROM radar.rule_set_version WHERE id = :id")
+                .param("id", version.value())
+                .query(String.class)
+                .optional()
+                .orElseThrow(() -> new IllegalArgumentException("No rule set version " + version.value()));
+        return CONTENT.readValue(json, type);
     }
 
     private RuleSetVersionId existing(String kind, String hash) {

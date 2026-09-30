@@ -1,0 +1,154 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/onapsis/jobs/8582612002",
+      "education": "education_optional",
+      "internal_job_id": 6428123002,
+      "location": {
+        "name": "Bucharest, Bucharest, Romania"
+      },
+      "metadata": null,
+      "id": 8582612002,
+      "updated_at": "2026-06-23T06:27:28-04:00",
+      "requisition_id": "RO-1179",
+      "title": "DevOps Engineer (security)",
+      "company_name": "Onapsis",
+      "first_published": "2026-06-08T15:13:26-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;h2&gt;About the job&lt;/h2&gt;\n&lt;p&gt;The world’s most critical--and at-risk--business applications have been neglected for far too long. Onapsis eliminates this blind spot by providing cybersecurity solutions dedicated to business-critical applications. Onapsis helps nearly 30% of the Forbes Global 100 understand the threats and risks across their SAP and Oracle landscapes, whether running on-premises, in the cloud, or in a hybrid environment.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;We are looking for self-motivated and enthusiastic &lt;strong&gt;DevSecOps Engineer&lt;/strong&gt; who want to impact cybersecurity by continuing to advance, maintain, and enhance our platform features in Threat Detection &amp;amp; Response, Vulnerability Management, and Compliance Automation.&amp;nbsp;&lt;/p&gt;\n&lt;h3&gt;What you will be doing, your legacy:&amp;nbsp;&lt;/h3&gt;\n&lt;p&gt;Working closely with leadership, product management, and our Engineering and Operations teams to design and implement security-focused capabilities across the SDLC using Shift-Left-On-Security principles.&amp;nbsp;This role partners with InfoSec, Technical Operations, and Platform Engineering teams to ensure CI/CD frameworks, infrastructure, and automation tooling are secure by design, resilient, and capable of protecting our customers at scale.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;Key Responsibilities:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;&lt;strong&gt;Security Automation &amp;amp; CI/CD:&lt;/strong&g",
+      "departments": [
+        {
+          "id": 4003073002,
+          "name": "Engineering",
+          "child_ids": [
+            4052967002,
+            4052976002,
+            4052977002,
+            4052978002,
+            4052979002,
+            4066742002,
+            4066744002,
+            4066745002,
+            4066746002,
+            4066747002,
+            4066749002,
+            4066750002,
+            4055340002,
+            4066752002,
+            4066751002,
+            4066743002
+          ],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 4058817002,
+          "name": "Romania",
+          "location": "Bucharest, Bucharest, Romania",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/onapsis/jobs/8659410002",
+      "education": "education_optional",
+      "internal_job_id": 6457707002,
+      "location": {
+        "name": "Boston, MA"
+      },
+      "metadata": null,
+      "id": 8659410002,
+      "updated_at": "2026-08-03T13:23:09-04:00",
+      "requisition_id": "US-1375",
+      "title": "Sales Engineer",
+      "company_name": "Onapsis",
+      "first_published": "2026-08-03T13:23:09-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;h3&gt;&amp;nbsp;&lt;/h3&gt;\n&lt;p&gt;&lt;strong&gt;About Onapsis&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Onapsis is a proven market leader that protects your business&#39;s most critical applications.&amp;nbsp; Only Onapsis delivers the actionable intelligence, automated governance, continuous monitoring, and secure change capabilities required by cross-functional teams to optimize workflows and automate manual tasks so they can embrace and accelerate SAP and Oracle E-Business Suite (EBS) modernization, cloud, IoT, and mobility initiatives while keeping the most vital systems and data protected and compliant.&lt;/p&gt;\n&lt;p&gt;Headquartered in Boston, MA, with regional offices in Heidelberg, Germany, Buenos Aires, Argentina, and Bucharest, Romania, Onapsis proudly serves more than 300 leading brands and organizations, including many of the Global 2000.&lt;/p&gt;\n&lt;p&gt;&lt;br&gt;&lt;strong&gt;Position Summary:&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;We are looking for a Sales Engineer, reporting to the Senior Director, Global Sales Engineering. Sales Engineers are the primary technical resource for the field sales force.&amp;nbsp; Sales Engineers are responsible for managing the technology evaluation stage of the sales process, working in conjunction with the sales team as the key technical advisor and product advocate for our products.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;Day to Day:&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Delivery of product demonstrations and Proof-of-Value&l",
+      "departments": [
+        {
+          "id": 4053044002,
+          "name": "Sales Engineer",
+          "child_ids": [],
+          "parent_id": 4053039002
+        }
+      ],
+      "offices": [
+        {
+          "id": 4001286002,
+          "name": "United States",
+          "location": "Boston, Massachusetts, United States",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/onapsis/jobs/8729492002",
+      "internal_job_id": 6490111002,
+      "location": {
+        "name": "Bucharest, Bucharest, Romania"
+      },
+      "metadata": null,
+      "id": 8729492002,
+      "updated_at": "2026-08-19T05:53:41-04:00",
+      "requisition_id": "RO-1184",
+      "title": "Senior Software Engineer - Java",
+      "company_name": "Onapsis",
+      "first_published": "2026-08-19T05:53:41-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;h2&gt;About the job&lt;/h2&gt;\n&lt;p&gt;The world’s most critical--and at risk--business applications have been neglected for far too long. Onapsis eliminates this blind spot by providing cybersecurity solutions dedicated to business-critical applications. Whether running on premises, in the cloud, or in a hybrid environment, Onapsis helps nearly 30% of the Forbes Global 100 understand the threats and risks across their SAP and Oracle landscapes.&lt;/p&gt;\n&lt;h2&gt;What you will be doing, your legacy:&amp;nbsp;&lt;/h2&gt;\n&lt;p&gt;Working with leadership, product management, and the Onapsis research team. You will be engaged in evaluating, scoping, proposing, and building features to fulfill business solution requirements to protect our customers. Work collaboratively with a team of cybersecurity researchers, engineers, and product managers to iterate toward product definition and realization. Additionally, you will be working with the Architecture team to take the platform to the next level of maturity in terms of technologies and architecture design while advancing our quality engineering processes to deliver high-quality products and services while also working closely with security and IT professionals to ensure safe and secure systems architectures are followed.&lt;/p&gt;\n&lt;h3&gt;Requirements:&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Bachelor’s Degree in Systems Engineering, Computer Science or related field, or relevant work experience&lt;/li&gt;\n&lt;li&gt;6+ years of pro",
+      "departments": [
+        {
+          "id": 4003073002,
+          "name": "Engineering",
+          "child_ids": [
+            4052967002,
+            4052976002,
+            4052977002,
+            4052978002,
+            4052979002,
+            4066742002,
+            4066744002,
+            4066745002,
+            4066746002,
+            4066747002,
+            4066749002,
+            4066750002,
+            4055340002,
+            4066752002,
+            4066751002,
+            4066743002
+          ],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 4058817002,
+          "name": "Romania",
+          "location": "Bucharest, Bucharest, Romania",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    }
+  ],
+  "meta": {
+    "total": 3
+  }
+}

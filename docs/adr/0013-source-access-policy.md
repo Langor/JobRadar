@@ -132,3 +132,14 @@ a query narrowed to its scope; only the posting page remains HTML.
 Section Unavailable" all arrived with status 200. Under point 3 each is a parse error, never an empty listing.
 
 The layer-2 deferral of job boards and aggregators is superseded by ADR-0024.
+
+## Addendum, 2026-10-01: pace set for collection, terms of the boards read
+
+**Pace.** The owner puts the efficiency of collection before conservative pacing: the default delay per host is one
+second, where the research used three, with one request at a time per host and hosts in parallel. robots.txt and its
+`Crawl-delay` remain a floor that configuration cannot lower, and identification stays honest (point 8).
+
+**Terms (point 5), read before the first request.** Himalayas' API page asks for a link back to the posting on
+Himalayas and a mention of Himalayas as the source, and forbids resubmitting its postings to other job sites; the
+report links every posting to its Himalayas page and names the board, and nothing is resubmitted. peviitor.ro
+publishes no terms, on its site or in the repository of its API. Both are recorded with the source.

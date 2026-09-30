@@ -96,3 +96,11 @@ deliberately narrow outbound client — and an ADR saying which.
   `radar` are exactly the documented ones. This is also what keeps the other rules honest while most
   domain packages are still empty: ArchUnit cannot tell an empty package from a misspelled pattern, and
   the layout check can.
+
+## Addendum, 2026-10-01: interpretation takes content and postings by number
+
+`radar.company` speaks the vocabularies `radar.interpretation` defines, postings belong to boards, and interpretation
+stores its results against content versions of postings: typed ids of `radar.posting` in interpretation's writer
+closed a circle of three packages, which the slice rule refuses. Interpretation's writer therefore takes the id of a
+content version and of a posting as numbers, its only such place. Moving the closed vocabularies into a leaf package
+of their own would be the cleaner cut; it is a change to the package tree, left for when a fourth package needs them.

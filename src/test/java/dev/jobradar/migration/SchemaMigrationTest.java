@@ -45,7 +45,14 @@ class SchemaMigrationTest {
     void createsTheHarvestTablesOfTheDataModel() {
         assertThat(tablesOf("harvest"))
                 .containsExactlyInAnyOrder(
-                        "source", "run", "fetch_attempt", "fetch_page", "snapshot", "robots_cache", "shedlock");
+                        "source",
+                        "run",
+                        "fetch_attempt",
+                        "fetch_page",
+                        "snapshot",
+                        "snapshot_dictionary",
+                        "robots_cache",
+                        "shedlock");
     }
 
     @Test
@@ -220,8 +227,8 @@ class SchemaMigrationTest {
 
     private int insertSnapshot(String hash) {
         return jdbc.sql("""
-                        INSERT INTO harvest.snapshot (body_sha256, body, byte_size, created_at)
-                        VALUES (:hash, :body, :size, :createdAt)""")
+                        INSERT INTO harvest.snapshot (body_sha256, body, byte_size, codec, created_at)
+                        VALUES (:hash, :body, :size, 'identity', :createdAt)""")
                 .param("hash", hash)
                 .param("body", BODY)
                 .param("size", BODY.length)

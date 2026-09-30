@@ -61,3 +61,12 @@ Negative, accepted:
 - The snapshot archive grows faster, which brings the retention question of ADR-0003 closer.
 - Some boards forbid automated access to their site while offering an API (Himalayas); only the documented
   channel is used, and its obligations go into the source's terms of use.
+
+## Addendum, 2026-10-01: the employer a posting names
+
+`radar.posting_content.employer_name` keeps the employer a posting names, as it names it, for every board that states
+one; the report shows the board's company when there is one and this name otherwise. Matching names to companies is
+still not done. The first boards of many employers are connected: Himalayas through its documented API, peviitor.ro
+through the search API its own site calls, hipo.ro through its sitemap, RemoteOK and We Work Remotely through their
+feeds. The ones that republish others, and the feeds of the latest postings, are declared incomplete and are never
+evidence of absence (point 4); Himalayas' search is whole for its query and counts as a listing.

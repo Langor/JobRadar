@@ -26,6 +26,9 @@
         <java.version>25</java.version>
         <archunit.version>1.5.0</archunit.version>
         <wiremock.version>3.13.2</wiremock.version>
+        <jsoup.version>1.23.2</jsoup.version>
+        <shedlock.version>7.10.1</shedlock.version>
+        <zstd-jni.version>1.5.7-20</zstd-jni.version>
         <spotless-maven-plugin.version>3.10.2</spotless-maven-plugin.version>
         <palantir-java-format.version>2.98.0</palantir-java-format.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
@@ -70,6 +73,33 @@
             <artifactId>jackson-dataformat-yaml</artifactId>
         </dependency>
 
+        <!-- One run at a time, and a run left running by a dead process recognised as abandoned (ADR-0006). -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <!-- Posting pages that are HTML: schema.org microdata, labelled pairs, JSON-LD in script elements, and
+             descriptions turned into text (ADR-0019 addendum of 2026-09-30). -->
+        <!-- The archive compressed against a dictionary per host: a posting page is mostly its site's template
+             (ADR-0003 and ADR-0019 addenda of 2026-10-01). The JDK's Deflater has a 32 KB window, far smaller than a
+             template. -->
+        <dependency>
+            <groupId>com.github.luben</groupId>
+            <artifactId>zstd-jni</artifactId>
+            <version>${zstd-jni.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -107,9 +137,21 @@
 
     <build>
         <plugins>
+            <!-- zstd-jni loads a native library, which Java 25 permits only when native access is enabled; without
+                 the flag it warns now and will refuse in a later release (ADR-0019 addendum of 2026-10-01). -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <jvmArguments>--enable-native-access=ALL-UNNAMED</jvmArguments>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

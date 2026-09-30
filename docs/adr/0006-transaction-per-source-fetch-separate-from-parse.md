@@ -62,3 +62,17 @@ Negative, accepted:
   representable and visible: fetch outcomes plus the "not confirmed for N days" label from ADR-0005.
 - Two transactions per source mean the archive can hold a snapshot that was never successfully
   parsed. That is intentional, and such snapshots are exactly the queue for offline re-parsing.
+
+## Addendum, 2026-10-01: the run as built
+
+A run is started by hand: `--jobradar.scan.mode=run` polls, writes the report and exits; `rebuild` re-parses every
+recorded attempt of every active board from the archive, oldest first, recomputes and writes the report, with no
+request sent. Both run under a ShedLock lock named `scan`, held in the database; a run first marks every run still
+`running` as `abandoned`, since holding the lock means nobody else is running one. The configuration import runs
+before either, as the first of the application runners.
+
+Per source, in the order the decision fixes: collect outside any transaction, each exchange committing to the
+archive on its own; parse from the archive, outside a transaction too; then one call to `SourceInterpretation.apply`,
+a separate component whose transactional method records postings, content versions, observations, attributes,
+skills, scores and the adapter's verdict together. A parse error is recorded as its own verdict, with nothing else
+written. A rebuild applies postings, content and interpretation only: presence was counted when the attempt ran.

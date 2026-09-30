@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 
 class SkillDictionaryTest {
 
-    private static final Skill KUBERNETES = new Skill("kubernetes", "Kubernetes", List.of("kubernetes", "k8s"), null);
+    private static final Skill KUBERNETES =
+            new Skill("kubernetes", "Kubernetes", List.of("kubernetes", "k8s"), null, List.of());
 
     @Test
     void comparesAliasesInLowerCaseAndInOneOrder() {
-        Skill skill = new Skill("openshift", "OpenShift", List.of(" OpenShift ", "ocp", "openshift"), "kubernetes");
+        Skill skill = new Skill(
+                "openshift", "OpenShift", List.of(" OpenShift ", "ocp", "openshift"), "kubernetes", List.of());
 
         assertThat(skill.aliases()).containsExactly("ocp", "openshift");
     }
@@ -22,7 +24,7 @@ class SkillDictionaryTest {
     @Test
     void knowsItsSkillsAndCategories() {
         SkillDictionary dictionary = new SkillDictionary(
-                List.of(KUBERNETES, new Skill("struts", "Struts", List.of("struts"), null)),
+                List.of(KUBERNETES, new Skill("struts", "Struts", List.of("struts"), null, List.of())),
                 List.of(new Category("legacy", "Legacy Java EE", List.of("struts"))));
 
         assertThat(dictionary.knowsSkill("kubernetes")).isTrue();
@@ -32,8 +34,8 @@ class SkillDictionaryTest {
 
     @Test
     void refusesAnAliasThatNamesTwoSkills() {
-        Skill spring = new Skill("spring-boot", "Spring Boot", List.of("spring"), null);
-        Skill framework = new Skill("spring-framework", "Spring", List.of("spring"), null);
+        Skill spring = new Skill("spring-boot", "Spring Boot", List.of("spring"), null, List.of());
+        Skill framework = new Skill("spring-framework", "Spring", List.of("spring"), null, List.of());
 
         assertThatThrownBy(() -> new SkillDictionary(List.of(spring, framework), null))
                 .hasMessageContaining("Alias 'spring' names both");
@@ -41,7 +43,7 @@ class SkillDictionaryTest {
 
     @Test
     void refusesAParentThatIsNotASkill() {
-        Skill openshift = new Skill("openshift", "OpenShift", List.of("openshift"), "kubernetes");
+        Skill openshift = new Skill("openshift", "OpenShift", List.of("openshift"), "kubernetes", List.of());
 
         assertThatThrownBy(() -> new SkillDictionary(List.of(openshift), null))
                 .hasMessageContaining("parent kubernetes, which is not a skill");
@@ -49,8 +51,8 @@ class SkillDictionaryTest {
 
     @Test
     void refusesASkillThatIsItsOwnAncestor() {
-        Skill a = new Skill("a", "A", List.of("a"), "b");
-        Skill b = new Skill("b", "B", List.of("b"), "a");
+        Skill a = new Skill("a", "A", List.of("a"), "b", List.of());
+        Skill b = new Skill("b", "B", List.of("b"), "a", List.of());
 
         assertThatThrownBy(() -> new SkillDictionary(List.of(a, b), null)).hasMessageContaining("its own ancestor");
     }
@@ -64,7 +66,7 @@ class SkillDictionaryTest {
 
     @Test
     void refusesAKeyThatIsNotLowerKebabCase() {
-        assertThatThrownBy(() -> new Skill("Spring Boot", "Spring Boot", List.of("spring boot"), null))
+        assertThatThrownBy(() -> new Skill("Spring Boot", "Spring Boot", List.of("spring boot"), null, List.of()))
                 .hasMessageContaining("lower-kebab-case");
     }
 }

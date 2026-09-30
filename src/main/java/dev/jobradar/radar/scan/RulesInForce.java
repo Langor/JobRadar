@@ -1,0 +1,78 @@
+package dev.jobradar.radar.scan;
+
+import dev.jobradar.radar.interpretation.AttributeRules;
+import dev.jobradar.radar.interpretation.Interpreter;
+import dev.jobradar.radar.interpretation.RuleSetKind;
+import dev.jobradar.radar.interpretation.RuleSetVersionId;
+import dev.jobradar.radar.interpretation.RuleSets;
+import dev.jobradar.radar.interpretation.SkillDictionary;
+import dev.jobradar.radar.person.Intents;
+import dev.jobradar.radar.scoring.Scorer;
+import dev.jobradar.radar.scoring.ScoringProfile;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import org.springframework.stereotype.Component;
+
+/**
+ * The rule versions a run interprets and scores under: the committed dictionary and attribute rules, registered by
+ * their content so an unchanged file keeps its version (ADR-0008), and the profile version each intent names. Read
+ * once per process; the application runs once and exits, and a changed file means a restart anyway (ADR-0009).
+ */
+@Component
+public class RulesInForce {
+
+    static final String ATTRIBUTES = "rules/attributes.yml";
+
+    private final RuleSets ruleSets;
+    private final Intents intents;
+    private Rules rules;
+
+    public RulesInForce(RuleSets ruleSets, Intents intents) {
+        this.ruleSets = ruleSets;
+        this.intents = intents;
+    }
+
+    public synchronized Rules current() {
+        if (rules == null) {
+            SkillDictionary dictionary =
+                    ConfigurationFiles.readResource(ConfigurationImport.DICTIONARY, SkillDictionary.class);
+            AttributeRules attributes = ConfigurationFiles.readResource(ATTRIBUTES, AttributeRules.class);
+            RuleSetVersionId dictionaryVersion =
+                    ruleSets.register(RuleSetKind.DICTIONARY, dictionary).version();
+            RuleSetVersionId attributesVersion = ruleSets.register(RuleSetKind.ATTRIBUTE_PRECEDENCE, attributes)
+                    .version();
+            Map<RuleSetVersionId, ScoringProfile> profiles = new LinkedHashMap<>();
+            for (Intents.Intent intent : intents.all()) {
+                profiles.computeIfAbsent(intent.profile(), version -> ruleSets.read(version, ScoringProfile.class));
+            }
+            rules = new Rules(
+                    new Interpreter(attributes, dictionary),
+                    new Scorer(dictionary),
+                    dictionaryVersion,
+                    attributesVersion,
+                    profiles);
+        }
+        return rules;
+    }
+
+    /** Everything interpretation and scoring need, with the versions results are stored under. */
+    public record Rules(
+            Interpreter interpreter,
+            Scorer scorer,
+            RuleSetVersionId dictionary,
+            RuleSetVersionId attributes,
+            Map<RuleSetVersionId, ScoringProfile> profiles) {
+
+        public Rules {
+            Objects.requireNonNull(interpreter, "interpreter");
+            Objects.requireNonNull(scorer, "scorer");
+            profiles = Map.copyOf(profiles);
+        }
+
+        public List<RuleSetVersionId> profileVersions() {
+            return List.copyOf(profiles.keySet());
+        }
+    }
+}

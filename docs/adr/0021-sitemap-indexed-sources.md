@@ -94,3 +94,22 @@ of `sitemaps.org` alone reads as empty; some sitemaps are gzip-compressed; and o
 expired listings, a positive disappearance signal worth modelling if it is connected. Worldline is of that family,
 not Radancy. Its label-driven variant is named `labelled-pairs` in the adapters' catalogue, after the template
 rather than any vendor.
+
+## Addendum, 2026-10-01: what building the adapter settled
+
+**Posting pages are found by their path**, a segment such as `job`, `jobs` or `job-offers` followed by more; pages of
+a sitemap that are not postings are not listed. A page that carries no posting — expired, or redirected to the search
+— is listed and not described; one unreadable page is one posting not described, and the board fails only when none
+of three or more pages reads, which is the template changing.
+
+**The pre-filter of point 3 is learned, not listed.** Where a site puts the place in a posting's address, the pages
+already read say in their markup which country each place is in. A page is not fetched when its place was seen at
+least twice, and always outside the board's scope. A place seen once, or ever inside the scope, and an address without
+a place are fetched as always (invariant 5). It needs a scope that names countries: the boards of ING and Allianz are
+scoped to Romania, their hubs, although their sitemaps list the group worldwide. Allianz publishes no Romanian sitemap
+and no place in its addresses, so for it the cap of point 4 alone spreads the first pass; with the archive compressed,
+that costs time, not space.
+
+**SuccessFactors pages** keep a posting's places as several addresses of one place, each written whole into the street
+address, and some keep the title and description outside the posting's scope; both are read. Their dates are written
+as Java's `Date.toString`.

@@ -60,6 +60,18 @@ public class Runs {
         return status;
     }
 
+    /**
+     * Closes every run still marked running as abandoned, and says how many there were. Only a caller that holds
+     * the lock every run is started under may do this: a run left running is then one whose process died, and
+     * nobody will ever finish it (ADR-0006).
+     */
+    public int abandonUnfinished() {
+        String sql = """
+                UPDATE harvest.run SET status = 'abandoned', finished_at = greatest(:now, started_at)
+                WHERE status = 'running'""";
+        return jdbc.sql(sql).param("now", OffsetDateTime.now(clock)).update();
+    }
+
     private static RunStatus statusOf(long attempts, long succeeded) {
         if (succeeded == attempts) {
             return RunStatus.COMPLETED;

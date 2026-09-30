@@ -1,0 +1,96 @@
+{
+  "name": "Logifuture",
+  "description": "Logifuture is a market leader in 360-degree B2B solutions for igaming operators – across tech, product, operations, data and marketing. We are passionate about betting, and committed to innovation; creating products that stand out from the crowd and utilising our expertise to achieve success for our",
+  "jobs": [
+    {
+      "title": "APM Specialist",
+      "shortcode": "51BEAC6357",
+      "code": "",
+      "employment_type": "Full-time",
+      "telecommuting": false,
+      "department": "Application Performance Monitoring and Support",
+      "url": "https://apply.workable.com/j/51BEAC6357",
+      "shortlink": "https://apply.workable.com/j/51BEAC6357",
+      "application_url": "https://apply.workable.com/j/51BEAC6357/apply",
+      "published_on": "2026-08-05",
+      "created_at": "2026-08-05",
+      "country": "Romania",
+      "city": "Bucharest",
+      "state": "Bucharest",
+      "education": "Bachelor's Degree",
+      "experience": "Associate",
+      "function": "Information Technology",
+      "industry": "Information Technology and Services",
+      "locations": [
+        {
+          "country": "Romania",
+          "countryCode": "RO",
+          "city": "Bucharest",
+          "region": "Bucharest",
+          "hidden": false
+        }
+      ],
+      "description": "<p>We are seeking a highly skilled Application Performance Monitoring (APM) Specialist to join our dynamic team. The APM Specialist will be responsible for implementing and maintaining monitoring solutions to ensure the optimal performance, availability, and reliability of our applications. The ideal candidate will have a strong understanding of application architecture, performance metrics, and APM tools. They will collaborate closely with development, operations, and infrastructure teams to identify performance issues, troubleshoot problems, and implement performance improvements. </p><p><strong>This position is on a 24/7 rotation shift basis.</strong></p><p></p><p><strong>Responsibilities</strong></p><p></p><ul><li>Develop monitoring dashboards and alerts to provide real-time visibility into application performance metrics, including response time, throughput, error rates, and resource utilisation.</li><li>Analyse APM data to identify performance bottlenecks, root causes of issues, and opportunities for optimisation.</li><li>Work closely with SRE and infrastructure teams to ensure proper configuration and deployment of APM agents and collectors.</li><li>Organise incident response activities to diagnose and resolve performance-related issues in a timely manner.</li><li>Conduct performance testing and analysis to assess the impact of changes and upgrades on application performance.</li><li>Resolve support requests using the in-house applications, 3rd parties and following an"
+    },
+    {
+      "title": "APM Specialist",
+      "shortcode": "51BEAC6357",
+      "code": "",
+      "employment_type": "Full-time",
+      "telecommuting": false,
+      "department": "Application Performance Monitoring and Support",
+      "url": "https://apply.workable.com/j/51BEAC6357",
+      "shortlink": "https://apply.workable.com/j/51BEAC6357",
+      "application_url": "https://apply.workable.com/j/51BEAC6357/apply",
+      "published_on": "2026-08-05",
+      "created_at": "2026-08-05",
+      "country": "Serbia",
+      "city": "Kragujevac",
+      "state": "Šumadija District",
+      "education": "Bachelor's Degree",
+      "experience": "Associate",
+      "function": "Information Technology",
+      "industry": "Information Technology and Services",
+      "locations": [
+        {
+          "country": "Serbia",
+          "countryCode": "RS",
+          "city": "Kragujevac",
+          "region": "Šumadija District",
+          "hidden": false
+        }
+      ],
+      "description": "<p>We are seeking a highly skilled Application Performance Monitoring (APM) Specialist to join our dynamic team. The APM Specialist will be responsible for implementing and maintaining monitoring solutions to ensure the optimal performance, availability, and reliability of our applications. The ideal candidate will have a strong understanding of application architecture, performance metrics, and APM tools. They will collaborate closely with development, operations, and infrastructure teams to identify performance issues, troubleshoot problems, and implement performance improvements. </p><p><strong>This position is on a 24/7 rotation shift basis.</strong></p><p></p><p><strong>Responsibilities</strong></p><p></p><ul><li>Develop monitoring dashboards and alerts to provide real-time visibility into application performance metrics, including response time, throughput, error rates, and resource utilisation.</li><li>Analyse APM data to identify performance bottlenecks, root causes of issues, and opportunities for optimisation.</li><li>Work closely with SRE and infrastructure teams to ensure proper configuration and deployment of APM agents and collectors.</li><li>Organise incident response activities to diagnose and resolve performance-related issues in a timely manner.</li><li>Conduct performance testing and analysis to assess the impact of changes and upgrades on application performance.</li><li>Resolve support requests using the in-house applications, 3rd parties and following an"
+    },
+    {
+      "title": "Database Developer",
+      "shortcode": "B7634FD591",
+      "code": "",
+      "employment_type": "Full-time",
+      "telecommuting": false,
+      "department": "Technology",
+      "url": "https://apply.workable.com/j/B7634FD591",
+      "shortlink": "https://apply.workable.com/j/B7634FD591",
+      "application_url": "https://apply.workable.com/j/B7634FD591/apply",
+      "published_on": "2026-07-09",
+      "created_at": "2026-06-30",
+      "country": "Romania",
+      "city": "Bucharest",
+      "state": "Bucharest",
+      "education": null,
+      "experience": "Mid-Senior level",
+      "function": "Information Technology",
+      "industry": "Information Technology and Services",
+      "locations": [
+        {
+          "country": "Romania",
+          "countryCode": "RO",
+          "city": "Bucharest",
+          "region": "Bucharest",
+          "hidden": false
+        }
+      ],
+      "description": "<p>We are looking for a highly skilled Senior Database Developer with strong expertise in Microsoft SQL Server and T-SQL to join our Sportsbook and Platform teams. The role will focus on designing, developing, and optimising database solutions that support high-volume, business-critical systems. The ideal candidate has a strong understanding of SQL Server performance, scalability, and reliability, and is able to act as a bridge between Development and DBA teams.</p><p></p><p><strong>Responsibilities</strong></p><ul><li>Design, develop, and maintain efficient T-SQL code, including stored procedures, functions, triggers, and database scripts.</li><li>Work on database design and data modelling activities, including the design and maintenance of high-throughput stored procedures for critical system operations, ensuring that solutions are scalable, maintainable, aligned with business requirements, and that database logic is implemented in the most appropriate and performant way.</li><li>Analyse, troubleshoot, and optimise complex queries, execution plans, indexes, and database objects to improve performance, reduce bottlenecks, and actively contribute to the investigation and resolution of production incidents related to database behaviour, performance, or data integrity.</li><li>Support Developers in writing efficient SQL queries and reviewing database-related changes before they reach production</li><li>Support second-level support team in the analysis and resolution of escalate"
+    }
+  ]
+}

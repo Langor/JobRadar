@@ -55,8 +55,8 @@ class MarketRows {
     long snapshot() {
         byte[] body = ("{\"jobs\":[" + sequence.incrementAndGet() + "]}").getBytes(StandardCharsets.UTF_8);
         String sql = """
-                INSERT INTO harvest.snapshot (body_sha256, body, byte_size, created_at)
-                VALUES (:hash, :body, :size, :createdAt)
+                INSERT INTO harvest.snapshot (body_sha256, body, byte_size, codec, created_at)
+                VALUES (:hash, :body, :size, 'identity', :createdAt)
                 RETURNING id""";
         return jdbc.sql(sql)
                 .param("hash", sha256(body))
@@ -145,14 +145,15 @@ class MarketRows {
 
     long score(long content, long profile, long dictionary) {
         String sql = """
-                INSERT INTO radar.score (posting_content_id, profile_version_id, dictionary_version_id, outcome,
-                                         total, computed_at)
-                VALUES (:content, :profile, :dictionary, 'scored', 36, :computedAt)
+                INSERT INTO radar.score (posting_content_id, profile_version_id, dictionary_version_id,
+                                         attributes_version_id, outcome, total, computed_at)
+                VALUES (:content, :profile, :dictionary, :attributes, 'scored', 36, :computedAt)
                 RETURNING id""";
         return jdbc.sql(sql)
                 .param("content", content)
                 .param("profile", profile)
                 .param("dictionary", dictionary)
+                .param("attributes", ruleSet("attribute_precedence"))
                 .param("computedAt", NOON)
                 .query(Long.class)
                 .single();

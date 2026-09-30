@@ -1,0 +1,507 @@
+{
+  "total": 2,
+  "jobPostings": [
+    {
+      "title": "Regional Business Manager - Doncaster, Wakefield & Hull",
+      "externalPath": "/job/GATESHEAD--UNITED-KINGDOM/Regional-Business-Manager---North-East-England_JR0611326",
+      "bulletFields": [
+        "GATESHEAD, , UNITED KINGDOM",
+        "JR0611326"
+      ]
+    },
+    {
+      "title": "Client Success Account Manager, Platform (1 year contract)",
+      "externalPath": "/job/BRISBANE--AUSTRALIA/Client-Success-Account-Manager--Platform--1-year-contract-_JR0611650",
+      "bulletFields": [
+        "BRISBANE, , AUSTRALIA",
+        "JR0611650"
+      ]
+    }
+  ],
+  "facets": [
+    {
+      "facetParameter": "Country",
+      "descriptor": "Country",
+      "values": [
+        {
+          "descriptor": "United Kingdom",
+          "id": "29247e57dbaf46fb855b224e03170bc7",
+          "count": 66
+        },
+        {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "count": 62
+        },
+        {
+          "descriptor": "India",
+          "id": "c4f78be1a8f14da0ab49ce1162348a5e",
+          "count": 17
+        },
+        {
+          "descriptor": "Romania",
+          "id": "f2e609fe92974a55a05fc1cdc2852122",
+          "count": 15
+        },
+        {
+          "descriptor": "Australia",
+          "id": "d903bb3fedad45039383f6de334ad4db",
+          "count": 6
+        },
+        {
+          "descriptor": "China",
+          "id": "6cb77610a8a543aea2d6bc10457e35d4",
+          "count": 5
+        },
+        {
+          "descriptor": "Singapore",
+          "id": "80938777cac5440fab50d729f9634969",
+          "count": 5
+        },
+        {
+          "descriptor": "Mexico",
+          "id": "e2adff9272454660ac4fdb56fc70bb51",
+          "count": 2
+        },
+        {
+          "descriptor": "Japan",
+          "id": "8b705da2becf43cfaccc091da0988ab2",
+          "count": 2
+        },
+        {
+          "descriptor": "Brazil",
+          "id": "1a29bb1357b240ab99a2fa755cc87c0e",
+          "count": 1
+        },
+        {
+          "descriptor": "Germany",
+          "id": "dcc5b7608d8644b3a93716604e78e995",
+          "count": 1
+        },
+        {
+          "descriptor": "Hong Kong",
+          "id": "d4afdeb461d446e4babd204bd102dba8",
+          "count": 1
+        },
+        {
+          "descriptor": "Ireland",
+          "id": "04a05835925f45b3a59406a2a6b72c8a",
+          "count": 1
+        },
+        {
+          "descriptor": "Bonaire, Sint Eustatius, and Saba",
+          "id": "05e597838fa1100004890bb693bf0028",
+          "count": 1
+        },
+        {
+          "descriptor": "Canada",
+          "id": "a30a87ed25634629aa6c3958aa2b91ea",
+          "count": 1
+        },
+        {
+          "descriptor": "Italy",
+          "id": "8cd04a563fd94da7b06857a79faaf815",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "facetParameter": "jobFamily",
+      "descriptor": "Job Category",
+      "values": [
+        {
+          "descriptor": "Software Engineer",
+          "id": "a2088ec533f410263c5bc946886d5007",
+          "count": 34
+        },
+        {
+          "descriptor": "Sales Executive-Merchant - Quota Carrier",
+          "id": "24157519f82601dd418cf84f0701ed7d",
+          "count": 20
+        },
+        {
+          "descriptor": "Software Test Analyst",
+          "id": "a2088ec533f410263c5bcb973a065009",
+          "count": 6
+        },
+        {
+          "descriptor": "Product Management",
+          "id": "a2088ec533f410263c5b470682324f97",
+          "count": 6
+        },
+        {
+          "descriptor": "Development Management",
+          "id": "a2088ec533f410263c5a04b1da494e79",
+          "count": 6
+        },
+        {
+          "descriptor": "Compliance Analyst",
+          "id": "a2088ec533f410263c59bfb3e9524e3d",
+          "count": 5
+        },
+        {
+          "descriptor": "Sales Executive-Client Management - Quota Carrier",
+          "id": "00e66511237a019734243fa9cb1a63c9",
+          "count": 5
+        },
+        {
+          "descriptor": "Product Analyst",
+          "id": "a2088ec533f410263c5b3f1428a34f91",
+          "count": 5
+        },
+        {
+          "descriptor": "Financial Analyst",
+          "id": "a2088ec533f410263c5a4c8958af4eb9",
+          "count": 5
+        },
+        {
+          "descriptor": "Sales Executive - Quota Carrier",
+          "id": "00e66511237a013a5cc7d57ecb1accc7",
+          "count": 4
+        },
+        {
+          "descriptor": "Business Analyst",
+          "id": "a2088ec533f410263c5943e51dc34dcb",
+          "count": 4
+        },
+        {
+          "descriptor": "Risk Analyst",
+          "id": "a2088ec533f410263c5b95b61c0b4fdb",
+          "count": 4
+        },
+        {
+          "descriptor": "Implementation-Conversion Product Consultant",
+          "id": "a2088ec533f410263c5a846fb2e84eed",
+          "count": 4
+        },
+        {
+          "descriptor": "Enterprise Strategist",
+          "id": "a2088ec533f410263c5a1c661d2a4e8f",
+          "count": 4
+        },
+        {
+          "descriptor": "Corporate Counsel",
+          "id": "a2088ec533f410263c59ddce977f4e57",
+          "count": 4
+        },
+        {
+          "descriptor": "Data Scientist",
+          "id": "b2752a594a1101f40e504e7ca501ab6b",
+          "count": 3
+        },
+        {
+          "descriptor": "Project Management - Technology",
+          "id": "a2088ec533f410263c5b6e5a7d624fb9",
+          "count": 3
+        },
+        {
+          "descriptor": "Project Management - Non-Technical",
+          "id": "a2088ec533f410263c5b6bf577294fb7",
+          "count": 3
+        },
+        {
+          "descriptor": "Finance Shared Services Analyst",
+          "id": "1d41e10b40020151e38ac3ed83571dd4",
+          "count": 2
+        },
+        {
+          "descriptor": "Finance Shared Services Associate",
+          "id": "d495b5b7a96e018605529076844b562f",
+          "count": 2
+        },
+        {
+          "descriptor": "Agile Scrum Master",
+          "id": "463da075b1100114da33cdfb8621d512",
+          "count": 2
+        },
+        {
+          "descriptor": "Inside Sales Representative - Quota Carrier",
+          "id": "00e66511237a01445b0f05bbcb1a5bca",
+          "count": 2
+        },
+        {
+          "descriptor": "Business Systems Analyst",
+          "id": "a2088ec533f410263c59509e56ea4dd7",
+          "count": 2
+        },
+        {
+          "descriptor": "Inside Sales Representative",
+          "id": "a2088ec533f410263c5c28fc2a49505b",
+          "count": 2
+        },
+        {
+          "descriptor": "Tax Accountant",
+          "id": "a2088ec533f410263c5c083d52ba503f",
+          "count": 2
+        },
+        {
+          "descriptor": "Systems Administrator",
+          "id": "a2088ec533f410263c5bf8cd91035031",
+          "count": 2
+        },
+        {
+          "descriptor": "Statistician-Data Analyst",
+          "id": "a2088ec533f410263c5bdb0dc3295017",
+          "count": 2
+        },
+        {
+          "descriptor": "Solution Consultant",
+          "id": "a2088ec533f410263c5bcdd122ba500b",
+          "count": 2
+        },
+        {
+          "descriptor": "Quality Assurance Analyst",
+          "id": "a2088ec533f410263c5b7985fe0b4fc3",
+          "count": 2
+        },
+        {
+          "descriptor": "IT Architect",
+          "id": "a2088ec533f410263c5aa6fca04f4f0b",
+          "count": 2
+        },
+        {
+          "descriptor": "Accounting Management",
+          "id": "a2088ec533f410263c59020f664f4d91",
+          "count": 1
+        },
+        {
+          "descriptor": "Integration Consultant",
+          "id": "7a17f9b23417013bef8edcc94701c697",
+          "count": 1
+        },
+        {
+          "descriptor": "Partnership Management",
+          "id": "6f6ab134601101d1b7a2e4550701fa6c",
+          "count": 1
+        },
+        {
+          "descriptor": "Cyber Security Engineer",
+          "id": "6f6ab13460110101853f8b320701606c",
+          "count": 1
+        },
+        {
+          "descriptor": "Cyber Security Analyst",
+          "id": "9fad8e49b14d01a4dc6e5b2a0701566f",
+          "count": 1
+        },
+        {
+          "descriptor": "Agile Product Owner",
+          "id": "463da075b11001a2b041a2f18621bf12",
+          "count": 1
+        },
+        {
+          "descriptor": "Client Relations Account Manager",
+          "id": "f9896de84eea0190e6dabe881cc4608f",
+          "count": 1
+        },
+        {
+          "descriptor": "Accountant",
+          "id": "a2088ec533f410263c58fdb7a1124d8d",
+          "count": 1
+        },
+        {
+          "descriptor": "Business Process Analyst",
+          "id": "a2088ec533f410263c594819b66f4dcf",
+          "count": 1
+        },
+        {
+          "descriptor": "Technology Business Consultant",
+          "id": "a2088ec533f410263c5c1d1c12b95051",
+          "count": 1
+        },
+        {
+          "descriptor": "Sales Support Coordinator",
+          "id": "a2088ec533f410263c5babf41b244fed",
+          "count": 1
+        },
+        {
+          "descriptor": "Sales Ops Analyst",
+          "id": "a2088ec533f410263c5ba760726a4fe9",
+          "count": 1
+        },
+        {
+          "descriptor": "Sales Management",
+          "id": "a2088ec533f410263c5ba512293e4fe7",
+          "count": 1
+        },
+        {
+          "descriptor": "Recruiter",
+          "id": "a2088ec533f410263c5b87f335214fcf",
+          "count": 1
+        },
+        {
+          "descriptor": "Auditor",
+          "id": "a2088ec533f410263c593475e67c4dbd",
+          "count": 1
+        },
+        {
+          "descriptor": "Learning Consultant",
+          "id": "a2088ec533f410263c5b6063ca254fad",
+          "count": 1
+        },
+        {
+          "descriptor": "Audit Management",
+          "id": "a2088ec533f410263c59323e3edf4dbb",
+          "count": 1
+        },
+        {
+          "descriptor": "Operations Management",
+          "id": "a2088ec533f410263c5b0f0a437c4f67",
+          "count": 1
+        },
+        {
+          "descriptor": "IT Security Architect",
+          "id": "a2088ec533f410263c5aad68261f4f11",
+          "count": 1
+        },
+        {
+          "descriptor": "Implementation-Conversion Management",
+          "id": "a2088ec533f410263c5a8251e9a14eeb",
+          "count": 1
+        },
+        {
+          "descriptor": "Finance Management",
+          "id": "a2088ec533f410263c5a4a11a4354eb7",
+          "count": 1
+        },
+        {
+          "descriptor": "Executive Assistant",
+          "id": "a2088ec533f410263c5a337e8ea04ea3",
+          "count": 1
+        },
+        {
+          "descriptor": "Design & Usability Analyst",
+          "id": "a2088ec533f410263c59ff8eed6d4e75",
+          "count": 1
+        },
+        {
+          "descriptor": "Database Administrator",
+          "id": "a2088ec533f410263c59f49f9d834e6b",
+          "count": 1
+        },
+        {
+          "descriptor": "Corporate Governance Management",
+          "id": "a2088ec533f410263c59e02681bc4e59",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "facetParameter": "Region_State_Province",
+      "descriptor": "Region/State/Province",
+      "values": [
+        {
+          "descriptor": "Ohio",
+          "id": "41493c81d9214eb190fd14067c7d974d",
+          "count": 43
+        },
+        {
+          "descriptor": "Georgia",
+          "id": "dec8eabbb13d45bdb159b8e25d896110",
+          "count": 28
+        },
+        {
+          "descriptor": "Colorado",
+          "id": "a83d6eabae3b49718c4ce09eeb66fd0b",
+          "count": 21
+        },
+        {
+          "descriptor": "Shanghai",
+          "id": "12022932d53e4131959783deec185438",
+          "count": 5
+        },
+        {
+          "descriptor": "Utah",
+          "id": "9bf006cfb5a44c51b84138e1a0e7d805",
+          "count": 4
+        },
+        {
+          "descriptor": "Massachusetts",
+          "id": "c66d738416b74fb180376cf59cc7ec8f",
+          "count": 4
+        },
+        {
+          "descriptor": "Florida",
+          "id": "9c1a239b35bd4598856e5393b249b8a1",
+          "count": 4
+        },
+        {
+          "descriptor": "Texas",
+          "id": "fc77e3a1ab36487f9646d14f7242dd77",
+          "count": 3
+        },
+        {
+          "descriptor": "Queensland",
+          "id": "fe22ac414d814113b975e4944a564b13",
+          "count": 3
+        },
+        {
+          "descriptor": "New South Wales",
+          "id": "c7cff0e46d864ae49ef40b4ba71e7e5c",
+          "count": 3
+        },
+        {
+          "descriptor": "Washington",
+          "id": "de9b48948ef8421db97ddf4ea206e931",
+          "count": 2
+        },
+        {
+          "descriptor": "Tokyo",
+          "id": "6534030e79d54ac897646438ed66ac9a",
+          "count": 2
+        },
+        {
+          "descriptor": "California",
+          "id": "ec3d210e4240442e99a28fa70419aec5",
+          "count": 2
+        },
+        {
+          "descriptor": "Milano",
+          "id": "15666db5b54343c1ac41344d81e951eb",
+          "count": 1
+        },
+        {
+          "descriptor": "South Carolina",
+          "id": "1d2632a43d204a2799bcd38b57e8a26e",
+          "count": 1
+        },
+        {
+          "descriptor": "Pennsylvania",
+          "id": "f620a79f2dc44473828b42881312de2b",
+          "count": 1
+        },
+        {
+          "descriptor": "North Carolina",
+          "id": "1486a0a4a8464c3b9ec482d4038deb99",
+          "count": 1
+        },
+        {
+          "descriptor": "Missouri",
+          "id": "790e3c3ddfaa4123905237a05f1df9e9",
+          "count": 1
+        },
+        {
+          "descriptor": "Idaho",
+          "id": "b1c017b8f6294b0e82773aaca1dce33e",
+          "count": 1
+        },
+        {
+          "descriptor": "Arkansas",
+          "id": "cea6c5355e1b4983b5fd0640310385b5",
+          "count": 1
+        },
+        {
+          "descriptor": "Ontario",
+          "id": "218a720b28a74c67b5c6d42c00bdadfa",
+          "count": 1
+        },
+        {
+          "descriptor": "São Paulo",
+          "id": "6177762425c54ca8aa31aac74fb08fad",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "userAuthenticated": false
+}

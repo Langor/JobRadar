@@ -1,0 +1,84 @@
+{
+  "LanguageCode": "EN",
+  "SearchParameters": {
+    "Sort": [
+      {
+        "Criterion": "PublicationStartDate",
+        "Direction": "DESC"
+      }
+    ]
+  },
+  "SearchResult": {
+    "SearchResultCount": 2,
+    "SearchResultCountAll": 2,
+    "SearchResultItems": [
+      {
+        "MatchedObjectId": "75920",
+        "MatchedObjectDescriptor": {
+          "PublicationChannel": [
+            {
+              "StartDate": "2026-09-29"
+            }
+          ],
+          "PositionSchedule": [
+            {
+              "Name": "Full time"
+            }
+          ],
+          "PositionTitle": "Data Leakage Monitoring Analyst (f/m/x)",
+          "PositionOfferingType": [
+            {
+              "Name": "Permanent"
+            }
+          ],
+          "PositionLocation": [
+            {
+              "CityName": "Bucharest",
+              "CountryName": "Romania"
+            }
+          ],
+          "PositionURI": "/index.php?ac=jobad&id=75920",
+          "PositionID": "75920",
+          "PublicationStartDate": "2026-09-29"
+        },
+        "RelevanceScore": 0,
+        "RelevanceRank": 1
+      },
+      {
+        "MatchedObjectId": "75930",
+        "MatchedObjectDescriptor": {
+          "PublicationChannel": [
+            {
+              "StartDate": "2026-09-29"
+            }
+          ],
+          "PositionSchedule": [
+            {
+              "Name": "Full time"
+            }
+          ],
+          "PositionTitle": "IT Product Owner (f/m/x)",
+          "PositionOfferingType": [
+            {
+              "Name": "Permanent"
+            }
+          ],
+          "PositionLocation": [
+            {
+              "CityName": "Bucharest",
+              "CountryName": "Romania"
+            }
+          ],
+          "PositionURI": "/index.php?ac=jobad&id=75930",
+          "PositionID": "75930",
+          "PublicationStartDate": "2026-09-29"
+        },
+        "RelevanceScore": 0,
+        "RelevanceRank": 2
+      }
+    ],
+    "UserArea": {
+      "ExecutionError": 0
+    }
+  }
+}

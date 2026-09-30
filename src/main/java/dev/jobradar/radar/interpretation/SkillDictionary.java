@@ -88,15 +88,19 @@ public record SkillDictionary(List<Skill> skills, List<Category> categories) {
      * One canonical skill. Aliases are compared in lower case and sorted, since their order means nothing.
      *
      * @param parent the skill this one counts towards, or none
+     * @param exact aliases matched as written, for a skill whose name is also an ordinary word: "REST" is an
+     *     architecture, "the rest of the team" is not
      */
-    public record Skill(String key, String name, List<String> aliases, String parent) {
+    public record Skill(String key, String name, List<String> aliases, String parent, List<String> exact) {
 
         public Skill {
             Names.requireKey("A skill key", key);
             if (name == null || name.isBlank()) {
                 throw new IllegalArgumentException("Skill " + key + " needs a name");
             }
-            if (aliases == null || aliases.isEmpty()) {
+            aliases = aliases == null ? List.of() : aliases;
+            exact = exact == null ? List.of() : exact;
+            if (aliases.isEmpty() && exact.isEmpty()) {
                 throw new IllegalArgumentException("Skill " + key + " needs at least one alias");
             }
             List<String> normalised = new ArrayList<>();
@@ -108,6 +112,15 @@ public record SkillDictionary(List<Skill> skills, List<Category> categories) {
                 normalised.add(folded);
             }
             aliases = List.copyOf(normalised.stream().distinct().sorted().toList());
+            List<String> written = new ArrayList<>();
+            for (String alias : exact) {
+                String kept = Objects.requireNonNull(alias, "alias").strip();
+                if (kept.isEmpty()) {
+                    throw new IllegalArgumentException("Skill " + key + " has a blank exact alias");
+                }
+                written.add(kept);
+            }
+            exact = List.copyOf(written.stream().distinct().sorted().toList());
             if (parent != null) {
                 Names.requireKey("A parent key", parent);
                 if (parent.equals(key)) {
