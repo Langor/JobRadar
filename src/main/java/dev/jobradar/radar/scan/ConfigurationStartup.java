@@ -30,8 +30,8 @@ final class ConfigurationStartup implements ApplicationRunner {
             LOG.info("Configuration import on startup is switched off");
             return;
         }
-        LOG.info("Importing the configuration from {}", properties.dir().toAbsolutePath());
-        ConfigurationImport.Report report = configurationImport.importFrom(properties.dir());
+        LOG.info("Importing the configuration from {}", properties.directory().toAbsolutePath());
+        ConfigurationImport.Report report = configurationImport.importFrom(properties.directory());
         report.lines().forEach(line -> LOG.info("{}", line));
         report.warnings().forEach(warning -> LOG.warn("{}", warning));
         if (report.changedNothing()) {

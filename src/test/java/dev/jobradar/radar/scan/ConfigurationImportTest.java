@@ -146,8 +146,8 @@ class ConfigurationImportTest {
     @Test
     void stopsTheStartOnAnInvalidConfiguration() throws IOException {
         replace("companies.yml", "    country: RO\n", "    country: Romania\n");
-        ConfigurationStartup startup =
-                new ConfigurationStartup(configurationImport, new ConfigurationImportProperties(directory, true));
+        ConfigurationStartup startup = new ConfigurationStartup(
+                configurationImport, new ConfigurationImportProperties(directory.toString(), true));
 
         assertThatThrownBy(() -> startup.run(new DefaultApplicationArguments()))
                 .isInstanceOf(InvalidConfigurationException.class)
@@ -157,8 +157,8 @@ class ConfigurationImportTest {
     @Test
     void leavesTheDatabaseAloneWhenTheImportIsSwitchedOff() {
         long before = count("SELECT count(*) FROM radar.company");
-        ConfigurationStartup startup =
-                new ConfigurationStartup(configurationImport, new ConfigurationImportProperties(directory, false));
+        ConfigurationStartup startup = new ConfigurationStartup(
+                configurationImport, new ConfigurationImportProperties(directory.toString(), false));
 
         startup.run(new DefaultApplicationArguments());
 
