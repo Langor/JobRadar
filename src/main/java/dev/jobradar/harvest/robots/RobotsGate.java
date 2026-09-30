@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
  * When a host cannot be reached but an earlier file is cached, that file keeps applying, as the RFC permits.
  */
 @Component
-public final class RobotsGate {
+public class RobotsGate {
 
     private final RobotsCache cache;
     private final RobotsDownloader downloader;

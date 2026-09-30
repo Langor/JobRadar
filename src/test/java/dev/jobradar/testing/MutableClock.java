@@ -7,7 +7,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 /** A clock a test moves by hand, for rules that depend on time passing. */
-public final class MutableClock extends Clock {
+public class MutableClock extends Clock {
 
     private Instant now;
 

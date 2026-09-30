@@ -44,7 +44,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * sent by POST into a GET would ask a different question.
  */
 @Component
-public final class HttpFetcher implements Fetcher {
+public class HttpFetcher implements Fetcher {
 
     private static final Logger LOG = LoggerFactory.getLogger(HttpFetcher.class);
 
@@ -367,7 +367,7 @@ public final class HttpFetcher implements Fetcher {
     private record Tried(Exchange last, Duration spent) {}
 
     /** Thrown to ask the retry template for another exchange; carries nothing, so it costs nothing. */
-    private static final class RetryableExchange extends Exception {
+    private static class RetryableExchange extends Exception {
 
         @Serial
         private static final long serialVersionUID = 1L;

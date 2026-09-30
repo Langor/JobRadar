@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * with a verdict, because completeness is the adapter's judgement over the whole attempt (ADR-0002).
  */
 @Component
-public final class FetchAttempts {
+public class FetchAttempts {
 
     private final JdbcClient jdbc;
     private final SourceRegistry sources;

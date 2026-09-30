@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * board cost a reference rather than another copy.
  */
 @Component
-public final class SnapshotStore {
+public class SnapshotStore {
 
     private final JdbcClient jdbc;
     private final Clock clock;

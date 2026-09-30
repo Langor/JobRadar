@@ -24,7 +24,7 @@ import org.springframework.util.MimeTypeUtils;
  * them back (ADR-0006).
  */
 @Component
-final class Intake {
+class Intake {
 
     private final FetchAttempts attempts;
     private final ExchangeLog log;

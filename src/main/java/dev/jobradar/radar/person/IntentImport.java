@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * of what its owner last reviewed is never touched, because it advances only on an explicit act (ADR-0016).
  */
 @Component
-public final class IntentImport {
+public class IntentImport {
 
     private final JdbcClient jdbc;
     private final Clock clock;

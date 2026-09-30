@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /** Registers the market gate as a rule set version, so every slice can name the gate it was computed with. */
 @Component
-public final class MarketGates {
+public class MarketGates {
 
     private final RuleSets ruleSets;
 

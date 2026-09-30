@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * the owner did not mean to declare.
  */
 @Component
-final class ConfigurationStartup implements ApplicationRunner {
+class ConfigurationStartup implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConfigurationStartup.class);
 

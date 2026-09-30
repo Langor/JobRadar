@@ -35,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
  * disabled, not by leaving it out.
  */
 @Component
-public final class CompanyImport {
+public class CompanyImport {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 

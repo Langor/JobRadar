@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Inserts the smallest valid row of each person table. Every method returns the new row's id. */
-final class PersonRows {
+class PersonRows {
 
     private final JdbcClient jdbc;
     private final AtomicInteger sequence = new AtomicInteger();

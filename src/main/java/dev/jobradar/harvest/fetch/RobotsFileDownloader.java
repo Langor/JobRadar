@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  * robots cache, and it is not a page of any source.
  */
 @Component
-final class RobotsFileDownloader implements RobotsDownloader {
+class RobotsFileDownloader implements RobotsDownloader {
 
     private static final int MOST_REDIRECTS = 5;
     private static final byte[] NO_BODY = new byte[0];

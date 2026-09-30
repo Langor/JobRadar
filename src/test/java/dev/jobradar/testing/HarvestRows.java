@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Registers sources directly, without the configuration import, so transport tests can name their own hosts. */
-public final class HarvestRows {
+public class HarvestRows {
 
     private final JdbcClient jdbc;
 

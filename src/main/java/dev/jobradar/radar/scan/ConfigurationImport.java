@@ -35,7 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * all; importing the same configuration again changes no row.
  */
 @Component
-public final class ConfigurationImport {
+public class ConfigurationImport {
 
     static final String DICTIONARY = "rules/skill-dictionary.yml";
     static final String MARKET_GATE = "rules/market-gate.yml";

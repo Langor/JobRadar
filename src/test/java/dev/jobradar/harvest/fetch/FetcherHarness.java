@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  * A fetcher assembled by hand from the context's repositories, with its own limiter, guard and clock. Each test
  * gets fresh in-memory host state, and waits are recorded rather than spent.
  */
-final class FetcherHarness {
+class FetcherHarness {
 
     static final Instant NOON = Instant.parse("2026-09-13T12:00:00Z");
 

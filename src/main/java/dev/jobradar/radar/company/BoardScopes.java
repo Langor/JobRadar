@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * N. Runs rather than timestamps mark a change, for the reason ADR-0007 gives for watermarks (invariant 10).
  */
 @Component
-public final class BoardScopes {
+public class BoardScopes {
 
     private static final String COLUMNS =
             "id, effective_after_run_id, countries, work_arrangements, role_families," + " languages";

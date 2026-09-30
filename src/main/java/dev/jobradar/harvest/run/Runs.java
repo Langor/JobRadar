@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /** Opens and closes runs. A run is an entity, not a transaction (ADR-0006). */
 @Component
-public final class Runs {
+public class Runs {
 
     private final JdbcClient jdbc;
     private final Clock clock;
