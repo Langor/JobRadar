@@ -115,8 +115,8 @@ Worth knowing before the first change:
   Assert it with `Constraints.assertViolates(name, …)`, which checks the constraint's name: a row that
   trips a NOT NULL on the way would otherwise pass a test meant for a CHECK.
 - `ArchitectureRulesTest`, `SourceVocabularyTest`, `ForeignKeyDirectionTest` and `PackageLayoutTest` are
-  ADR-0011 and invariants 1 and 9 in executable form, and `TableWritersTest` is ADR-0023's one writer per
-  table. When one fails, the change needs rethinking, not the test; the ADR-0011 addendum says what each
+  ADR-0011 and invariants 1 and 9 in executable form, `TableWritersTest` is ADR-0023's one writer per
+  table, and `TransactionDeclarationsTest` its declared transactions. When one fails, the change needs rethinking, not the test; the ADR-0011 addendum says what each
   of the first four guards. SQL that writes a table goes in the package modules.md names for it.
 - The harvest root package holds `UserAgent`: `JobRadar/0.1 (personal job-search agent)`, with no contact
   and no link on purpose (ADR-0013 addendum). Do not add either.
@@ -129,9 +129,13 @@ Worth knowing before the first change:
   the `*.example.yml` files in the root; the real ones are private and ignored. The test suite switches the
   import off in `src/test/resources/config/application.yaml`, one setting every test shares, and tests it by
   building `ConfigurationImport` with a temporary directory.
-- `@Transactional` cannot proxy the `final` components this code base uses. A component that needs its
-  caller's transaction checks for one and refuses to run without it, as `CompanyImport` does; whoever owns the
-  unit of work opens it with a `TransactionTemplate`.
+- **Transactions are declared with `@Transactional`** on the method that is the unit of work; a method that is
+  only part of its caller's unit declares `propagation = MANDATORY`, as `CompanyImport.importFile` does
+  (ADR-0023 addendum of 2026-09-30). Classes are not `final`, except where Checkstyle's `FinalClass` asks for
+  it: all constructors private. Spring applies the annotation only to a call through the bean's proxy, so a
+  call from inside the same class, or an object built with `new`, runs without a transaction — which is why
+  `FetcherHarness` takes the context's `Intake`. `TransactionDeclarationsTest` fails on a declaration Spring
+  would skip: a final class, or a final, private or static method.
 - A configuration property bound as a `Path` resolves as a Spring resource: in the running web application "."
   became Tomcat's temporary document root, while the test context, with no servlet container, got it right.
   Bind text and call `Path.of` on it.

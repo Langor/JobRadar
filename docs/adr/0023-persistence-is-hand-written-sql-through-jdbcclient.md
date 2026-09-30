@@ -111,3 +111,32 @@ table modules.md gives no writer, and on any mention of `person` tables in `rada
 `radar.market`. Like the other scanners it is tested against deliberate violations. It does not tell
 columns apart: a package allowed to update some columns of a table could update the others too, so the
 column exceptions of modules.md are held by review.
+
+## Addendum, 2026-09-30: transactions are declared on the method
+
+The first transactional code opened its transactions through a `TransactionTemplate`, because its
+components were `final` and Spring cannot proxy a final class. That read as a workaround, and `final`
+would have stood in the way of extending a component later. Reversed by the owner's decision:
+
+- **Components are not `final`.** The modifier stays only where Checkstyle's `FinalClass` asks for it:
+  classes whose constructors are all private, which nothing outside could extend anyway. SpotBugs'
+  `CT_CONSTRUCTOR_THROW`, which reads a non-final class whose constructor can throw as open to a finalizer
+  attack, is excluded in `config/spotbugs/exclude.xml`: that attack needs hostile code inside the JVM and
+  finalization, which Java has deprecated for removal (JEP 421).
+- **The method that is a unit of work carries `@Transactional`:** `ConfigurationImport.importFrom`, each
+  method of the fetcher's `Intake`, `FetchAttempts.recordVerdict`. A method that is only one part of its
+  caller's unit declares `propagation = MANDATORY`, so it refuses to run alone instead of leaving half an
+  import: `CompanyImport.importFile`, `IntentImport.importFile`.
+- **The fetch's refusal to run inside a transaction stays a check in code**, not `propagation = NEVER`.
+  NEVER opens an empty transaction scope, and Spring keeps the first connection used inside one bound to
+  the thread until the scope ends — here, across every network wait of the fetch. Measured on Spring
+  Framework 7 before choosing, as was the next point.
+- Package-private methods may carry the annotation: Spring reads it on non-public methods of class-based
+  proxies, which is what Boot creates.
+
+Spring applies the annotation only to a call that reaches the bean through its proxy, and says nothing
+when it cannot. `TransactionDeclarationsTest` finds every declaration in the main code and fails when the
+class is final, the method is final, private or static, the class is not a proxied bean, or Spring reads
+no transaction from it; it is tested against a deliberate final method. Two cases no scan sees are held by
+review: a call from inside the same class, and an object built with `new` — which is why `Intake` is a
+component of its own and the fetcher's test harness takes the context's instance.
