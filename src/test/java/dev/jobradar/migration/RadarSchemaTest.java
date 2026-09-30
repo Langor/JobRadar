@@ -74,7 +74,7 @@ class RadarSchemaTest {
                 WHERE contype = 'f' AND confrelid = 'radar.rule_set_version'::regclass""";
         assertThat(jdbc.sql(all).query(Integer.class).single())
                 .as("references to radar.rule_set_version, so the check above is not vacuous")
-                .isEqualTo(8);
+                .isEqualTo(9);
     }
 
     @Test
@@ -257,6 +257,33 @@ class RadarSchemaTest {
     }
 
     @Test
+    void keepsEveryValueOfAMultiValuedAttribute() {
+        Market market = rows.market();
+        long rules = rows.ruleSet("attribute_precedence");
+
+        // A posting in two cities, open to two regions and asking for two languages: every value holds at once.
+        assertThat(insertAttribute(market.content(), "city", "bucharest", "provider_field", rules, true)
+                        + insertAttribute(market.content(), "city", "cluj-napoca", "provider_field", rules, true)
+                        + insertAttribute(market.content(), "remote_scope", "RO", "text_inference", rules, true)
+                        + insertAttribute(market.content(), "remote_scope", "EU", "text_inference", rules, true)
+                        + insertAttribute(market.content(), "language_requirement", "en", "text_inference", rules, true)
+                        + insertAttribute(
+                                market.content(), "language_requirement", "de", "text_inference", rules, true))
+                .isEqualTo(6);
+    }
+
+    @Test
+    void refusesAnAttributeTheModelDoesNotKnow() {
+        Market market = rows.market();
+        long rules = rows.ruleSet("attribute_precedence");
+        insertAttribute(market.content(), "city", "bucharest", "provider_field", rules, true);
+
+        assertViolates(
+                "attribute_is_known",
+                () -> insertAttribute(market.content(), "salary", "high", "provider_field", rules, true));
+    }
+
+    @Test
     void refusesAnExclusionWithoutAReason() {
         Market market = rows.market();
         long profile = rows.ruleSet("scoring_profile");
@@ -298,6 +325,8 @@ class RadarSchemaTest {
                         "profile_kind",
                         "dictionary_version_id",
                         "dictionary_kind",
+                        "attributes_version_id",
+                        "attributes_kind",
                         "outcome",
                         "exclusion_reason",
                         "total",
@@ -397,12 +426,14 @@ class RadarSchemaTest {
     }
 
     private void insertScore(long content, long profile, long dictionary, String outcome, String reason, String total) {
-        String sql = """
-                INSERT INTO radar.score (posting_content_id, profile_version_id, dictionary_version_id, outcome,
-                                         exclusion_reason, total, computed_at)
-                VALUES (:content, :profile, :dictionary, :outcome, %s, %s, :computedAt)""".formatted(reason, total);
+        String template = """
+                INSERT INTO radar.score (posting_content_id, profile_version_id, dictionary_version_id,
+                                         attributes_version_id, outcome, exclusion_reason, total, computed_at)
+                VALUES (:content, :profile, :dictionary, :attributes, :outcome, %s, %s, :computedAt)""";
+        String sql = template.formatted(reason, total);
         jdbc.sql(sql)
                 .param("content", content)
+                .param("attributes", rows.ruleSet("attribute_precedence"))
                 .param("profile", profile)
                 .param("dictionary", dictionary)
                 .param("outcome", outcome)
