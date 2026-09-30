@@ -1,0 +1,196 @@
+{
+  "jobs": [
+    {
+      "id": "f73532d2-5adf-4e81-8644-4c850ff808df",
+      "title": "Head of Product Education & Community",
+      "department": "GTM",
+      "team": "GTM",
+      "employmentType": "FullTime",
+      "location": "Toronto",
+      "secondaryLocations": [
+        {
+          "location": "Kitchener-Waterloo",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "Montreal",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "Austin",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Texas",
+              "addressCountry": "USA",
+              "addressLocality": "Austin"
+            }
+          }
+        },
+        {
+          "location": "Remote - Europe",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United Kingdom"
+            }
+          }
+        },
+        {
+          "location": "New York",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "New York",
+              "addressCountry": "United States",
+              "addressLocality": "New York"
+            }
+          }
+        },
+        {
+          "location": "Atlanta",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Georgia",
+              "addressCountry": "United States",
+              "addressLocality": "Atlanta"
+            }
+          }
+        },
+        {
+          "location": "Chicago",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Illinois",
+              "addressCountry": "United States",
+              "addressLocality": "Chicago"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-05-22T01:17:51.490+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Ontario",
+          "addressCountry": "Canada",
+          "addressLocality": "Toronto"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/siena/f73532d2-5adf-4e81-8644-4c850ff808df",
+      "applyUrl": "https://jobs.ashbyhq.com/siena/f73532d2-5adf-4e81-8644-4c850ff808df/application",
+      "descriptionHtml": "<h3><strong>Meet Siena</strong></h3><p style=\"min-height:1.5em\">Siena is the Agent of Record for CX, built for consumer brands like Spanx, FIGS, Brooklinen, and Grüns.</p><p style=\"min-height:1.5em\">It runs as a connected multi-agent stack on top of a shared intelligence layer: agents that sell, support, listen, handle social and voice across the entire customer journey, turning every conversation into signal you can act on.<br /></p><h3><strong>The team</strong></h3><p style=\"min-height:1.5em\">We are a small, fully distributed, global team. We have built leverage into how we work, which is what lets a team this size move at the speed we do.</p><p style=\"min-height:1.5em\">We hire athletes. Everyone here owns real outcomes, defaults to writing over meetings, communicates with directness, and acts the moment they see something worth acting on. Low ego, high standards, fast clock.</p><p style=\"min-height:1.5em\">If you want to set the bar rather than follow one, keep reading.</p><h3>The Role</h3><p style=\"min-height:1.5em\">You're a product person who teaches: you'll build the curriculum, community, and credentials that make Siena something people learn, not something they discover. You'll teach three audiences: the team who builds it, the customers who use it, and the market that will eventually adopt it.</p><h3>What You'll Do</h3><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Run product education for the Siena team. Every release lands with a session, a doc, and a",
+      "descriptionPlain": "MEET SIENA\n\nSiena is the Agent of Record for CX, built for consumer brands like Spanx, FIGS, Brooklinen, and Grüns.\n\nIt runs as a connected multi-agent stack on top of a shared intelligence layer: agents that sell, support, listen, handle social and voice across the entire customer journey, turning every conversation into signal you can act on.\n\n\n\nTHE TEAM\n\nWe are a small, fully distributed, global team. We have built leverage into how we work, which is what lets a team this size move at the speed we do.\n\nWe hire athletes. Everyone here owns real outcomes, defaults to writing over meetings, communicates with directness, and acts the moment they see something worth acting on. Low ego, high standards, fast clock.\n\nIf you want to set the bar rather than follow one, keep reading.\n\n\nTHE ROLE\n\nYou're a product person who teaches: you'll build the curriculum, community, and credentials that make Siena something people learn, not something they discover. You'll teach three audiences: the team who builds it, the customers who use it, and the market that will eventually adopt it.\n\n\nWHAT YOU'LL DO\n\n - Run product education for the Siena team. Every release lands with a session, a doc, and a demo that the company actually walks away knowing\n\n - Run customer workshops and recurring product sessions, one use case at a time, for real depth and real outcomes\n\n - Build the customer onboarding path, from signed contract to first value, repeatable across every segment\n\n - Onboard every new hire"
+    },
+    {
+      "id": "9b020e8d-d953-4e52-b13e-f20397cc9199",
+      "title": "Software Engineer, Platform Experience",
+      "department": "Engineering",
+      "team": "Engineering",
+      "employmentType": "FullTime",
+      "location": "Argentina",
+      "secondaryLocations": [
+        {
+          "location": "Buenos Aires",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Buenos Aires",
+              "addressCountry": "Argentina",
+              "addressLocality": "Buenos Aires"
+            }
+          }
+        },
+        {
+          "location": "Brazil",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Brazil"
+            }
+          }
+        },
+        {
+          "location": "Mexico City",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Mexico City",
+              "addressCountry": "Mexico",
+              "addressLocality": "Mexico City"
+            }
+          }
+        },
+        {
+          "location": "Rio de Janeiro",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Rio de Janeiro",
+              "addressCountry": "Brazil",
+              "addressLocality": "Rio de Janeiro"
+            }
+          }
+        },
+        {
+          "location": "Sao Paolo",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Sao Paolo",
+              "addressCountry": "Brazil",
+              "addressLocality": "Sao Paolo"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-06-19T21:48:34.276+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Argentina"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/siena/9b020e8d-d953-4e52-b13e-f20397cc9199",
+      "applyUrl": "https://jobs.ashbyhq.com/siena/9b020e8d-d953-4e52-b13e-f20397cc9199/application",
+      "descriptionHtml": "<h3><strong>Meet Siena</strong></h3><p style=\"min-height:1.5em\">Siena is the Agent of Record for CX, built for consumer brands like Spanx, FIGS, Brooklinen, and Grüns.</p><p style=\"min-height:1.5em\">It runs as a connected multi-agent stack on top of a shared intelligence layer: agents that sell, support, listen, handle social and voice across the entire customer journey, turning every conversation into signal you can act on.<br /></p><h3><strong>The team</strong></h3><p style=\"min-height:1.5em\">We are a small, fully distributed, global team. We have built leverage into how we work, which is what lets a team this size move at the speed we do.</p><p style=\"min-height:1.5em\">We hire athletes. Everyone here owns real outcomes, defaults to writing over meetings, communicates with directness, and acts the moment they see something worth acting on. Low ego, high standards, fast clock.</p><p style=\"min-height:1.5em\">If you want to set the bar rather than follow one, keep reading.</p><h3>The Role</h3><p style=\"min-height:1.5em\">You take the hardest problems customers hit in production and solve them end to end: a webhook that stopped firing, an agent filling the wrong parameter, a report that won't reconcile. You find the real cause, work the customer to resolution, then build the automation so it doesn't come back. This is the front door to deployment and platform work at Siena, with a clear path into Forward Deployed Engineering or deeper platform work.</p><h3>What You'll Do</h3><ul",
+      "descriptionPlain": "MEET SIENA\n\nSiena is the Agent of Record for CX, built for consumer brands like Spanx, FIGS, Brooklinen, and Grüns.\n\nIt runs as a connected multi-agent stack on top of a shared intelligence layer: agents that sell, support, listen, handle social and voice across the entire customer journey, turning every conversation into signal you can act on.\n\n\n\nTHE TEAM\n\nWe are a small, fully distributed, global team. We have built leverage into how we work, which is what lets a team this size move at the speed we do.\n\nWe hire athletes. Everyone here owns real outcomes, defaults to writing over meetings, communicates with directness, and acts the moment they see something worth acting on. Low ego, high standards, fast clock.\n\nIf you want to set the bar rather than follow one, keep reading.\n\n\nTHE ROLE\n\nYou take the hardest problems customers hit in production and solve them end to end: a webhook that stopped firing, an agent filling the wrong parameter, a report that won't reconcile. You find the real cause, work the customer to resolution, then build the automation so it doesn't come back. This is the front door to deployment and platform work at Siena, with a clear path into Forward Deployed Engineering or deeper platform work.\n\n\nWHAT YOU'LL DO\n\n - Own hard problems end to end: trace, reproduce, fix, or hand engineering a clean reproduction. Get on the call when that's the fastest path\n\n - Debug the agents and the prompts. Diagnose whether a misfire is prompt, knowledge base, config, or m"
+    },
+    {
+      "id": "7627e178-473e-4ebd-b193-62ffefafdae0",
+      "title": "Deployment Manager, AI Agents",
+      "department": "Deployment ",
+      "team": "Deployment ",
+      "employmentType": "FullTime",
+      "location": "Argentina",
+      "secondaryLocations": [
+        {
+          "location": "Brazil",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Brazil"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-07-20T12:34:00.945+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Argentina"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/siena/7627e178-473e-4ebd-b193-62ffefafdae0",
+      "applyUrl": "https://jobs.ashbyhq.com/siena/7627e178-473e-4ebd-b193-62ffefafdae0/application",
+      "descriptionHtml": "<h3><strong>Meet Siena</strong></h3><p style=\"min-height:1.5em\">Siena is the Agent of Record for CX, built for consumer brands like Spanx, FIGS, Brooklinen, and Grüns.</p><p style=\"min-height:1.5em\">It runs as a connected multi-agent stack on top of a shared intelligence layer: agents that sell, support, listen, handle social and voice across the entire customer journey, turning every conversation into signal you can act on.<br /></p><h3><strong>The team</strong></h3><p style=\"min-height:1.5em\">We are a small, fully distributed, global team. We have built leverage into how we work, which is what lets a team this size move at the speed we do.</p><p style=\"min-height:1.5em\">We hire athletes. Everyone here owns real outcomes, defaults to writing over meetings, communicates with directness, and acts the moment they see something worth acting on. Low ego, high standards, fast clock.</p><p style=\"min-height:1.5em\">If you want to set the bar rather than follow one, keep reading.</p><h3>The Role</h3><p style=\"min-height:1.5em\">As a Deployment Manager, AI Agents, you own the delivery side of the business. You're embedded in customer accounts, managing complex multi-stakeholder deployments from kick-off through sustained automation performance. You're the person who keeps things moving when complexity is high, timelines are tight, and no two accounts look the same.</p><p style=\"min-height:1.5em\">This isn't a role for order-takers. The deployment team is the difference between a custome",
+      "descriptionPlain": "MEET SIENA\n\nSiena is the Agent of Record for CX, built for consumer brands like Spanx, FIGS, Brooklinen, and Grüns.\n\nIt runs as a connected multi-agent stack on top of a shared intelligence layer: agents that sell, support, listen, handle social and voice across the entire customer journey, turning every conversation into signal you can act on.\n\n\n\nTHE TEAM\n\nWe are a small, fully distributed, global team. We have built leverage into how we work, which is what lets a team this size move at the speed we do.\n\nWe hire athletes. Everyone here owns real outcomes, defaults to writing over meetings, communicates with directness, and acts the moment they see something worth acting on. Low ego, high standards, fast clock.\n\nIf you want to set the bar rather than follow one, keep reading.\n\n\nTHE ROLE\n\nAs a Deployment Manager, AI Agents, you own the delivery side of the business. You're embedded in customer accounts, managing complex multi-stakeholder deployments from kick-off through sustained automation performance. You're the person who keeps things moving when complexity is high, timelines are tight, and no two accounts look the same.\n\nThis isn't a role for order-takers. The deployment team is the difference between a customer that churns and one that expands, and you own that outcome.\n\n\nWHAT YOU'LL DO\n\n - Own deployments from zero to live: kick-off, automation setup, stakeholder alignment, and hitting the metrics that matter\n\n - Co-lead strategic accounts with senior team members, taki"
+    }
+  ],
+  "apiVersion": "1"
+}

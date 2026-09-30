@@ -12,4 +12,24 @@
     <Match>
         <Bug pattern="CT_CONSTRUCTOR_THROW"/>
     </Match>
+    <!--
+        The exposure detectors read these types as mutable because of method names such as record, add and write, and
+        so flag every component that is handed one. They are components Spring injects and shares on purpose, and a
+        body read back from the archive, which nothing changes after it is read: giving each holder a private copy
+        would break the one-bean-per-role design rather than protect it. The filter names types, since it cannot match
+        a pattern of them; library and JDK types are still checked, which is where the detectors found the real
+        exposures (lists held by records, a JSON mapper held by a component).
+    -->
+    <Match>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+        <Or>
+            <Field type="dev.jobradar.harvest.fetch.ExchangeLog"/>
+            <Field type="dev.jobradar.radar.posting.Postings"/>
+            <Field type="dev.jobradar.radar.report.Reports"/>
+            <Field type="dev.jobradar.radar.adapter.Body"/>
+        </Or>
+    </Match>
 </FindBugsFilter>

@@ -1,0 +1,214 @@
+{
+  "items": [
+    {
+      "SearchId": 1,
+      "Keyword": null,
+      "CorrectedKeyword": null,
+      "UseExactKeywordFlag": false,
+      "SuggestedKeyword": null,
+      "ExecuteSpellCheckFlag": true,
+      "Location": "Romania",
+      "LocationId": null,
+      "Radius": 0,
+      "RadiusUnit": "MI",
+      "SelectedTitlesFacet": null,
+      "SelectedCategoriesFacet": null,
+      "SelectedPostingDatesFacet": null,
+      "SelectedLocationsFacet": null,
+      "LastSelectedFacet": null,
+      "Facets": "LOCATIONS",
+      "Offset": 0,
+      "Limit": 25,
+      "SortBy": "RELEVANCY",
+      "TotalJobsCount": 2,
+      "Latitude": null,
+      "Longitude": null,
+      "SiteNumber": "CX_1",
+      "JobFamilyId": null,
+      "PostingStartDate": null,
+      "PostingEndDate": null,
+      "SelectedWorkLocationsFacet": null,
+      "RequisitionId": null,
+      "CandidateNumber": null,
+      "WorkLocationZipCode": null,
+      "WorkLocationCountryCode": null,
+      "SelectedFlexFieldsFacets": null,
+      "OrganizationId": null,
+      "SelectedOrganizationsFacet": null,
+      "UserTargetFacetName": null,
+      "UserTargetFacetInputTerm": null,
+      "HotJobFlag": null,
+      "WorkplaceType": null,
+      "SelectedWorkplaceTypesFacet": null,
+      "BotQRShortCode": null,
+      "requisitionList": [
+        {
+          "Id": "32979",
+          "Title": "Optical Network Training&Certification Professional",
+          "PostedDate": "2026-05-20",
+          "PostingEndDate": null,
+          "Language": "US",
+          "PrimaryLocationCountry": "PT",
+          "GeographyId": 300000000471982,
+          "HotJobFlag": true,
+          "WorkplaceTypeCode": null,
+          "JobFamily": null,
+          "JobFunction": null,
+          "WorkerType": null,
+          "ContractType": null,
+          "ManagerLevel": null,
+          "JobSchedule": null,
+          "JobShift": null,
+          "JobType": null,
+          "StudyLevel": null,
+          "DomesticTravelRequired": null,
+          "InternationalTravelRequired": null,
+          "WorkDurationYears": null,
+          "WorkDurationMonths": null,
+          "WorkHours": null,
+          "WorkDays": null,
+          "LegalEmployer": null,
+          "BusinessUnit": null,
+          "Department": null,
+          "Organization": null,
+          "BusinessUnitId": 300000006664259,
+          "LegalEmployerId": 300000006365778,
+          "OrganizationId": 10001828,
+          "MediaThumbURL": null,
+          "ShortDescriptionStr": "The Nokia Learning Services group is seeking a talented optical training & certification professional to contribute to the optical network learning program. The optical learning portfolio is designed to equip industry professionals with the training and skills necessary to design, implement, manage, maintain, and automate optical networks, primarily based on the Nokia 1830 Photonic Service Switch (PSS) and the Global Express (GX) families. These networks are managed by the WaveSuite ecosystem and the Transcend Network Management System (TNMS).",
+          "PrimaryLocation": "Portugal",
+          "Distance": 7,
+          "TrendingFlag": false,
+          "BeFirstToApplyFlag": false,
+          "Relevancy": 7,
+          "WorkplaceType": "",
+          "ExternalQualificationsStr": null,
+          "ExternalResponsibilitiesStr": null,
+          "secondaryLocations": [
+            {
+              "RequisitionLocationId": 300002202882513,
+              "GeographyNodeId": 100002145190023,
+              "GeographyId": 300000000471997,
+              "Name": "Romania",
+              "CountryCode": "RO",
+              "Latitude": 45.79987,
+              "Longitude": 26.62781
+            }
+          ]
+        },
+        {
+          "Id": "34387",
+          "Title": "IP Network Designer",
+          "PostedDate": "2026-09-08",
+          "PostingEndDate": null,
+          "Language": "US",
+          "PrimaryLocationCountry": "RO",
+          "GeographyId": 300000000471997,
+          "HotJobFlag": true,
+          "WorkplaceTypeCode": null,
+          "JobFamily": null,
+          "JobFunction": null,
+          "WorkerType": null,
+          "ContractType": null,
+          "ManagerLevel": null,
+          "JobSchedule": null,
+          "JobShift": null,
+          "JobType": null,
+          "StudyLevel": null,
+          "DomesticTravelRequired": null,
+          "InternationalTravelRequired": null,
+          "WorkDurationYears": null,
+          "WorkDurationMonths": null,
+          "WorkHours": null,
+          "WorkDays": null,
+          "LegalEmployer": null,
+          "BusinessUnit": null,
+          "Department": null,
+          "Organization": null,
+          "BusinessUnitId": 300000006664246,
+          "LegalEmployerId": 300000006344670,
+          "OrganizationId": 300000790515317,
+          "MediaThumbURL": null,
+          "ShortDescriptionStr": "We are seeking an IP Network Designer with deep expertise in networking protocols (e.g., TCP/IP, MPLS, BGP, OSPF, IPv4/IPv6), IP/MPLS networks, WLAN technologies, and ISP subscriber technologies, alongside hands-on experience with Cisco and Juniper systems, network automation, and virtualization. Strong problem-solving, cross-functional collaboration, and communication skills, coupled with certifications like CCNP/CCIE or JNCIP/JNCIE, are essential for success in this role.",
+          "PrimaryLocation": "Romania",
+          "Distance": 7,
+          "TrendingFlag": true,
+          "BeFirstToApplyFlag": false,
+          "Relevancy": 7,
+          "WorkplaceType": "",
+          "ExternalQualificationsStr": null,
+          "ExternalResponsibilitiesStr": null,
+          "secondaryLocations": []
+        }
+      ],
+      "categoriesFacet": [],
+      "locationsFacet": [
+        {
+          "Id": 300000000471997,
+          "Name": "Romania",
+          "TotalCount": 8
+        },
+        {
+          "Id": 300000000471982,
+          "Name": "Portugal",
+          "TotalCount": 2
+        }
+      ],
+      "postingDatesFacet": [],
+      "titlesFacet": [],
+      "workLocationsFacet": [],
+      "flexFieldsFacet": [
+        {
+          "Name": "AttributeChar12",
+          "Label": "Role Type"
+        },
+        {
+          "Name": "AttributeChar18",
+          "Label": "Laptop - support with ordering needed"
+        },
+        {
+          "Name": "AttributeChar15",
+          "Label": "Hot Job"
+        },
+        {
+          "Name": "AttributeChar19",
+          "Label": "Incentive Bonus"
+        },
+        {
+          "Name": "AttributeChar20",
+          "Label": "Salary Range PL"
+        },
+        {
+          "Name": "AttributeChar21",
+          "Label": "Experience level"
+        }
+      ],
+      "organizationsFacet": [],
+      "workplaceTypesFacet": []
+    }
+  ],
+  "count": 1,
+  "hasMore": false,
+  "limit": 200,
+  "offset": 0,
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com:443/hcmRestApi/resources/11.13.18.05/recruitingCEJobRequisitions",
+      "name": "recruitingCEJobRequisitions",
+      "kind": "collection"
+    },
+    {
+      "rel": "action",
+      "href": "https://fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com:443/hcmRestApi/resources/11.13.18.05/recruitingCEJobRequisitions/action/getRequisitionsLocationCoordinates",
+      "name": "getRequisitionsLocationCoordinates",
+      "kind": "other"
+    },
+    {
+      "rel": "action",
+      "href": "https://fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com:443/hcmRestApi/resources/11.13.18.05/recruitingCEJobRequisitions/action/getRequisitionDetailsForMap",
+      "name": "getRequisitionDetailsForMap",
+      "kind": "other"
+    }
+  ]
+}

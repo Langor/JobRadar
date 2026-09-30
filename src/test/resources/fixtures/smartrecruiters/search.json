@@ -1,0 +1,65 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 2,
+  "content": [
+    {
+      "id": "743999691625899",
+      "name": "Junior Audit Analyst with English - September intake",
+      "company": {
+        "identifier": "DeloitteRomania",
+        "name": "Deloitte Romania",
+        "logo": "https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/584a7e04e4b012e87e1e50a9?r=s3-eu-central-1&_1481277970588"
+      },
+      "releasedDate": "2019-07-12T07:18:35.000Z",
+      "location": {
+        "city": "București",
+        "region": "Municipiul București",
+        "country": "ro",
+        "remote": false,
+        "hybrid": false
+      },
+      "industry": {},
+      "department": {},
+      "function": {},
+      "typeOfEmployment": {},
+      "experienceLevel": {},
+      "customField": [],
+      "actions": {
+        "details": "https://api.smartrecruiters.com/v1/companies/DeloitteRomania/postings/1512694298"
+      },
+      "applyUrl": "https://jobs.smartrecruiters.com/DeloitteRomania/743999691625899-junior-audit-analyst-with-english-september-intake",
+      "shortLocation": "București, Romania",
+      "releasedAgo": "7 years ago"
+    },
+    {
+      "id": "108240046",
+      "name": "JAVA/SCALA Developer for Big Data Projects",
+      "company": {
+        "identifier": "DeloitteRomania",
+        "name": "Deloitte Romania",
+        "logo": "https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/584a7e04e4b012e87e1e50a9?r=s3-eu-central-1&_1481277970588"
+      },
+      "releasedDate": "2017-02-14T09:50:04.000Z",
+      "location": {
+        "city": "Bucharest",
+        "region": "Bucharest",
+        "country": "ro",
+        "remote": false,
+        "hybrid": false
+      },
+      "industry": {},
+      "department": {},
+      "function": {},
+      "typeOfEmployment": {},
+      "experienceLevel": {},
+      "customField": [],
+      "actions": {
+        "details": "https://api.smartrecruiters.com/v1/companies/DeloitteRomania/postings/1248358426"
+      },
+      "applyUrl": "https://jobs.smartrecruiters.com/DeloitteRomania/108240046-java-scala-developer-for-big-data-projects",
+      "shortLocation": "Bucharest, Romania",
+      "releasedAgo": "10 years ago"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "jobPostingInfo": {
+    "id": "257b16a3e93a1000b2dff644a2110000",
+    "title": "Java Software Engineer I",
+    "jobDescription": "<p><b>Ready to take your career global?</b></p><br /><p>Make your mark at one of the biggest names in payments. We’re looking for a Software Engineer I - Java to join our ever evolving WPG team and help shape the future of global commerce.</p><br /><p><b><u>What you’ll own</u></b></p><p>You will join one of our cross-functional teams containing developers, testers, a product owner and a scrum master.  We use the SAFE framework so we get together as a team every 3 months to review requirements, design a solution, and commit to a plan to deliver it.  With the support of the teams&#39; principal engineer, you will pick-up challenging work from the plan that needs your proven software skills to deal with the more complex problems.  As one of the team&#39;s authorised gating code-reviewers, you will support and pair with other engineers in the team to grow the team’s capabilities, and ensure we are shipping quality changes. </p><ul><li>Develop changes in Java and (PL)SQL to an ecommerce payments gateway operated by Global Payments. </li><li>Review payment processing business processes, analyse production data, walk the Product code, and review payments-industry spec documents to scope and specify the work.</li><li>Partner with the test engineers to help scope the test coverage and approach, and you may need to contribute to the automated integration and system tests.</li><li>Design a rollout and monitoring approach for features to ensure it works as expected.</li><li>Periodic avai",
+    "location": "BUCHAREST, , ROMANIA",
+    "postedOn": "Posted 2 Days Ago",
+    "startDate": "2026-09-28",
+    "timeType": "Full time",
+    "jobReqId": "JR0611419",
+    "jobPostingId": "Java-Software-Engineer-I_JR0611419",
+    "jobPostingSiteId": "Worldpay_External_Careers_Site",
+    "country": {
+      "descriptor": "Romania",
+      "id": "f2e609fe92974a55a05fc1cdc2852122"
+    },
+    "canApply": true,
+    "posted": true,
+    "includeResumeParsing": true,
+    "jobRequisitionLocation": {
+      "descriptor": "WP ROU BUCH 206 FLR5",
+      "country": {
+        "descriptor": "Romania",
+        "id": "f2e609fe92974a55a05fc1cdc2852122",
+        "alpha2Code": "RO"
+      }
+    },
+    "remoteType": "Hybrid",
+    "externalUrl": "https://worldpay.wd5.myworkdayjobs.com/Worldpay_External_Careers_Site/job/BUCHAREST--ROMANIA/Java-Software-Engineer-I_JR0611419",
+    "questionnaireId": "e51bd5fab0dd1000bba0ed99efae0000"
+  },
+  "hiringOrganization": {
+    "name": "Worldpay Technology Bucharest S.R.L",
+    "url": ""
+  },
+  "userAuthenticated": false
+}

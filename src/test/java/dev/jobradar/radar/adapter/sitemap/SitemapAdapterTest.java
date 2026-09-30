@@ -1,0 +1,182 @@
+package dev.jobradar.radar.adapter.sitemap;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.jobradar.harvest.run.Completeness;
+import dev.jobradar.radar.adapter.Archived;
+import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.company.Board;
+import dev.jobradar.radar.company.ExtractionKind;
+import dev.jobradar.radar.posting.PostingDraft;
+import dev.jobradar.radar.posting.PostingField;
+import dev.jobradar.radar.posting.PostingId;
+import dev.jobradar.radar.posting.Postings;
+import dev.jobradar.radar.posting.SeenPosting;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.util.List;
+import java.util.Optional;
+import java.util.zip.GZIPOutputStream;
+import org.junit.jupiter.api.Test;
+
+class SitemapAdapterTest {
+
+    @Test
+    void listsEveryPostingAndReadsTheOnesItsPagesWereFetchedFor() {
+        Board board = Archived.board(
+                "sitemap:careers.example.org",
+                "https://careers.hootsuite.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                null,
+                null);
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.get(
+                                        "https://careers.hootsuite.com/sitemap.xml",
+                                        "sitemap/sitemap.xml",
+                                        "application/xml"),
+                                Archived.get(
+                                        "https://careers.hootsuite.com/jobs/senior-software-developer-backend-luxembourg",
+                                        "sitemap/json-ld-posting.html",
+                                        "text/html")));
+
+        // A whole sitemap is a complete listing (ADR-0021 §1); pages that are not postings are not listed.
+        assertThat(listing.completeness()).isEqualTo(Completeness.COMPLETE);
+        assertThat(listing.postings())
+                .allSatisfy(posting -> assertThat(posting.externalId()).contains("/jobs/"));
+        SeenPosting read = listing.postings().stream()
+                .filter(posting -> posting.content().isPresent())
+                .findFirst()
+                .orElseThrow();
+        assertThat(read.content().orElseThrow().title()).isNotBlank();
+        assertThat(read.content().orElseThrow().description()).isPresent();
+        assertThat(read.indexLastmod()).isPresent();
+        // The rest are present, with what was read of them before still standing.
+        assertThat(listing.postings())
+                .filteredOn(posting -> posting.content().isEmpty())
+                .isNotEmpty();
+    }
+
+    @Test
+    void readsTheLegacyNamespaceAndMicrodataWithSeveralAddresses() {
+        Board board = Archived.board(
+                "sitemap:careers.nttdata.ro",
+                "https://careers.nttdata.ro/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                null,
+                null);
+        String page = "https://careers.nttdata.ro/nttdataromania/job/Cluj-Senior-Backend-Software-Engineer-with-Kotlin"
+                + "/1436745533/";
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.get(
+                                        "https://careers.nttdata.ro/sitemap.xml",
+                                        "sitemap/legacy-namespace-sitemap.xml",
+                                        "application/xml"),
+                                Archived.get(page, "sitemap/microdata-posting.html", "text/html")));
+
+        // Read as the pre-2006 Google namespace, not as an empty document (ADR-0021 addendum).
+        assertThat(listing.postings()).hasSize(4);
+        PostingDraft draft = listing.postings().stream()
+                .flatMap(posting -> posting.content().stream())
+                .findFirst()
+                .orElseThrow();
+        assertThat(draft.title()).isEqualTo("Java Developer with GraphQL");
+        assertThat(draft.locations()).contains("Cluj, RO", "Bucuresti, RO", "Remote, RO");
+        assertThat(draft.published()).isPresent();
+        assertThat(draft.description()).isPresent();
+    }
+
+    @Test
+    void readsLabelledPairsFromAPageRequestedInEnglish() {
+        Board board = Archived.board(
+                "sitemap:jobs.worldline.com",
+                "https://jobs.worldline.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                "labelled-pairs",
+                null);
+
+        Listing listing = new LabelledPairsSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.get(
+                                        "https://jobs.worldline.com/sitemap.xml",
+                                        "sitemap/labelled-pairs-sitemap.xml",
+                                        "application/xml"),
+                                Archived.get(
+                                        "https://jobs.worldline.com/job/Bucharest-BI-developer-B/1370485357/?locale=en_US",
+                                        "sitemap/labelled-pairs-posting.html",
+                                        "text/html")));
+
+        PostingDraft draft = listing.postings().getFirst().content().orElseThrow();
+        assertThat(draft.title()).isEqualTo("BI developer");
+        assertThat(draft.locations()).containsExactly("Romania - Bucharest");
+        assertThat(draft.country()).contains("RO");
+        assertThat(draft.fields())
+                .containsEntry(PostingField.WORKPLACE, "Hybrid")
+                .containsEntry(PostingField.EMPLOYMENT_TYPE, "Permanent");
+        assertThat(draft.published()).isPresent();
+        assertThat(draft.url().orElseThrow().toString()).doesNotContain("locale=");
+    }
+
+    @Test
+    void opensASitemapTheSiteCompressed() throws IOException {
+        Board board = Archived.board(
+                "sitemap:careers.example.org",
+                "https://careers.hootsuite.com/sitemap.xml.gz",
+                ExtractionKind.SITEMAP,
+                null,
+                null);
+        ByteArrayOutputStream packed = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(packed)) {
+            gzip.write(Archived.fixture("sitemap/sitemap.xml"));
+        }
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(Archived.bytes(
+                                "https://careers.hootsuite.com/sitemap.xml.gz",
+                                packed.toByteArray(),
+                                "application/x-gzip")));
+
+        assertThat(listing.postings()).isNotEmpty();
+    }
+
+    @Test
+    void learnsWhichPlacesInAddressesAreOutsideTheScope() {
+        List<Postings.Known> known = List.of(
+                known("careers.example.org/en/job/amsterdam/java-developer/1", "NL"),
+                known("careers.example.org/en/job/amsterdam/backend-engineer/2", "NL"),
+                known("careers.example.org/en/job/bucharest/java-developer/3", "RO"),
+                known("careers.example.org/en/job/warsaw/java-developer/4", "PL"));
+
+        ElsewhereByUrl elsewhere = ElsewhereByUrl.learn(known, List.of("RO"));
+
+        assertThat(elsewhere.test(URI.create("https://careers.example.org/en/job/amsterdam/new/5")))
+                .isTrue();
+        assertThat(elsewhere.test(URI.create("https://careers.example.org/en/job/bucharest/new/6")))
+                .isFalse();
+        // Seen once only: not evidence enough to leave it unread (invariant 5).
+        assertThat(elsewhere.test(URI.create("https://careers.example.org/en/job/warsaw/new/7")))
+                .isFalse();
+        assertThat(elsewhere.test(URI.create("https://careers.example.org/en/job/madrid/new/8")))
+                .isFalse();
+        assertThat(ElsewhereByUrl.learn(known, List.of())
+                        .test(URI.create("https://careers.example.org/en/job/amsterdam/new/9")))
+                .as("a board whose scope names no country filters nothing")
+                .isFalse();
+    }
+
+    private static Postings.Known known(String externalId, String country) {
+        return new Postings.Known(new PostingId(1), externalId, Optional.empty(), true, Optional.of(country));
+    }
+}

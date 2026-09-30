@@ -1,0 +1,82 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Signicat",
+  "home_page_url": "https://signicat.teamtailor.com/jobs",
+  "feed_url": "https://signicat.teamtailor.com/jobs.json",
+  "items": [
+    {
+      "id": "624b0d97-7996-4432-9fe5-1f1cc3cc501c",
+      "title": "Java Cloud & DevOps Engineer (ReadID)",
+      "url": "https://signicat.teamtailor.com/jobs/8370976-java-cloud-devops-engineer-readid",
+      "date_published": "2026-09-14T09:15:47+02:00",
+      "content_html": "<p><a target=\"_blank\" href=\"https://www.google.com/url?q=http%3A%2F%2Fsignicat.com%2F\">Signicat</a> is a pan-European digital identity company that makes it easy and safe for organisations to know who they are interacting with online. Using our proprietary technology, we help companies and public organisations securely verify the identities of people and businesses, authenticate users, and enable compliant electronic document signing, so their customers can access services and complete online processes with confidence.</p><p>Today, Signicat employs over 530 people across 20 offices in 15 European countries. We work with leading banks, fintechs, telcos, public authorities, healthcare providers, and enterprises across retail and mobility to deliver trusted digital identity and onboarding solutions at scale.<br>Joining Signicat means contributing to a mission that has a real impact on how society works and trusting each other in an increasingly digital world.</p><p></p><h5 id=\"About-the-Role\">About the Role</h5><p>Join our team behind ReadID, the market leader in mobile identity verification. As a Java Cloud &amp; DevOps Engineer, you will contribute to building, scaling, and maintaining our high-throughput SaaS platform. You will bridge backend software engineering and modern cloud operations, helping deliver continuous improvements across public and sovereign clouds on Google Cloud Platform (GCP) and/or AWS with Kubernetes.</p><p></p><h5 id=\"About-the-Team\">About the Team</h5>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Java Cloud & DevOps Engineer (ReadID)",
+        "description": "<p><a target=\"_blank\" href=\"https://www.google.com/url?q=http%3A%2F%2Fsignicat.com%2F\">Signicat</a> is a pan-European digital identity company that makes it easy and safe for organisations to know who they are interacting with online. Using our proprietary technology, we help companies and public organisations securely verify the identities of people and businesses, authenticate users, and enable compliant electronic document signing, so their customers can access services and complete online processes with confidence.</p><p>Today, Signicat employs over 530 people across 20 offices in 15 European countries. We work with leading banks, fintechs, telcos, public authorities, healthcare providers, and enterprises across retail and mobility to deliver trusted digital identity and onboarding solutions at scale.<br>Joining Signicat means contributing to a mission that has a real impact on how society works and trusting each other in an increasingly digital world.</p><p></p><h5 id=\"About-the-Role\">About the Role</h5><p>Join our team behind ReadID, the market leader in mobile identity verification. As a Java Cloud &amp; DevOps Engineer, you will contribute to building, scaling, and maintaining our high-throughput SaaS platform. You will bridge backend software engineering and modern cloud operations, helping deliver continuous improvements across public and sovereign clouds on Google Cloud Platform (GCP) and/or AWS with Kubernetes.</p><p></p><h5 id=\"About-the-Team\">About the Team</h5>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Signicat",
+          "value": 8370976
+        },
+        "datePosted": "2026-09-14T09:15:47+02:00",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Signicat",
+          "sameAs": "https://signicat.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Ariënsplein 1",
+              "addressLocality": "Enschede",
+              "postalCode": "7511 JX",
+              "addressCountry": "NL",
+              "addressRegion": "Europe"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "af4aac95-397b-4333-835d-ef674f0e6697",
+      "title": "Senior Java Cloud & DevOps Engineer (ReadID)",
+      "url": "https://signicat.teamtailor.com/jobs/8370960-senior-java-cloud-devops-engineer-readid",
+      "date_published": "2026-09-14T09:14:44+02:00",
+      "content_html": "<p><a target=\"_blank\" href=\"http://signicat.com/\">Signicat</a><em> </em>is a pan-European digital identity company that makes it easy and safe for organisations to know who they are interacting with online. Using our proprietary technology, we help companies and public organisations securely verify the identities of people and businesses, authenticate users, and enable compliant electronic document signing, so their customers can access services and complete online processes with confidence.</p><p>Today, Signicat employs over 530 people across 20 offices in 15 European countries. We work with leading banks, fintechs, telcos, public authorities, healthcare providers, and enterprises across retail and mobility to deliver trusted digital identity and onboarding solutions at scale. <br>Joining Signicat means contributing to a mission that has a real impact on how society works and trusting each other in an increasingly digital world.</p><p></p><h5><strong>About the Role</strong></h5><p>Join our team behind ReadID, the market leader in mobile identity verification. As a Senior Java Cloud &amp; DevOps Engineer, you will design, scale, and secure our high-throughput SaaS platform. You will bridge backend software engineering and modern cloud operations, driving progressive continuous delivery across public and sovereign clouds on Google Cloud Platform (GCP) and/or AWS with Kubernetes.</p><p></p><h5><strong>About the team</strong></h5><p>You will be joining a multi disciplinary agile",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Senior Java Cloud & DevOps Engineer (ReadID)",
+        "description": "<p><a target=\"_blank\" href=\"http://signicat.com/\">Signicat</a><em> </em>is a pan-European digital identity company that makes it easy and safe for organisations to know who they are interacting with online. Using our proprietary technology, we help companies and public organisations securely verify the identities of people and businesses, authenticate users, and enable compliant electronic document signing, so their customers can access services and complete online processes with confidence.</p><p>Today, Signicat employs over 530 people across 20 offices in 15 European countries. We work with leading banks, fintechs, telcos, public authorities, healthcare providers, and enterprises across retail and mobility to deliver trusted digital identity and onboarding solutions at scale. <br>Joining Signicat means contributing to a mission that has a real impact on how society works and trusting each other in an increasingly digital world.</p><p></p><h5><strong>About the Role</strong></h5><p>Join our team behind ReadID, the market leader in mobile identity verification. As a Senior Java Cloud &amp; DevOps Engineer, you will design, scale, and secure our high-throughput SaaS platform. You will bridge backend software engineering and modern cloud operations, driving progressive continuous delivery across public and sovereign clouds on Google Cloud Platform (GCP) and/or AWS with Kubernetes.</p><p></p><h5><strong>About the team</strong></h5><p>You will be joining a multi disciplinary agile",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Signicat",
+          "value": 8370960
+        },
+        "datePosted": "2026-09-14T09:14:44+02:00",
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Signicat",
+          "sameAs": "https://signicat.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Ariënsplein 1",
+              "addressLocality": "Enschede",
+              "postalCode": "7511 JX",
+              "addressCountry": "NL",
+              "addressRegion": "Europe"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

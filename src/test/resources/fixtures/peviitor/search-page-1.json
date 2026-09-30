@@ -1,0 +1,68 @@
+{
+  "response": {
+    "docs": [
+      {
+        "title": "Java Developer",
+        "company": "WESTACO SRL",
+        "city": [
+          "Piata Unirii, Bucuresti, Romania"
+        ],
+        "location": [
+          "Piata Unirii, Bucuresti, Romania"
+        ],
+        "county": [
+          "Piata Unirii, Bucuresti, Romania"
+        ],
+        "remote": "on-site",
+        "workmode": "on-site",
+        "url": "https://www.bestjobs.eu/loc-de-munca/java-developer-1224",
+        "salary": null,
+        "tags": [
+          "westaco srl",
+          "inviitor.ro",
+          "java",
+          "developer"
+        ],
+        "cif": "14235694",
+        "date": "2026-09-30T15:45:56.793Z",
+        "vdate": null,
+        "expirationdate": null,
+        "status": "scraped"
+      },
+      {
+        "title": "Lead Full Stack Software Engineer (Java + Angular)",
+        "company": "SOFTSERVE ROMANIA S.R.L.",
+        "city": [
+          "Romania"
+        ],
+        "location": [
+          "Romania"
+        ],
+        "county": [
+          "Romania"
+        ],
+        "remote": "remote",
+        "workmode": "remote",
+        "url": "https://www.undelucram.ro/ro/locuri-de-munca/lead-full-stack-software-engineer-java-angular/100525",
+        "salary": null,
+        "tags": [
+          "softserve romania s.r.l.",
+          "inviitor.ro",
+          "lead",
+          "full",
+          "stack",
+          "software",
+          "engineer",
+          "java",
+          "angular"
+        ],
+        "cif": "45840768",
+        "date": "2026-09-30T15:45:19.057Z",
+        "vdate": null,
+        "expirationdate": null,
+        "status": "scraped"
+      }
+    ],
+    "numFound": 2
+  }
+}
