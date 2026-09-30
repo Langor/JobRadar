@@ -13,7 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Imports the owner and their intents idempotently: the person by key, an intent by its name within the person.
@@ -48,10 +49,8 @@ public class IntentImport {
      *
      * @param profiles the version of each scoring profile, by name
      */
+    @Transactional(propagation = Propagation.MANDATORY)
     public Summary importFile(IntentFile file, Map<String, RuleSetVersionId> profiles) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("Intents are imported inside one transaction, and none is active");
-        }
         List<String> problems = problems(file, profiles.keySet());
         if (!problems.isEmpty()) {
             throw new IllegalArgumentException("The intents cannot be imported: " + problems);

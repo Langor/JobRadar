@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -219,9 +220,7 @@ class CompanyImportTest {
     void refusesToImportOutsideATransactionRatherThanLeaveHalfAnImport() {
         CompanyFile file = file(company(feed("greenhouse:examplebank", "greenhouse", "examplebank", null)));
 
-        assertThatThrownBy(() -> companyImport.importFile(file))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("inside one transaction");
+        assertThatThrownBy(() -> companyImport.importFile(file)).isInstanceOf(IllegalTransactionStateException.class);
     }
 
     private static CompanyFile file(CompanyEntry company, Object... others) {

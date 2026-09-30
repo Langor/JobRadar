@@ -107,6 +107,9 @@ public class HttpFetcher implements Fetcher {
     public FetchResult fetch(FetchRequest request, FetchContext context) {
         // Held across a fetch, a transaction would stay open for as long as the network takes, and the intake
         // would join it: a parse that failed later in that transaction would roll the archive back (ADR-0006).
+        // Checked here rather than declared as propagation NEVER, because NEVER opens an empty transaction scope,
+        // and Spring keeps the first connection used inside one bound to the thread until the scope ends: across
+        // every network wait of the fetch.
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("A fetch must run outside any database transaction: its intake commits on"
                     + " its own, before anything is parsed");

@@ -7,8 +7,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Attempts, one per source per run. The transport opens one with its first exchange; the adapter closes it
@@ -19,12 +18,10 @@ public class FetchAttempts {
 
     private final JdbcClient jdbc;
     private final SourceRegistry sources;
-    private final TransactionTemplate transactions;
 
-    public FetchAttempts(JdbcClient jdbc, SourceRegistry sources, PlatformTransactionManager transactionManager) {
+    public FetchAttempts(JdbcClient jdbc, SourceRegistry sources) {
         this.jdbc = jdbc;
         this.sources = sources;
-        this.transactions = new TransactionTemplate(transactionManager);
     }
 
     /** The attempt for this source in this run, created on first use. Safe under concurrent callers. */
@@ -51,10 +48,11 @@ public class FetchAttempts {
     }
 
     /**
-     * Records the adapter's verdict and moves the source's health one step. An attempt that never reached the
-     * network, such as a skipped one, is created here. The database refuses a completeness that does not fit
-     * the outcome (fetch_attempt_completeness_fits_the_outcome, invariant 3).
+     * Records the adapter's verdict and, in the same transaction, moves the source's health one step. An attempt
+     * that never reached the network, such as a skipped one, is created here. The database refuses a completeness
+     * that does not fit the outcome (fetch_attempt_completeness_fits_the_outcome, invariant 3).
      */
+    @Transactional
     public void recordVerdict(RunId run, SourceId source, AttemptOutcome outcome, Optional<Completeness> completeness) {
         String sql = """
                 INSERT INTO harvest.fetch_attempt (run_id, source_id, url, outcome, completeness)
@@ -62,24 +60,22 @@ public class FetchAttempts {
                 FROM harvest.source WHERE id = :source
                 ON CONFLICT (run_id, source_id)
                     DO UPDATE SET outcome = excluded.outcome, completeness = excluded.completeness""";
-        transactions.executeWithoutResult(status -> {
-            int recorded = jdbc.sql(sql)
-                    .param("run", run.value())
-                    .param("source", source.value())
-                    .param("outcome", lowerCase(outcome))
-                    .param(
-                            "completeness",
-                            completeness.map(FetchAttempts::lowerCase).orElse(null))
-                    .update();
-            if (recorded != 1) {
-                throw new IllegalArgumentException("No source with id " + source.value());
-            }
-            switch (outcome.health()) {
-                case SUCCEEDED -> sources.recordAttemptHealth(source, true);
-                case FAILED -> sources.recordAttemptHealth(source, false);
-                case UNCHANGED -> {}
-            }
-        });
+        int recorded = jdbc.sql(sql)
+                .param("run", run.value())
+                .param("source", source.value())
+                .param("outcome", lowerCase(outcome))
+                .param(
+                        "completeness",
+                        completeness.map(FetchAttempts::lowerCase).orElse(null))
+                .update();
+        if (recorded != 1) {
+            throw new IllegalArgumentException("No source with id " + source.value());
+        }
+        switch (outcome.health()) {
+            case SUCCEEDED -> sources.recordAttemptHealth(source, true);
+            case FAILED -> sources.recordAttemptHealth(source, false);
+            case UNCHANGED -> {}
+        }
     }
 
     private static String lowerCase(Enum<?> constant) {
