@@ -1,0 +1,164 @@
+package dev.jobradar.radar.person;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.jobradar.radar.interpretation.EmploymentType;
+import dev.jobradar.radar.interpretation.RoleFamily;
+import dev.jobradar.radar.interpretation.RuleSetKind;
+import dev.jobradar.radar.interpretation.RuleSetVersionId;
+import dev.jobradar.radar.interpretation.RuleSets;
+import dev.jobradar.radar.interpretation.WorkArrangement;
+import dev.jobradar.radar.person.IntentFile.Criteria;
+import dev.jobradar.radar.person.IntentFile.IntentEntry;
+import dev.jobradar.radar.person.IntentFile.PersonEntry;
+import dev.jobradar.testing.DatabaseTest;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@DatabaseTest
+@Transactional
+class IntentImportTest {
+
+    private static final PersonEntry OWNER = new PersonEntry("owner", "Owner");
+    private static final Criteria BUCHAREST = new Criteria(
+            List.of("RO"),
+            List.of("bucharest"),
+            List.of(WorkArrangement.HYBRID, WorkArrangement.ONSITE),
+            null,
+            List.of(EmploymentType.PERMANENT),
+            List.of(RoleFamily.BACKEND),
+            List.of("en"));
+
+    @Autowired
+    private IntentImport intentImport;
+
+    @Autowired
+    private RuleSets ruleSets;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    private Map<String, RuleSetVersionId> profiles;
+
+    @BeforeEach
+    void profiles() {
+        profiles = Map.of("onsite", profile("first"));
+    }
+
+    @Test
+    void importsThePersonAndTheirIntents() {
+        IntentImport.Summary summary = intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
+
+        assertThat(summary).isEqualTo(new IntentImport.Summary(IntentImport.Change.INSERTED, 1, 0, 0, List.of()));
+        String stored = """
+                SELECT intent.criteria->>'cities' AS cities, intent.source_selection, intent.freshness_days,
+                       intent.profile_version_id
+                FROM person.intent intent JOIN person.person person ON person.id = intent.person_id
+                WHERE person.key = 'owner' AND intent.name = 'bucharest-onsite'""";
+        assertThat(jdbc.sql(stored).query().singleRow())
+                .containsEntry("cities", "[\"bucharest\"]")
+                .containsEntry("source_selection", "by_scope")
+                .containsEntry("freshness_days", 21)
+                .containsEntry("profile_version_id", profiles.get("onsite").value());
+    }
+
+    @Test
+    void changesNoRowWhenTheSameFileIsImportedAgain() {
+        IntentFile file = file(intent("bucharest-onsite", 21));
+        intentImport.importFile(file, profiles);
+        String before = rowVersions();
+
+        IntentImport.Summary again = intentImport.importFile(file, profiles);
+
+        assertThat(again).isEqualTo(new IntentImport.Summary(IntentImport.Change.UNCHANGED, 0, 0, 1, List.of()));
+        assertThat(rowVersions()).isEqualTo(before);
+    }
+
+    @Test
+    void followsTheLatestVersionOfItsProfile() {
+        intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
+        RuleSetVersionId changed = profile("second");
+
+        IntentImport.Summary summary =
+                intentImport.importFile(file(intent("bucharest-onsite", 21)), Map.of("onsite", changed));
+
+        assertThat(summary.updated()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT profile_version_id FROM person.intent WHERE name = 'bucharest-onsite'")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(changed.value());
+    }
+
+    @Test
+    void keepsAnIntentTheFileNoLongerListsAndSaysSo() {
+        intentImport.importFile(file(intent("bucharest-onsite", 21), intent("remote-romania", 30)), profiles);
+
+        IntentImport.Summary summary = intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
+
+        assertThat(summary.intentsNotInFile()).containsExactly("remote-romania");
+    }
+
+    @Test
+    void refusesAnIntentThatRanksByAnUndefinedProfile() {
+        IntentFile file = file(new IntentEntry("bucharest-onsite", "missing", 21, null, BUCHAREST));
+
+        assertThat(IntentImport.problems(file, Set.of("onsite")))
+                .singleElement()
+                .asString()
+                .contains("ranks by profile missing");
+    }
+
+    @Test
+    void acceptsEverySourceSelectionTheEnumNames() {
+        List<IntentEntry> intents = Arrays.stream(SourceSelection.values())
+                .map(selection -> new IntentEntry(
+                        "by-" + selection.name().toLowerCase(Locale.ROOT).replace('_', '-'),
+                        "onsite",
+                        21,
+                        selection,
+                        BUCHAREST))
+                .toList();
+
+        assertThat(intentImport
+                        .importFile(new IntentFile(OWNER, intents), profiles)
+                        .inserted())
+                .isEqualTo(SourceSelection.values().length);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void refusesToImportOutsideATransaction() {
+        assertThatThrownBy(() -> intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private static IntentFile file(IntentEntry... intents) {
+        return new IntentFile(OWNER, List.of(intents));
+    }
+
+    private static IntentEntry intent(String name, int freshnessDays) {
+        return new IntentEntry(name, "onsite", freshnessDays, SourceSelection.BY_SCOPE, BUCHAREST);
+    }
+
+    private RuleSetVersionId profile(String content) {
+        return ruleSets.register(RuleSetKind.SCORING_PROFILE, Map.of("test-profile", content))
+                .version();
+    }
+
+    private String rowVersions() {
+        String sql = """
+                SELECT (SELECT string_agg(ctid::text, ',' ORDER BY id) FROM person.person) || ' / '
+                       || (SELECT string_agg(ctid::text, ',' ORDER BY id) FROM person.intent)""";
+        return jdbc.sql(sql).query(String.class).single();
+    }
+}
