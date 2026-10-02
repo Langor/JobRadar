@@ -132,6 +132,100 @@ class InterpreterTest {
     }
 
     @Test
+    void readsAStackFromTheSkillsAPostingAsksFor() {
+        Interpretation fullstack = read(
+                "Senior Full-Stack Engineer",
+                "You will build services in Java with Spring Boot and JPA, and screens in React and TypeScript.");
+        // ADR-0018 addendum of 2026-10-02: the backend's skills decide, the frontend's beside them do not outweigh.
+        assertThat(fullstack.effective(Attribute.ROLE_STACK)).isEqualTo("jvm");
+
+        assertThat(read("Software Engineer", "Our services run on Java and Spring Boot.")
+                        .effective(Attribute.ROLE_STACK))
+                .isEqualTo("jvm");
+        assertThat(read("Software Engineer", "Some Java would help.").effective(Attribute.ROLE_STACK))
+                .as("one skill is not enough to tell")
+                .isEqualTo("unknown");
+        assertThat(read("Software Engineer", "Java and Spring Boot, or Python with Django and FastAPI.")
+                        .effective(Attribute.ROLE_STACK))
+                .as("neither stack leads by enough")
+                .isEqualTo("unknown");
+    }
+
+    @Test
+    void readsYearsOnlyFromASentenceAboutExperience() {
+        assertThat(read(
+                                "Java Developer",
+                                "With nearly 80 years of history we lead the market. You have 5+ years of experience.")
+                        .effective(Attribute.SENIORITY))
+                .isEqualTo("senior");
+        assertThat(read("Java Developer", "With nearly 80 years of history we lead the market.")
+                        .effective(Attribute.SENIORITY))
+                .as("a company's age is not an experience requirement")
+                .isEqualTo("unknown");
+        assertThat(read("Java Developer", "Experience: 2-4 years in backend development.")
+                        .effective(Attribute.SENIORITY))
+                .isEqualTo("mid");
+    }
+
+    @Test
+    void placesAPostingAbroadByItsCityItsCountryOrItsAddress() {
+        Interpretation prague =
+                read("Senior Software Engineer", "", List.of("Hlavní město Praha, Czech Republic"), Map.of());
+        assertThat(prague.values(Attribute.CITY)).containsExactly("prague");
+        assertThat(prague.values(Attribute.COUNTRY)).containsExactly("CZ");
+        assertThat(read("Kundenberater", "", List.of("Graz, Österreich"), Map.of())
+                        .values(Attribute.COUNTRY))
+                .containsExactly("AT");
+
+        Interpretation addressed = INTERPRETER.interpret(new PostingText(
+                "Backend Engineer",
+                "",
+                List.of(),
+                Optional.empty(),
+                Map.of(),
+                Optional.of("https://careers.example.org/job/backend-engineer-in-barcelona-jid-744000146437529/")));
+        assertThat(addressed.values(Attribute.CITY)).containsExactly("barcelona");
+        assertThat(addressed.values(Attribute.COUNTRY)).containsExactly("ES");
+        assertThat(addressed.evidence(Attribute.CITY).orElseThrow().high())
+                .as("an address is the weakest place to read a place from")
+                .isFalse();
+    }
+
+    @Test
+    void readsTheLanguageAPostingIsWrittenIn() {
+        String czech = String.join(
+                " ",
+                "Hledáme seniorního softwarového inženýra, který se připojí k našemu týmu v Praze.",
+                "Budete pracovat na vývoji aplikací pro tisíce klientů banky a podílet se na návrhu architektury.",
+                "Nabízíme práci ve stabilní společnosti, flexibilní pracovní dobu a možnost práce z domova.",
+                "Pokud máte zkušenosti s vývojem v jazyce Java a chcete se dále rozvíjet, ozvěte se nám.",
+                "Jsme tým, který si váží otevřené komunikace, a nabídky, které jsou pro vás jako stvořené.");
+        String english = String.join(
+                " ",
+                "We are looking for a senior Java engineer to join our payments team in Bucharest.",
+                "You will design and build services that process millions of transactions,",
+                "work with product owners on the roadmap, and help the team grow.",
+                "We offer a hybrid model, private health care and a learning budget.",
+                "If you have five years of experience with Java and Spring, we would like to hear from you.");
+        String both = "Cautam un economist pentru echipa noastra din Bucuresti. Vei lucra cu colegii din departamentul"
+                + " financiar si vei pregati rapoarte lunare pentru conducere. We are an international insurer and you"
+                + " will work with colleagues from Germany and France on reporting, so English is used every day in"
+                + " this role and in the team. Cunostinte de contabilitate sunt necesare pentru acest rol si"
+                + " experienta in asigurari este un avantaj.";
+
+        assertThat(read("Senior Software Engineer", czech).values(Attribute.LANGUAGE_REQUIREMENT))
+                .containsExactly("cs");
+        assertThat(read("Senior Java Engineer", english).values(Attribute.LANGUAGE_REQUIREMENT))
+                .containsExactly("en");
+        assertThat(read("Economist", both).values(Attribute.LANGUAGE_REQUIREMENT))
+                .as("a text partly in English is not written in another language alone")
+                .isEmpty();
+        assertThat(read("Java Developer", "Java, Spring, Kafka.").values(Attribute.LANGUAGE_REQUIREMENT))
+                .as("too few words to tell")
+                .isEmpty();
+    }
+
+    @Test
     void saysUnknownWhenNothingSays() {
         Interpretation interpretation = read("Engineer", "");
 

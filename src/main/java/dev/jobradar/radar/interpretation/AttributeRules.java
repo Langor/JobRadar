@@ -22,7 +22,8 @@ public record AttributeRules(
         DescriptionStack descriptionStack,
         ArrangementRules workArrangements,
         EmploymentRules employmentTypes,
-        LanguageRules languages) {
+        LanguageRules languages,
+        WrittenIn writtenIn) {
 
     public AttributeRules {
         places = List.copyOf(places);
@@ -43,6 +44,7 @@ public record AttributeRules(
         Objects.requireNonNull(workArrangements, "work-arrangements");
         Objects.requireNonNull(employmentTypes, "employment-types");
         Objects.requireNonNull(languages, "languages");
+        Objects.requireNonNull(writtenIn, "written-in");
     }
 
     /** A city, the country it is in, and the ways postings write it. */
@@ -81,14 +83,25 @@ public record AttributeRules(
         }
     }
 
+    /**
+     * Levels from the title, the provider and the description.
+     *
+     * @param years the level the years of experience asked for read as, counted only in a sentence that names
+     *     experience, so "nearly 80 years of history" is not an experience requirement
+     */
     public record SeniorityRules(
-            List<LevelWords> levels, List<Absorbed> absorbed, List<LevelValue> providerValues, List<Years> years) {
+            List<LevelWords> levels,
+            List<Absorbed> absorbed,
+            List<LevelValue> providerValues,
+            List<Years> years,
+            List<String> experienceWords) {
 
         public SeniorityRules {
             levels = List.copyOf(levels);
             absorbed = absorbed == null ? List.of() : List.copyOf(absorbed);
             providerValues = providerValues == null ? List.of() : List.copyOf(providerValues);
             years = years == null ? List.of() : List.copyOf(years);
+            experienceWords = List.copyOf(folded(experienceWords));
         }
     }
 
@@ -139,19 +152,31 @@ public record AttributeRules(
         }
     }
 
-    public record StackWords(RoleStack stack, List<String> words) {
+    /**
+     * A role stack: the words a title names it by, and the dictionary category of the skills a posting built in it
+     * asks for.
+     *
+     * @param skills a category of the skill dictionary, or none for a stack the dictionary does not describe
+     */
+    public record StackWords(RoleStack stack, List<String> words, String skills) {
 
         public StackWords {
             Objects.requireNonNull(stack, "stack");
             words = List.copyOf(folded(words));
+            if (skills != null) {
+                Names.requireKey("A stack's skill category", skills);
+            }
         }
     }
 
-    /** When a description, with no stack in the title, names one stack clearly enough to read it from. */
-    public record DescriptionStack(int minimumMentions, int dominance) {
+    /**
+     * When a posting, with no stack in the title, asks for the skills of one stack clearly enough to read it from:
+     * at least this many different skills of it, and this many times as many as of any other.
+     */
+    public record DescriptionStack(int minimumSkills, int dominance) {
 
         public DescriptionStack {
-            if (minimumMentions < 1 || dominance < 1) {
+            if (minimumSkills < 1 || dominance < 1) {
                 throw new IllegalArgumentException("A description stack needs positive thresholds");
             }
         }
@@ -225,6 +250,37 @@ public record AttributeRules(
         public LanguageNames {
             Names.requireLanguage(code);
             names = List.copyOf(folded(names));
+        }
+    }
+
+    /**
+     * The language a description is written in, from the share of its words that are a language's commonest
+     * function words. All shares are whole percentages.
+     *
+     * @param minimumWords fewer words than this are too few to tell
+     * @param share the least share of the leading language
+     * @param lead how much more the leading language must have than the next, as a percentage of the next's share
+     * @param partlyEnglish a text with this share of English function words is at least partly English, and so not
+     *     written in another language alone
+     */
+    public record WrittenIn(int minimumWords, int share, int lead, int partlyEnglish, List<FunctionWords> languages) {
+
+        public WrittenIn {
+            if (minimumWords < 1 || share < 1 || lead < 100 || partlyEnglish < 1) {
+                throw new IllegalArgumentException("Written-in thresholds are positive, and the lead at least 100");
+            }
+            languages = List.copyOf(languages);
+            if (languages.stream().noneMatch(language -> language.code().equals("en"))) {
+                throw new IllegalArgumentException("Written-in needs the function words of English");
+            }
+        }
+    }
+
+    public record FunctionWords(String code, List<String> words) {
+
+        public FunctionWords {
+            Names.requireLanguage(code);
+            words = List.copyOf(folded(words));
         }
     }
 

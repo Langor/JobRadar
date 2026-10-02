@@ -1,6 +1,7 @@
 package dev.jobradar.radar.scan;
 
 import dev.jobradar.radar.interpretation.AttributeRules;
+import dev.jobradar.radar.interpretation.CanonicalContent;
 import dev.jobradar.radar.interpretation.Interpreter;
 import dev.jobradar.radar.interpretation.RuleSetKind;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
@@ -41,7 +42,12 @@ public class RulesInForce {
             AttributeRules attributes = ConfigurationFiles.readResource(ATTRIBUTES, AttributeRules.class);
             RuleSetVersionId dictionaryVersion =
                     ruleSets.register(RuleSetKind.DICTIONARY, dictionary).version();
-            RuleSetVersionId attributesVersion = ruleSets.register(RuleSetKind.ATTRIBUTE_PRECEDENCE, attributes)
+            // The attribute rules read a stack from the dictionary's skills, so the dictionary they read is part of
+            // their version: a new dictionary derives the attributes again (ADR-0008 addendum of 2026-10-02).
+            RuleSetVersionId attributesVersion = ruleSets.register(
+                            RuleSetKind.ATTRIBUTE_PRECEDENCE,
+                            new AttributesReading(
+                                    attributes, CanonicalContent.of(dictionary).sha256()))
                     .version();
             Map<RuleSetVersionId, ScoringProfile> profiles = new LinkedHashMap<>();
             for (Intents.Intent intent : intents.all()) {
@@ -56,6 +62,9 @@ public class RulesInForce {
         }
         return rules;
     }
+
+    /** The attribute rules as registered: the file, and the hash of the dictionary whose skills they read. */
+    record AttributesReading(AttributeRules rules, String dictionary) {}
 
     /** Everything interpretation and scoring need, with the versions results are stored under. */
     public record Rules(

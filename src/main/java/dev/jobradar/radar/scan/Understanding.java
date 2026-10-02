@@ -59,7 +59,8 @@ public class Understanding {
                             content.description().orElse(""),
                             content.locations(),
                             content.country(),
-                            content.fields()));
+                            content.fields(),
+                            content.url()));
             interpretations.record(content.id().value(), interpretation, inForce.attributes(), inForce.dictionary());
             for (Map.Entry<RuleSetVersionId, ScoringProfile> profile :
                     inForce.profiles().entrySet()) {
