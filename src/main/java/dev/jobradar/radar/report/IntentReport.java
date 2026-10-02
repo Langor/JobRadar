@@ -17,7 +17,8 @@ import java.util.TreeMap;
 /**
  * One intent's part of a report: every active vacancy placed in exactly one section. The intent's criteria and its
  * freshness decide what is in scope; the profile's score decides what is excluded; an unknown attribute that an
- * exclusion depends on sends a vacancy to "needs a look", never out (invariant 4).
+ * exclusion depends on sends a vacancy to "needs a look", never out (invariant 4). Since the last review, the ones
+ * shown that came back or changed are listed again, and the ones that would be shown but are gone, once.
  */
 record IntentReport(
         Intents.Intent intent,
@@ -27,6 +28,8 @@ record IntentReport(
         List<Placed> dateUnknown,
         Map<String, Integer> outOfScope,
         List<Placed> excluded,
+        List<Placed> changed,
+        List<Placed> gone,
         Optional<RunId> reviewedUpTo) {
 
     // The attributes an exclusion reads: unknown in one of them asks for a look. The work arrangement joins them only
@@ -42,6 +45,8 @@ record IntentReport(
         dateUnknown = List.copyOf(dateUnknown);
         outOfScope = Map.copyOf(outOfScope);
         excluded = List.copyOf(excluded);
+        changed = List.copyOf(changed);
+        gone = List.copyOf(gone);
     }
 
     /** A vacancy in its section, with its score under the intent's profile and why it is where it is. */
@@ -52,67 +57,60 @@ record IntentReport(
         }
     }
 
+    /** The sections a vacancy can be placed in. */
+    enum Section {
+        MATCH,
+        LOOK,
+        LOOK_ABROAD,
+        DATE_UNKNOWN,
+        EXCLUDED,
+        OUT_OF_SCOPE;
+
+        /** Whether the section is one the reader is shown vacancies of, rather than counts. */
+        boolean shown() {
+            return this == MATCH || this == LOOK || this == DATE_UNKNOWN;
+        }
+    }
+
+    /** Where one vacancy goes for an intent; out of scope has no placed vacancy, only the reason it is counted. */
+    record Placement(Section section, Optional<Placed> placed, String outOfScope) {}
+
     static IntentReport of(Intents.Intent intent, List<Vacancy> vacancies, Instant now) {
         List<Placed> matches = new ArrayList<>();
         List<Placed> look = new ArrayList<>();
         List<Placed> lookAbroad = new ArrayList<>();
         List<Placed> dateUnknown = new ArrayList<>();
         List<Placed> excluded = new ArrayList<>();
+        List<Placed> changed = new ArrayList<>();
+        List<Placed> gone = new ArrayList<>();
         Map<String, Integer> outOfScope = new TreeMap<>();
-        Duration fresh = Duration.ofDays(intent.freshnessDays());
         for (Vacancy vacancy : vacancies) {
-            Vacancy.Scored score = vacancy.scores().get(intent.profile());
-            boolean isNew = intent.lastReviewed()
-                    .map(reviewed -> vacancy.firstSeenRun().value() > reviewed.value())
-                    .orElse(true);
-            Instant dated = vacancy.published().orElse(vacancy.firstSeen());
-            if (dated.isBefore(now.minus(fresh))) {
-                count(
-                        outOfScope,
-                        vacancy.published().isPresent()
-                                ? "published more than " + intent.freshnessDays() + " days ago"
-                                : "no date, first seen more than " + intent.freshnessDays() + " days ago");
-                continue;
-            }
-            if (score == null) {
-                count(outOfScope, "not scored under the rules in force");
-                continue;
-            }
-            Place place = place(intent, vacancy);
-            if (place.outside().isPresent()) {
-                count(outOfScope, place.outside().get());
-                continue;
-            }
-            Optional<String> criteria = criteria(intent, vacancy);
-            if (criteria.isPresent()) {
-                excluded.add(new Placed(vacancy, score, List.of(criteria.get()), isNew));
-                continue;
-            }
-            if (score.exclusion().isPresent()) {
-                excluded.add(
-                        new Placed(vacancy, score, List.of(score.exclusion().get()), isNew));
-                continue;
-            }
-            List<String> reasons = new ArrayList<>(place.unknown());
-            List<String> decisive = new ArrayList<>(DECISIVE);
-            if (remoteOnly(intent)) {
-                decisive.add("work_arrangement");
-            }
-            for (String attribute : decisive) {
-                if (vacancy.attribute(attribute).equals("unknown")) {
-                    reasons.add(label(attribute) + " unknown ("
-                            + vacancy.unknownBecause().getOrDefault(attribute, "nothing says") + ")");
+            Placement placement = placement(intent, vacancy, now);
+            if (vacancy.goneAt().isPresent()) {
+                // Gone since the last review: said once, if the reader would have been shown it.
+                if (placement.section().shown() && intent.lastReviewed().isPresent()) {
+                    Placed placed = placement.placed().orElseThrow();
+                    gone.add(new Placed(vacancy, placed.score(), List.of("gone"), false));
                 }
+                continue;
             }
-            Placed placed = new Placed(vacancy, score, reasons, isNew);
-            if (place.abroad()) {
-                lookAbroad.add(placed);
-            } else if (!reasons.isEmpty()) {
-                look.add(placed);
-            } else if (vacancy.published().isEmpty()) {
-                dateUnknown.add(new Placed(vacancy, score, List.of("the posting states no publication date"), isNew));
-            } else {
-                matches.add(placed);
+            switch (placement.section()) {
+                case MATCH -> matches.add(placement.placed().orElseThrow());
+                case LOOK -> look.add(placement.placed().orElseThrow());
+                case LOOK_ABROAD -> lookAbroad.add(placement.placed().orElseThrow());
+                case DATE_UNKNOWN -> dateUnknown.add(placement.placed().orElseThrow());
+                case EXCLUDED -> excluded.add(placement.placed().orElseThrow());
+                case OUT_OF_SCOPE -> count(outOfScope, placement.outOfScope());
+            }
+            if (placement.section().shown() && intent.lastReviewed().isPresent()) {
+                RunId reviewed = intent.lastReviewed().get();
+                Placed placed = placement.placed().orElseThrow();
+                // A posting back after being gone is not a find (ADR-0016 point 3), and is said to be back.
+                if (vacancy.changedAfter(reviewed, "reappeared")) {
+                    changed.add(new Placed(vacancy, placed.score(), List.of("back after being gone"), false));
+                } else if (vacancy.changedAfter(reviewed, "changed")) {
+                    changed.add(new Placed(vacancy, placed.score(), List.of("its content changed"), false));
+                }
             }
         }
         Comparator<Placed> byScore = Comparator.comparingInt(
@@ -127,10 +125,84 @@ record IntentReport(
         look.sort(byScore);
         lookAbroad.sort(byScore);
         dateUnknown.sort(byScore);
+        changed.sort(byScore);
+        gone.sort(byScore);
         excluded.sort(Comparator.comparing((Placed placed) -> placed.reasons().getFirst())
                 .thenComparing(byScore));
         return new IntentReport(
-                intent, matches, look, lookAbroad, dateUnknown, outOfScope, excluded, intent.lastReviewed());
+                intent,
+                matches,
+                look,
+                lookAbroad,
+                dateUnknown,
+                outOfScope,
+                excluded,
+                changed,
+                gone,
+                intent.lastReviewed());
+    }
+
+    /** The one section a vacancy belongs in for an intent, by the rules every report and digest share (ADR-0016). */
+    static Placement placement(Intents.Intent intent, Vacancy vacancy, Instant now) {
+        Vacancy.Scored score = vacancy.scores().get(intent.profile());
+        boolean isNew = intent.lastReviewed()
+                .map(reviewed -> vacancy.firstSeenRun().value() > reviewed.value())
+                .orElse(true);
+        Instant dated = vacancy.published().orElse(vacancy.firstSeen());
+        if (dated.isBefore(now.minus(Duration.ofDays(intent.freshnessDays())))) {
+            return outside(
+                    vacancy.published().isPresent()
+                            ? "published more than " + intent.freshnessDays() + " days ago"
+                            : "no date, first seen more than " + intent.freshnessDays() + " days ago");
+        }
+        if (score == null) {
+            return outside("not scored under the rules in force");
+        }
+        Place place = place(intent, vacancy);
+        if (place.outside().isPresent()) {
+            return outside(place.outside().get());
+        }
+        Optional<String> criteria = criteria(intent, vacancy);
+        if (criteria.isPresent()) {
+            return placed(Section.EXCLUDED, new Placed(vacancy, score, List.of(criteria.get()), isNew));
+        }
+        if (score.exclusion().isPresent()) {
+            return placed(
+                    Section.EXCLUDED,
+                    new Placed(vacancy, score, List.of(score.exclusion().get()), isNew));
+        }
+        List<String> reasons = new ArrayList<>(place.unknown());
+        List<String> decisive = new ArrayList<>(DECISIVE);
+        if (remoteOnly(intent)) {
+            decisive.add("work_arrangement");
+        }
+        for (String attribute : decisive) {
+            if (vacancy.attribute(attribute).equals("unknown")) {
+                reasons.add(label(attribute) + " unknown ("
+                        + vacancy.unknownBecause().getOrDefault(attribute, "nothing says") + ")");
+            }
+        }
+        Placed placed = new Placed(vacancy, score, reasons, isNew);
+        if (place.abroad()) {
+            return placed(Section.LOOK_ABROAD, placed);
+        }
+        if (!reasons.isEmpty()) {
+            return placed(Section.LOOK, placed);
+        }
+        if (vacancy.published().isEmpty()) {
+            return placed(
+                    Section.DATE_UNKNOWN,
+                    new Placed(vacancy, score, List.of("the posting states no publication date"), isNew));
+        }
+        return placed(Section.MATCH, placed);
+    }
+
+    private static Placement outside(String reason) {
+        return new Placement(Section.OUT_OF_SCOPE, Optional.empty(), reason);
+    }
+
+    private static Placement placed(Section section, Placed placed) {
+        return new Placement(section, Optional.of(placed), "");
     }
 
     /**
@@ -206,6 +278,16 @@ record IntentReport(
                 .toList();
         if (!family.equals("unknown") && !families.isEmpty() && !families.contains(family)) {
             return Optional.of("role family " + family);
+        }
+        // A language the posting requires, or is written in, that the intent does not work in.
+        List<String> languages = intent.criteria().languages();
+        if (!languages.isEmpty()) {
+            Optional<String> other = vacancy.values("language_requirement").stream()
+                    .filter(code -> !languages.contains(code))
+                    .findFirst();
+            if (other.isPresent()) {
+                return Optional.of("requires the " + other.get() + " language");
+            }
         }
         return Optional.empty();
     }

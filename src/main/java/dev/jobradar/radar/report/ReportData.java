@@ -16,7 +16,11 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Reads what a report shows: every active posting, as interpreted and scored under the rule versions in force. */
+/**
+ * Reads what a report shows: every active posting, as interpreted and scored under the rule versions in force, with
+ * the changes recorded for it after a given run; and the postings that disappeared after that run, so the report can
+ * say which of the ones it would have shown are gone.
+ */
 @Component
 class ReportData {
 
@@ -30,7 +34,10 @@ class ReportData {
         this.evidence = json.readerFor(EVIDENCE);
     }
 
-    List<Vacancy> vacancies(RuleSetVersionId dictionary, RuleSetVersionId attributes) {
+    /**
+     * @param changesAfter the run after which changes are read and disappearances shown; none reads no changes
+     */
+    List<Vacancy> vacancies(RuleSetVersionId dictionary, RuleSetVersionId attributes, Optional<RunId> changesAfter) {
         String sql = """
                 WITH latest AS (
                     SELECT DISTINCT ON (posting_id) *
@@ -38,19 +45,26 @@ class ReportData {
                     ORDER BY posting_id, observed_at DESC, id DESC)
                 SELECT p.id AS posting_id, l.id AS content_id, l.title, l.url, l.city_raw, l.published_at,
                        coalesce(co.display_name, l.employer_name) AS employer, s.key AS board,
-                       r.started_at AS first_seen, p.first_observed_run_id
+                       r.started_at AS first_seen, p.first_observed_run_id, p.last_confirmed_at, p.gone_at
                 FROM radar.posting p
                 JOIN latest l ON l.posting_id = p.id
                 JOIN radar.board b ON b.id = p.board_id
                 JOIN harvest.source s ON s.id = b.harvest_source_id
                 LEFT JOIN radar.company co ON co.id = b.company_id
                 JOIN harvest.run r ON r.id = p.first_observed_run_id
-                WHERE p.presence_state = 'active'""";
+                WHERE p.presence_state = 'active'
+                   OR EXISTS (SELECT 1 FROM radar.presence_event e
+                              JOIN harvest.fetch_attempt a ON a.id = e.fetch_attempt_id
+                              WHERE e.posting_id = p.id AND e.kind = 'disappeared' AND a.run_id > :after
+                                AND p.presence_state = 'gone')""";
+        long after = changesAfter.map(RunId::value).orElse(Long.MAX_VALUE);
         Map<Long, Map<String, List<String>>> attributesOf = attributes(attributes);
         Map<Long, Map<String, String>> unknownOf = unknownReasons(attributes);
         Map<Long, Map<RuleSetVersionId, Vacancy.Scored>> scoresOf = scores(dictionary, attributes);
         Map<Long, List<String>> flagsOf = flags();
+        Map<Long, List<Vacancy.Change>> changesOf = changes(after);
         return jdbc.sql(sql)
+                .param("after", after)
                 .query((row, n) -> {
                     long content = row.getLong("content_id");
                     long posting = row.getLong("posting_id");
@@ -69,9 +83,35 @@ class ReportData {
                             attributesOf.getOrDefault(content, Map.of()),
                             unknownOf.getOrDefault(content, Map.of()),
                             scoresOf.getOrDefault(content, Map.of()),
-                            flagsOf.getOrDefault(posting, List.of()));
+                            flagsOf.getOrDefault(posting, List.of()),
+                            row.getObject("last_confirmed_at", OffsetDateTime.class)
+                                    .toInstant(),
+                            Optional.ofNullable(row.getObject("gone_at", OffsetDateTime.class))
+                                    .map(OffsetDateTime::toInstant),
+                            changesOf.getOrDefault(posting, List.of()));
                 })
                 .list();
+    }
+
+    // What happened to each posting after the run, in the order it happened (ADR-0016 point 3).
+    private Map<Long, List<Vacancy.Change>> changes(long after) {
+        String sql = """
+                SELECT e.posting_id, e.kind, a.run_id, e.occurred_at
+                FROM radar.presence_event e JOIN harvest.fetch_attempt a ON a.id = e.fetch_attempt_id
+                WHERE a.run_id > :after
+                ORDER BY e.posting_id, e.occurred_at, e.id""";
+        Map<Long, List<Vacancy.Change>> byPosting = new HashMap<>();
+        jdbc.sql(sql)
+                .param("after", after)
+                .query((row, n) -> byPosting
+                        .computeIfAbsent(row.getLong("posting_id"), posting -> new ArrayList<>())
+                        .add(new Vacancy.Change(
+                                row.getString("kind"),
+                                new RunId(row.getLong("run_id")),
+                                row.getObject("occurred_at", OffsetDateTime.class)
+                                        .toInstant())))
+                .list();
+        return byPosting;
     }
 
     /** The latest attempt of each board, for the coverage section of a report that did not run itself. */

@@ -106,3 +106,27 @@ can tell "open to Romania" without knowing what EMEA covers. Unknown never exclu
 seniority, role family or role stack is unknown to "needs a look", and its work arrangement only for an intent that
 wants nothing but remote work, since for one that takes an office in its city a posting in that city is wanted
 whatever its arrangement.
+
+## Addendum, 2026-10-02: what calibration on real reports changed
+
+The first reports sent many good vacancies to "needs a look", and some for want of reading what was there:
+
+- **A place abroad was unknown.** Places now include the cities abroad the archive's postings name, countries the
+  spellings the platform's English list lacks ("Czech Republic", "Österreich", "Korea") and regions that name their
+  country ("Flanders", "Silesia"); and where neither the locations nor the title name a place, the page's address is
+  read, with low confidence. "Country unknown" in the Bucharest intent fell from 78 to 4.
+- **The stack ignored the skills found.** A description's stack was read from stack words mentioned three times, which
+  "Java" and "Spring Boot" once each never reached. It is now read from the dictionary's skills: each stack names a
+  category of them, and the stack whose skills a posting asks for clearly more than any other's is its stack, low
+  confidence; a backend stack asked for enough leaves the frontend skills beside it out of the comparison.
+- **Years of experience counted a company's age.** The most years anywhere in the text decided, and "nearly 80 years of
+  history" hid "5+ years of experience". Only a sentence that names experience counts now, within the ranges the rules
+  give a level to. Most postings with no level are an aggregator's, which carries no description at all; that waits for
+  cross-source linking.
+- **The language a posting was written in was never read.** It is now: the language whose commonest function words make
+  the largest share of the description, by a clear lead, is a language the posting requires — a Czech text is for
+  Czech speakers. Too few words, two close languages or a text partly in English is unknown, which never excludes. An
+  intent excludes a vacancy requiring a language outside its own, which it already declared and nothing read.
+
+Together with three adapters fixed (ADR-0021 addendum of 2026-10-02), the Bucharest intent went from 36 matches and
+298 to look at to 42 and 196, the remote one from 18 and 275 to 22 and 134.

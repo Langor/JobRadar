@@ -23,8 +23,8 @@ dev.jobradar
     ├── scoring/                 profiles, terms, exclusions
     ├── market/                  slices, two metrics, period modes, comparison
     ├── search/                  index projection, watermark, rebuild
-    ├── report/                  markdown export, delta sections
-    ├── notify/                  queue, digest assembly, email and Telegram delivery
+    ├── report/                  markdown export, delta sections, the findings a digest shares with the report
+    ├── notify/                  queue, digest assembly, Telegram delivery (ADR-0025)
     ├── person/                  people, intents, subscriptions, channels, annotations
     ├── scan/                    run orchestration: the pipeline itself, and the configuration import
     └── web/                     Thymeleaf and HTMX controllers
@@ -41,9 +41,9 @@ dev.jobradar
    research settled appear nowhere else. The company import treats a provider as an opaque word and asks
    `Providers` — an interface `radar.company` declares and `radar.adapter` implements — whether the design
    can read it, so the adapters may depend on boards and the import never on them.
-4. **No HTTP client is created outside `harvest.fetch`.** This is what makes politeness, robots.txt
-   and host limits impossible to bypass by accident, and what lets the whole domain be tested without
-   a network (ADR-0012).
+4. **No HTTP client is created outside `harvest.fetch`**, except the one class that delivers a digest,
+   `radar.notify.TelegramBotApi` (ADR-0025). This is what makes politeness, robots.txt and host limits impossible to
+   bypass by accident, and what lets the whole domain be tested without a network (ADR-0012).
 5. **`web` depends on the domain; nothing depends on `web`.** No cycles between `radar` packages.
 
 ## The pipeline, and who owns each step
@@ -72,6 +72,11 @@ interpretation commit, calling `Postings`, `Presence`, `Understanding` (interpre
 the attempt's verdict; `RunReport` writes the report through `radar.report`. After the run closes,
 `harvest.archive.ArchiveRetention` prunes bodies past the window.
 
+As built in package 6: at most four interpretation commits run at once, the rest waiting in `SourceScan`; `Presence`
+writes the presence events in the same commit. After the report, `RunDigest` has `radar.notify.Digests` queue each
+subscription's digest — placed by `radar.report.Findings`, the report's own rules — and `Deliveries` sends each
+channel what is due, one transaction per channel in `ChannelDelivery`, through `TelegramBotApi`.
+
 ## Who writes each table
 
 Each table has one writing package; others ask it (ADR-0023). Where a package computes a projection
@@ -89,12 +94,12 @@ cached in another package's table, it writes those columns only, and they are li
 | `radar.rule_set_version` | `radar.interpretation` — one registration mechanism for every kind (ADR-0008); scoring and market already depend on interpretation | — |
 | `radar.company`, `radar.board`, `radar.board_scope` | `radar.company`; discovery records its proposals through it | — |
 | `radar.vacancy_group`, `radar.posting`, `radar.posting_link`, `radar.posting_content` | `radar.posting` | `posting.presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at`: `radar.presence`. `posting.similarity_key`, `normalisation_version_id`: `radar.interpretation` |
-| `radar.observation` | `radar.presence` | — |
+| `radar.observation`, `radar.presence_event` | `radar.presence` | — |
 | `radar.attribute`, `radar.skill_mention`, `radar.posting_flag` | `radar.interpretation` | — |
 | `radar.score`, `radar.score_term` | `radar.scoring` | — |
 | `radar.market_snapshot` | `radar.market` | — |
 | `radar.projection_state` | `radar.search` | — |
-| `person.person`, `person.intent`, `person.intent_board`, `person.delivery_channel`, `person.subscription`, `person.annotation` | `radar.person`; a report advances `intent.last_reviewed_run_id` through it | `subscription.last_delivered_run_id`: `radar.notify` |
+| `person.person`, `person.intent`, `person.intent_board`, `person.delivery_channel`, `person.subscription`, `person.annotation` | `radar.person`; a report advances `intent.last_reviewed_run_id` through it, delivery `delivery_channel.verified_at` | `subscription.last_delivered_run_id`: `radar.notify` |
 | `person.notification` | `radar.notify` | — |
 
 The table is checked by `TableWritersTest`, which reads the SQL in `src/main/java`; it does not tell columns

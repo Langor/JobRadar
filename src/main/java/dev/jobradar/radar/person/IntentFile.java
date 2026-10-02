@@ -7,13 +7,16 @@ import dev.jobradar.radar.interpretation.WorkArrangement;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * The owner and the searches they run (ADR-0015). A person is found by a key they choose and never change; an
- * address to deliver to or a way to sign in is not an identity and does not belong here (ADR-0015 addendum). The
- * file is private: only its anonymised example is committed.
+ * The owner, the channels they are reached on, and the searches they run with what each delivers where (ADR-0015,
+ * ADR-0016). A person is found by a key they choose and never change; an address to deliver to is a channel, not an
+ * identity, and replacing it touches nothing else (ADR-0015 addendum). The file is private: only its anonymised
+ * example is committed.
  */
 public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
 
@@ -21,14 +24,27 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
         Objects.requireNonNull(person, "The intents file needs a person");
         intents = intents == null ? List.of() : List.copyOf(intents);
         Set<String> names = new HashSet<>();
+        Set<ChannelKind> kinds =
+                person.channels().stream().map(ChannelEntry::kind).collect(Collectors.toSet());
         for (IntentEntry intent : intents) {
             if (!names.add(Objects.requireNonNull(intent, "intent").name())) {
                 throw new IllegalArgumentException("Two intents are named " + intent.name());
             }
+            for (SubscriptionEntry subscription : intent.subscriptions()) {
+                if (!kinds.contains(subscription.channel())) {
+                    throw new IllegalArgumentException("Intent " + intent.name() + " delivers to "
+                            + lower(subscription.channel()) + ", which is not a channel of the person");
+                }
+            }
         }
     }
 
-    public record PersonEntry(String key, String displayName) {
+    /**
+     * The owner.
+     *
+     * @param channels where the person is reached, one of each kind: a subscription names its channel by kind
+     */
+    public record PersonEntry(String key, String displayName, List<ChannelEntry> channels) {
 
         public PersonEntry {
             Names.requireKey("A person key", key);
@@ -36,17 +52,69 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
                 throw new IllegalArgumentException("Person " + key + " needs a display name");
             }
             displayName = displayName.strip();
+            channels = channels == null ? List.of() : List.copyOf(channels);
+            Set<ChannelKind> kinds = new HashSet<>();
+            for (ChannelEntry channel : channels) {
+                if (!kinds.add(Objects.requireNonNull(channel, "channel").kind())) {
+                    throw new IllegalArgumentException(
+                            "Person " + key + " has two " + lower(channel.kind()) + " channels; one of each kind");
+                }
+            }
+        }
+
+        /** A person reached nowhere yet. */
+        public PersonEntry(String key, String displayName) {
+            this(key, displayName, List.of());
         }
     }
 
     /**
-     * One search: what it looks for, the scoring profile it ranks by, and how fresh a vacancy must be to matter.
+     * One way to reach the person.
+     *
+     * @param address an email address, or the id of the Telegram chat the bot writes to
+     */
+    public record ChannelEntry(ChannelKind kind, String address) {
+
+        public ChannelEntry {
+            Objects.requireNonNull(kind, "A channel needs a kind");
+            if (address == null || address.isBlank()) {
+                throw new IllegalArgumentException("A " + lower(kind) + " channel needs an address");
+            }
+            address = address.strip();
+        }
+    }
+
+    /**
+     * What an intent delivers to one channel: after each run, a digest of what crossed both thresholds (ADR-0016
+     * point 5).
+     *
+     * @param minScore the least score a vacancy needs
+     * @param maxAgeDays the most days since its real publication date
+     */
+    public record SubscriptionEntry(ChannelKind channel, int minScore, int maxAgeDays) {
+
+        public SubscriptionEntry {
+            Objects.requireNonNull(channel, "A subscription names its channel");
+            if (maxAgeDays <= 0) {
+                throw new IllegalArgumentException("A subscription needs a positive max-age-days, was " + maxAgeDays);
+            }
+        }
+    }
+
+    /**
+     * One search: what it looks for, the scoring profile it ranks by, how fresh a vacancy must be to matter, and
+     * where it delivers.
      *
      * @param profile the name of a profile in the scoring profile file; the intent follows that profile's latest
      *     version
      */
     public record IntentEntry(
-            String name, String profile, int freshnessDays, SourceSelection sourceSelection, Criteria criteria) {
+            String name,
+            String profile,
+            int freshnessDays,
+            SourceSelection sourceSelection,
+            Criteria criteria,
+            List<SubscriptionEntry> subscriptions) {
 
         public IntentEntry {
             Names.requireKey("An intent name", name);
@@ -57,6 +125,20 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
             }
             sourceSelection = sourceSelection == null ? SourceSelection.BY_SCOPE : sourceSelection;
             Objects.requireNonNull(criteria, "Intent " + name + " needs criteria");
+            subscriptions = subscriptions == null ? List.of() : List.copyOf(subscriptions);
+            Set<ChannelKind> channels = new HashSet<>();
+            for (SubscriptionEntry subscription : subscriptions) {
+                if (!channels.add(
+                        Objects.requireNonNull(subscription, "subscription").channel())) {
+                    throw new IllegalArgumentException("Intent " + name + " subscribes one channel twice");
+                }
+            }
+        }
+
+        /** An intent that delivers nowhere. */
+        public IntentEntry(
+                String name, String profile, int freshnessDays, SourceSelection sourceSelection, Criteria criteria) {
+            this(name, profile, freshnessDays, sourceSelection, criteria, List.of());
         }
     }
 
@@ -67,6 +149,8 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
      * @param cities normalised city keys such as {@code bucharest}; a vacancy elsewhere in the countries is still
      *     seen, so a profile can rank it lower instead of it vanishing
      * @param remoteOpenTo countries a remote vacancy must be open to
+     * @param languages the languages the person works in: a vacancy that requires another, or is written in one, is
+     *     excluded
      */
     public record Criteria(
             List<String> countries,
@@ -95,5 +179,9 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
             }
             return value;
         }
+    }
+
+    private static String lower(ChannelKind kind) {
+        return kind.name().toLowerCase(Locale.ROOT);
     }
 }

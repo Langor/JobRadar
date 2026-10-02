@@ -30,6 +30,17 @@
             <Field type="dev.jobradar.radar.posting.Postings"/>
             <Field type="dev.jobradar.radar.report.Reports"/>
             <Field type="dev.jobradar.radar.adapter.Body"/>
+            <Field type="dev.jobradar.radar.person.IntentImport"/>
+            <Field type="dev.jobradar.radar.notify.Digests"/>
         </Or>
+    </Match>
+    <!--
+        A run started by hand, and later by a schedule, ends with a status its starter can read: a digest that was not
+        delivered is a failure even though the run succeeded. The application context is closed first, so nothing is
+        cut short; the exit is the process's last act, in the one runner that decides it.
+    -->
+    <Match>
+        <Bug pattern="DM_EXIT"/>
+        <Class name="dev.jobradar.radar.scan.ScanStartup"/>
     </Match>
 </FindBugsFilter>

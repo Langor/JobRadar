@@ -15,6 +15,7 @@ import dev.jobradar.radar.posting.SeenPosting;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.zip.GZIPOutputStream;
@@ -90,6 +91,9 @@ class SitemapAdapterTest {
                 .orElseThrow();
         assertThat(draft.title()).isEqualTo("Java Developer with GraphQL");
         assertThat(draft.locations()).contains("Cluj, RO", "Bucuresti, RO", "Remote, RO");
+        assertThat(draft.country())
+                .as("the code after the city, in the one shape SuccessFactors addresses take")
+                .contains("RO");
         assertThat(draft.published()).isPresent();
         assertThat(draft.description()).isPresent();
     }
@@ -125,6 +129,61 @@ class SitemapAdapterTest {
                 .containsEntry(PostingField.EMPLOYMENT_TYPE, "Permanent");
         assertThat(draft.published()).isPresent();
         assertThat(draft.url().orElseThrow().toString()).doesNotContain("locale=");
+    }
+
+    @Test
+    void readsAPhenomPageWithoutMarkupFromItsState() {
+        PostingDraft draft = new SchemaOrgSitemapAdapter()
+                .readPage(Archived.get(
+                        "https://careers.adobe.com/us/en/job/R172261/2027-MBA-Intern-Product-Manager",
+                        "sitemap/phenom-state-posting.html",
+                        "text/html"))
+                .orElseThrow();
+
+        assertThat(draft.title()).isEqualTo("2027 MBA Intern – Product Manager");
+        assertThat(draft.description())
+                .hasValueSatisfying(
+                        text -> assertThat(text).startsWith("The Opportunity").doesNotContain("<p>"));
+        assertThat(draft.locations())
+                .containsExactly(
+                        "San Jose, California, United States of America",
+                        "San Francisco, California, United States of America");
+        assertThat(draft.country()).contains("US");
+        assertThat(draft.published().orElseThrow().at()).isEqualTo(Instant.parse("2026-09-30T00:00:00Z"));
+        assertThat(draft.fields())
+                .containsEntry(PostingField.EMPLOYMENT_TYPE, "Full time")
+                .doesNotContainKey(PostingField.WORKPLACE);
+    }
+
+    @Test
+    void datesAPhenomPostingByTheDayItWasFirstPosted() {
+        PostingDraft draft = new SchemaOrgSitemapAdapter()
+                .readPage(Archived.get(
+                        "https://careers.adobe.com/us/en/job/R164494/CAO-Strategy-and-Operations-Lead",
+                        "sitemap/phenom-reposted-posting.html",
+                        "text/html"))
+                .orElseThrow();
+
+        assertThat(draft.title()).isEqualTo("CAO Strategy and Operations Lead");
+        // The markup says 18 September; the posting was first posted in February and reposted (ADR-0016 point 4).
+        assertThat(draft.published().orElseThrow().at()).isEqualTo(Instant.parse("2026-02-02T00:00:00Z"));
+        assertThat(draft.published().orElseThrow().source()).isEqualTo(PostingDraft.DateSource.PROVIDER_FIELD);
+    }
+
+    @Test
+    void repairsDoubleEncodedMarkupAndTakesThePagesOwnArrangement() {
+        PostingDraft draft = new SchemaOrgSitemapAdapter()
+                .readPage(Archived.get(
+                        "https://www.hipo.ro/locuri-de-munca/locuri_de_munca/272219/Vodafone-Romania/Accountant",
+                        "sitemap/double-encoded-posting.html",
+                        "text/html"))
+                .orElseThrow();
+
+        assertThat(draft.description())
+                .hasValueSatisfying(text -> assertThat(text).contains("telecomunicații", "în Europa și Africa"));
+        assertThat(draft.fields())
+                .as("the page's table says Hybrid where its markup says TELECOMMUTE")
+                .containsEntry(PostingField.WORKPLACE, "Hybrid");
     }
 
     @Test

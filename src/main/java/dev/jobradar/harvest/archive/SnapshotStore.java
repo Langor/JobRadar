@@ -88,28 +88,41 @@ public class SnapshotStore {
         String sql = """
                 SELECT body, byte_size, body_sha256, codec, dictionary_id, content_type, declared_charset
                 FROM harvest.snapshot WHERE id = :id""";
-        return jdbc.sql(sql)
+        // The row is read first and unpacked after its connection is back in the pool: loading a dictionary inside
+        // the row mapper held one connection while asking for another, and boards parsing side by side starved the
+        // pool that way.
+        Stored row = jdbc.sql(sql)
                 .param("id", id.value())
-                .query((row, n) -> {
-                    byte[] stored = row.getBytes("body");
-                    if (stored == null) {
-                        throw new PrunedSnapshot(id);
-                    }
-                    long dictionary = row.getLong("dictionary_id");
-                    Optional<Long> dictionaryId = row.wasNull() ? Optional.empty() : Optional.of(dictionary);
-                    byte[] body = unpack(stored, row.getString("codec"), dictionaryId, row.getInt("byte_size"));
-                    if (!sha256(body).equals(row.getString("body_sha256"))) {
-                        throw new IllegalStateException("Snapshot " + id.value() + " does not match its hash");
-                    }
-                    return new StoredSnapshot(
-                            id,
-                            body,
-                            Optional.ofNullable(row.getString("content_type")),
-                            Optional.ofNullable(row.getString("declared_charset")));
+                .query((result, n) -> {
+                    long dictionary = result.getLong("dictionary_id");
+                    Optional<Long> dictionaryId = result.wasNull() ? Optional.empty() : Optional.of(dictionary);
+                    return new Stored(
+                            Optional.ofNullable(result.getBytes("body")),
+                            result.getInt("byte_size"),
+                            result.getString("body_sha256"),
+                            result.getString("codec"),
+                            dictionaryId,
+                            Optional.ofNullable(result.getString("content_type")),
+                            Optional.ofNullable(result.getString("declared_charset")));
                 })
                 .optional()
                 .orElseThrow(() -> new IllegalArgumentException("No snapshot with id " + id.value()));
+        byte[] stored = row.body().orElseThrow(() -> new PrunedSnapshot(id));
+        byte[] body = unpack(stored, row.codec(), row.dictionary(), row.size());
+        if (!sha256(body).equals(row.sha256())) {
+            throw new IllegalStateException("Snapshot " + id.value() + " does not match its hash");
+        }
+        return new StoredSnapshot(id, body, row.contentType(), row.charset());
     }
+
+    private record Stored(
+            Optional<byte[]> body,
+            int size,
+            String sha256,
+            String codec,
+            Optional<Long> dictionary,
+            Optional<String> contentType,
+            Optional<String> charset) {}
 
     /**
      * Compresses a batch of bodies still stored as received, those after the given snapshot or from the first, and

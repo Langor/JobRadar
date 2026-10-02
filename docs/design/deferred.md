@@ -13,6 +13,8 @@ none of these silently becomes the former.
 | Multi-user product | Open registration, CV upload, roles, per-tenant isolation, privacy policy, security review | Real demand from real people. The intermediate step is manual invitations for two or three people, without registration and without CVs | ADR-0015 |
 | Multiple search intents per person beyond the owner's own | Nothing in the model: intents are already first-class. Only the UI for managing many people's intents is deferred | Together with invitations | ADR-0015 |
 | Web push notifications | VAPID keys, service worker, subscription lifecycle | When there is a recipient for whom email and Telegram are not enough | ADR-0015 |
+| Email delivery | The channel is in the model and the intents file accepts it; nothing sends mail. A second channel is a second named class beside the Telegram one, an SMTP library and an ADR-0019 addendum | When the owner wants the digest by mail as well | ADR-0015, ADR-0025 |
+| Scheduled runs | The schedule is settled — weekdays at 11:00, Europe/Bucharest — and an in-process scheduler with ShedLock is the plan; runs are started by hand until something runs all day | The deployment | ADR-0006 addendum of 2026-10-02 |
 | CV parsing | Extracting a scoring profile from a CV document | Probably never: poor value for the complexity, and it is the only feature that requires storing a CV at all. The questionnaire covers the need | ADR-0015 |
 
 ## Sources
@@ -82,7 +84,7 @@ Not postponed features but loose ends the first build left, each with the work t
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| Telegram delivery against rule 4 | An outbound HTTP call to a third-party host that is not harvesting, has nothing to archive and must not wait on a run's politeness | The notification work, before any delivery code | ADR-0011 addendum |
+| Telegram delivery against rule 4 | **Closed.** `radar.notify.TelegramBotApi` is the one named exception, its host configuration and its token the environment's | — | ADR-0025 |
 | WireMock on JUnit 6 | **Closed.** `wiremock-standalone` 3.13.2, and its JUnit extension works on JUnit Jupiter 6 | — | ADR-0019 addendum of 2026-09-29 |
 | ShedLock library | **Closed.** A run holds the `scan` lock through ShedLock | — | ADR-0006 addendum of 2026-10-01 |
 | Kubernetes manifests | Manifests, schema validation, `kubectl --dry-run` and the kind deploy in CI are not written yet | The deployment work | ADR-0020 |
@@ -95,7 +97,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| Presence change events | ADR-0005 rule 6 records a "reappeared" event, and ADR-0016 delivers four kinds of change; the schema has no table for them. They are derivable from the observation journal, so adding one later is an additive migration | The presence work, together with the delta of ADR-0016 | ADR-0005, ADR-0016 |
+| Presence change events | **Closed.** `radar.presence_event` (V8) | — | ADR-0005 addendum of 2026-10-02 |
 | Reading scope for a run | **Closed.** A row applies to the runs after the one it names, and `BoardScopes.inForce(board, run)` reads the row with the greatest run below N. Board selection in `radar.scan` calls it | — | ADR-0014 addendum of 2026-09-30 |
 | Normalised fields without a version | Closed for the city, which is a versioned attribute now. `posting_content.title_normalised` and `company.normalised_name` still carry no version; `company.normalised_name` is a fixed fold written by the company import | The similarity key, before the first normalisation rule changes | ADR-0008, ADR-0018 addendum of 2026-10-01 |
 | What the rule set hash covers | **Closed.** Canonical JSON — keys sorted, absent fields left out, sets sorted by the rule set — hashed with SHA-256 | — | ADR-0008 addendum of 2026-09-30 |
@@ -125,10 +127,10 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| Adobe's newest pages carry no markup | Pages of postings published that day came without `JobPosting` JSON-LD while older pages of the same template carried it, so the board failed loudly for a run. It may be markup Phenom adds later, or a change | The next runs: if it lasts, the adapter reads Phenom's page state instead | ADR-0021 addendum of 2026-10-01 |
-| "Needs a look" is large | About 250 vacancies per intent, mostly a level no title word states ("Java Developer") and roles whose stack nothing names ("Software Engineer") | Calibrating the attribute rules on real reports; the table is sorted by score meanwhile | ADR-0018 addendum of 2026-10-01 |
-| Presence events and the delta kinds | Appeared, reappeared, changed and disappeared (ADR-0016 point 3), the targeted checks of incomplete sources, the "not confirmed for N days" label | The notification work | ADR-0005 and ADR-0016 addenda of 2026-10-01 |
-| Scheduled runs | Runs are started by hand; ShedLock and the import order are ready for a scheduler | Deployment | ADR-0006 addendum of 2026-10-01 |
+| Adobe's newest pages carry no markup | **Closed.** It lasted; a Phenom page is read from its page state, and dated by the first day it was posted | — | ADR-0021 addendum of 2026-10-02 |
+| "Needs a look" is large | Calibrated: 298 to 196 in the Bucharest intent, 275 to 134 in the remote one, each list showing an employer's best three. What is left is mostly an aggregator's postings with no description — no level, no stack to read — and, for the remote intent, office postings that say nothing of remote work | Cross-source linking for the first; the second is unknown by rule (invariant 4) | ADR-0018 addendum of 2026-10-02 |
+| Presence events and the delta kinds | **Closed** but for the targeted checks of incomplete sources (ADR-0005 rule 3), which still never reach `GONE` | Targeted checks: when an incomplete source's closed postings crowd a report | ADR-0005 and ADR-0016 addenda of 2026-10-02 |
+| Scheduled runs | Moved to the scope table: settled, waiting for the deployment | The deployment | ADR-0006 addendum of 2026-10-02 |
 | A query at the cap | Endava's SmartRecruiters listing answers exactly a hundred, the cap, so it counts as truncated; splitting the board by city would make each query whole | When Endava's postings go missing from reports | ADR-0013 addendum of 2026-09-30 |
 | Dates of aggregators | peviitor.ro gives no publication date and no description, so its postings sit under "date unknown" and are seldom scored well; most duplicate company sources | Cross-source linking | ADR-0024 |
 | Dictionaries outlive their bodies | A host's dictionary is kept after every body compressed against it is pruned or has moved to a newer dictionary | When dictionaries are a noticeable part of the archive | ADR-0003 addendum of 2026-10-01 |
@@ -136,3 +138,15 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 | Native access in production | zstd-jni needs `--enable-native-access=ALL-UNNAMED`; the build and the tests pass it, the production image must too | The deployment work | ADR-0019 addendum of 2026-10-01 |
 | A content that changes back | A posting whose content goes A, B, then A again keeps B as its latest version, since A exists already; rare, and the next change corrects it | If it shows in a report | ADR-0004 |
 | Words that are also names | `oracle` counts the Oracle Database skill in every posting of the company Oracle; aliases matched as written (`REST`, `Spark`) solve this for common words, not for brand names | Calibrating the dictionary | ADR-0010 |
+
+## Open threads from delivery
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| A digest in several messages | Delivery is at least once per channel: when a later part fails, the next attempt sends every part again | If digests often outgrow one message | ADR-0016 addendum of 2026-10-02 |
+| Events before V8 | Presence events start with the first run after the migration; runs 1–5 have none, which only matters to a report reading changes from before | If a report needs them: they are derivable from the journal | ADR-0005 addendum of 2026-10-02 |
+| Close languages and other scripts | Czech and Slovak are often too close to tell, and text in Greek, Cyrillic or Arabic script names no language; both stay unknown, and their places usually put them out of scope anyway | If such postings reach a report's matches | ADR-0018 addendum of 2026-10-02 |
+| The market gate's posting language | `market-gate.yml` asks for English postings, and the written language is now derived; nothing computes market slices yet | The market analytics | ADR-0017 |
+| Stack skills beyond the JVM | The dictionary gained the other stacks' languages and main frameworks, enough to tell a stack apart; the market's skill frequencies will want many more | The market analytics | ADR-0010, ADR-0017 |
+| Duplicates in the changes section | The first run with events (run 6) listed seventeen changed or gone vacancies for the Bucharest intent, most of them an aggregator's copy of a posting that changed there, beside the employer's own posting | Cross-source linking, which shows a group once | ADR-0004, ADR-0024 |
+| The gone threshold and hand-started runs | Three complete listings without a posting end it, whenever they happen; three runs in an hour can end a posting in an hour. Complete listings make that rare to be wrong | The schedule, which makes the count three working days | ADR-0005 |

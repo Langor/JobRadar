@@ -171,6 +171,55 @@ skills:
     aliases: [apache storm]
     exact: [Storm]
 
+  # The languages and frameworks of the other stacks. A posting is read as built in the stack whose skills it names
+  # most (ADR-0018 addendum of 2026-10-02), so a stack needs skills here to be told apart from the JVM.
+  - key: dotnet
+    name: .NET
+    aliases: [.net, .net core, dotnet, asp.net, asp.net core]
+  - key: csharp
+    name: C#
+    aliases: [c#]
+  - key: python
+    name: Python
+    aliases: [python]
+  - key: django
+    name: Django
+    aliases: [django]
+  - key: fastapi
+    name: FastAPI
+    aliases: [fastapi]
+  - key: javascript
+    name: JavaScript
+    aliases: [javascript]
+  - key: typescript
+    name: TypeScript
+    aliases: [typescript]
+  - key: nodejs
+    name: Node.js
+    aliases: [node.js, nodejs]
+  - key: react
+    name: React
+    aliases: [react.js, reactjs, react native]
+    exact: [React]
+  - key: angular
+    name: Angular
+    aliases: [angular, angularjs]
+  - key: vue
+    name: Vue.js
+    aliases: [vue, vue.js, vuejs]
+  - key: golang
+    name: Go
+    aliases: [golang]
+  - key: php
+    name: PHP
+    aliases: [php, laravel, symfony]
+  - key: cpp
+    name: C++
+    aliases: [c++]
+  - key: ruby
+    name: Ruby
+    aliases: [ruby, ruby on rails]
+
 categories:
   - key: legacy
     name: Legacy Java EE stack
@@ -184,3 +233,31 @@ categories:
   - key: data-processing
     name: Data processing engines
     skills: [spark, flink, storm]
+  # The skills each role stack is built with, which the attribute rules read a stack from.
+  - key: jvm-stack
+    name: JVM languages and frameworks
+    skills: [java, kotlin, spring-boot, jpa, maven, gradle, junit]
+  - key: scala-stack
+    name: Scala
+    skills: [scala]
+  - key: dotnet-stack
+    name: .NET
+    skills: [dotnet, csharp]
+  - key: python-stack
+    name: Python
+    skills: [python, django, fastapi]
+  - key: javascript-stack
+    name: JavaScript and its frameworks
+    skills: [javascript, typescript, nodejs, react, angular, vue]
+  - key: go-stack
+    name: Go
+    skills: [golang]
+  - key: php-stack
+    name: PHP
+    skills: [php]
+  - key: cpp-stack
+    name: C++
+    skills: [cpp]
+  - key: ruby-stack
+    name: Ruby
+    skills: [ruby]

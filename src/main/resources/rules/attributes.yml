@@ -25,11 +25,166 @@ places:
   - { key: suceava, country: RO, names: [suceava] }
   - { key: baia-mare, country: RO, names: [baia mare] }
   - { key: bacau, country: RO, names: [bacau] }
+  # Places abroad that postings in the archive name, so a posting there is known to be outside Romania instead of
+  # waiting for a look. Only names that are not also ordinary words: Nice, Reading and Split are left out.
+  - { key: vienna, country: AT, names: [vienna, wien] }
+  - { key: graz, country: AT, names: [graz] }
+  - { key: linz, country: AT, names: [linz] }
+  - { key: salzburg, country: AT, names: [salzburg] }
+  - { key: innsbruck, country: AT, names: [innsbruck] }
+  - { key: st-polten, country: AT, names: [st. polten, st polten, sankt polten] }
+  - { key: yerevan, country: AM, names: [yerevan] }
+  - { key: buenos-aires, country: AR, names: [buenos aires] }
+  - { key: brussels, country: BE, names: [brussels, bruxelles, brussel] }
+  - { key: antwerp, country: BE, names: [antwerp, antwerpen] }
+  - { key: ghent, country: BE, names: [ghent, gent] }
+  - { key: leuven, country: BE, names: [leuven] }
+  - { key: liege, country: BE, names: [liege] }
+  - { key: hasselt, country: BE, names: [hasselt] }
+  - { key: sofia, country: BG, names: [sofia] }
+  - { key: varna, country: BG, names: [varna] }
+  - { key: sao-paulo, country: BR, names: [sao paulo] }
+  - { key: toronto, country: CA, names: [toronto] }
+  - { key: zurich, country: CH, names: [zurich] }
+  - { key: geneva, country: CH, names: [geneva, geneve, genf] }
+  - { key: basel, country: CH, names: [basel] }
+  - { key: prague, country: CZ, names: [prague, praha, hlavni mesto praha] }
+  - { key: brno, country: CZ, names: [brno] }
+  - { key: ostrava, country: CZ, names: [ostrava] }
+  - { key: berlin, country: DE, names: [berlin] }
+  - { key: munich, country: DE, names: [munich, munchen] }
+  - { key: hamburg, country: DE, names: [hamburg] }
+  - { key: frankfurt, country: DE, names: [frankfurt, frankfurt am main] }
+  - { key: eschborn, country: DE, names: [eschborn] }
+  - { key: dusseldorf, country: DE, names: [dusseldorf, duesseldorf] }
+  - { key: cologne, country: DE, names: [cologne, koln] }
+  - { key: stuttgart, country: DE, names: [stuttgart] }
+  - { key: dresden, country: DE, names: [dresden] }
+  - { key: leipzig, country: DE, names: [leipzig] }
+  - { key: hannover, country: DE, names: [hannover, hanover] }
+  - { key: nuremberg, country: DE, names: [nuremberg, nurnberg] }
+  - { key: ratingen, country: DE, names: [ratingen] }
+  - { key: unterfohring, country: DE, names: [unterfohring] }
+  - { key: copenhagen, country: DK, names: [copenhagen, kobenhavn] }
+  - { key: tallinn, country: EE, names: [tallinn] }
+  - { key: cairo, country: EG, names: [cairo] }
+  - { key: giza, country: EG, names: [giza] }
+  - { key: madrid, country: ES, names: [madrid] }
+  - { key: barcelona, country: ES, names: [barcelona] }
+  - { key: malaga, country: ES, names: [malaga] }
+  - { key: seville, country: ES, names: [seville, sevilla] }
+  - { key: valencia, country: ES, names: [valencia] }
+  - { key: bilbao, country: ES, names: [bilbao] }
+  - { key: las-palmas, country: ES, names: [las palmas, las palmas de gran canaria] }
+  - { key: helsinki, country: FI, names: [helsinki] }
+  - { key: paris, country: FR, names: [paris] }
+  - { key: lyon, country: FR, names: [lyon] }
+  - { key: london, country: GB, names: [london] }
+  - { key: manchester, country: GB, names: [manchester] }
+  - { key: edinburgh, country: GB, names: [edinburgh] }
+  - { key: glasgow, country: GB, names: [glasgow] }
+  - { key: belfast, country: GB, names: [belfast] }
+  - { key: newbury, country: GB, names: [newbury] }
+  - { key: tbilisi, country: GE, names: [tbilisi] }
+  - { key: athens, country: GR, names: [athens, athina] }
+  - { key: thessaloniki, country: GR, names: [thessaloniki] }
+  - { key: hong-kong, country: HK, names: [hong kong] }
+  - { key: zagreb, country: HR, names: [zagreb] }
+  - { key: budapest, country: HU, names: [budapest] }
+  - { key: debrecen, country: HU, names: [debrecen] }
+  - { key: dublin, country: IE, names: [dublin] }
+  - { key: cork, country: IE, names: [cork] }
+  - { key: tel-aviv, country: IL, names: [tel aviv] }
+  - { key: pune, country: IN, names: [pune] }
+  - { key: mumbai, country: IN, names: [mumbai, navi mumbai] }
+  - { key: bangalore, country: IN, names: [bangalore, bengaluru] }
+  - { key: hyderabad, country: IN, names: [hyderabad] }
+  - { key: chennai, country: IN, names: [chennai] }
+  - { key: gurugram, country: IN, names: [gurugram, gurgaon] }
+  - { key: noida, country: IN, names: [noida] }
+  - { key: delhi, country: IN, names: [delhi, new delhi] }
+  - { key: milan, country: IT, names: [milan, milano] }
+  - { key: rome, country: IT, names: [rome, roma] }
+  - { key: turin, country: IT, names: [turin, torino] }
+  - { key: bologna, country: IT, names: [bologna] }
+  - { key: florence, country: IT, names: [florence, firenze] }
+  - { key: tokyo, country: JP, names: [tokyo] }
+  - { key: nairobi, country: KE, names: [nairobi] }
+  - { key: mombasa, country: KE, names: [mombasa] }
+  - { key: bishkek, country: KG, names: [bishkek] }
+  - { key: seoul, country: KR, names: [seoul] }
+  - { key: almaty, country: KZ, names: [almaty] }
+  - { key: vilnius, country: LT, names: [vilnius] }
+  - { key: kaunas, country: LT, names: [kaunas] }
+  - { key: riga, country: LV, names: [riga] }
+  - { key: casablanca, country: MA, names: [casablanca] }
+  - { key: chisinau, country: MD, names: [chisinau] }
+  - { key: podgorica, country: ME, names: [podgorica] }
+  - { key: kuala-lumpur, country: MY, names: [kuala lumpur] }
+  - { key: lagos, country: NG, names: [lagos] }
+  - { key: amsterdam, country: NL, names: [amsterdam] }
+  - { key: rotterdam, country: NL, names: [rotterdam] }
+  - { key: the-hague, country: NL, names: [the hague, den haag] }
+  - { key: utrecht, country: NL, names: [utrecht] }
+  - { key: eindhoven, country: NL, names: [eindhoven] }
+  - { key: oslo, country: NO, names: [oslo] }
+  - { key: warsaw, country: PL, names: [warsaw, warszawa] }
+  - { key: krakow, country: PL, names: [krakow, cracow] }
+  - { key: wroclaw, country: PL, names: [wroclaw] }
+  - { key: gdansk, country: PL, names: [gdansk] }
+  - { key: katowice, country: PL, names: [katowice] }
+  - { key: lodz, country: PL, names: [lodz] }
+  - { key: poznan, country: PL, names: [poznan] }
+  - { key: lisbon, country: PT, names: [lisbon, lisboa] }
+  - { key: porto, country: PT, names: [porto] }
+  - { key: belgrade, country: RS, names: [belgrade, beograd] }
+  - { key: novi-sad, country: RS, names: [novi sad] }
+  - { key: stockholm, country: SE, names: [stockholm] }
+  - { key: gothenburg, country: SE, names: [gothenburg, goteborg] }
+  - { key: singapore, country: SG, names: [singapore] }
+  - { key: ljubljana, country: SI, names: [ljubljana] }
+  - { key: bratislava, country: SK, names: [bratislava] }
+  - { key: kosice, country: SK, names: [kosice] }
+  - { key: tunis, country: TN, names: [tunis] }
+  - { key: istanbul, country: TR, names: [istanbul] }
+  - { key: ankara, country: TR, names: [ankara] }
+  - { key: izmir, country: TR, names: [izmir] }
+  - { key: kyiv, country: UA, names: [kyiv, kiev] }
+  - { key: lviv, country: UA, names: [lviv] }
+  - { key: kampala, country: UG, names: [kampala] }
+  - { key: new-york, country: US, names: [new york] }
+  - { key: san-francisco, country: US, names: [san francisco] }
+  - { key: san-jose, country: US, names: [san jose] }
+  - { key: seattle, country: US, names: [seattle] }
+  - { key: chicago, country: US, names: [chicago] }
+  - { key: boston, country: US, names: [boston] }
+  - { key: sunnyvale, country: US, names: [sunnyvale] }
+  - { key: johannesburg, country: ZA, names: [johannesburg] }
+  - { key: midrand, country: ZA, names: [midrand] }
+  - { key: cape-town, country: ZA, names: [cape town] }
 
 # Countries named by more than their English name. Other countries are known by their English names and their
 # three-letter codes; two letters alone are too often a state or a region to be read as a country.
 countries:
   - { code: RO, names: [romania, rou, ro, rom] }
+  # Names the platform's English list does not give, and regions that name their country unambiguously.
+  - { code: CZ, names: [czech republic, czechia, cesko, ceska republika] }
+  - { code: SK, names: [slovenska republika] }
+  - { code: AT, names: [osterreich] }
+  - { code: DE, names: [deutschland] }
+  - { code: CH, names: [schweiz, suisse] }
+  - { code: KR, names: [korea, republic of korea] }
+  - { code: HK, names: [hong kong] }
+  - { code: TR, names: [turkey] }
+  - { code: GB, names: [uk, england, scotland, great britain] }
+  - { code: US, names: [usa, united states of america] }
+  - { code: NL, names: [the netherlands, holland, south holland, north holland] }
+  - { code: PL, names: [polska, silesia] }
+  - { code: BE, names: [belgique, belgie, flanders, wallonia] }
+  - { code: ES, names: [espana] }
+  - { code: IT, names: [italia] }
+  - { code: HU, names: [magyarorszag] }
+  - { code: AE, names: [uae] }
 
 # Where a remote vacancy may be taken from, as postings phrase it, and the countries each phrase opens it to.
 regions:
@@ -61,11 +216,14 @@ seniority:
     - { value: internship, level: intern }
     - { value: lead, level: lead }
     - { value: director, level: principal }
-  # Years of experience asked for in the description, when nothing else says: a weak signal, so low confidence.
+  # Years of experience asked for in the description, when nothing else says: a weak signal, so low confidence. Only
+  # a sentence that names experience counts, so "nearly 80 years of history" is not a requirement; the most years
+  # such a sentence asks for, within these ranges, decide.
   years:
     - { from: 0, to: 1, level: junior }
     - { from: 2, to: 4, level: mid }
-    - { from: 5, to: 40, level: senior }
+    - { from: 5, to: 20, level: senior }
+  experience-words: [experience, experienced, experienta, expertise]
 
 # Role families from the title, checked in this order: the first that matches wins, so a "Data Engineer (Java)" is
 # data and a "DevOps Engineer (Java, Spring)" is devops. A title with none of these but a backend language is backend;
@@ -84,23 +242,25 @@ role-families:
 # The nouns of a software engineering title. A title with none of them, and no stack, is another kind of role.
 engineering-words: [developer, engineer, engineering, programmer, architect, devops, sre, tester, qa, sdet, coder, software, programare, dezvoltator]
 
-# Role stacks: the language family a role is built in. From the title with high confidence; otherwise from the
-# description, only when one family clearly dominates it.
+# Role stacks: the language family a role is built in. From the title's words with high confidence; otherwise from
+# the skills of the dictionary category each names, when the posting asks for one stack's skills clearly more than
+# any other's. The stack then follows the dictionary, so the dictionary's version is part of these rules' version.
 role-stacks:
-  - { stack: jvm, words: [java, kotlin, spring, spring boot, jvm, groovy, j2ee, jee] }
-  - { stack: scala, words: [scala] }
-  - { stack: dotnet, words: [.net, c#, dotnet, asp.net, .net core] }
-  - { stack: cpp, words: [c++, cpp] }
-  - { stack: python, words: [python, django, flask, fastapi] }
-  - { stack: javascript, words: [javascript, typescript, node.js, nodejs, node, react, angular, vue, next.js] }
-  - { stack: go, words: [golang, go developer, go engineer] }
-  - { stack: php, words: [php, laravel, symfony, magento] }
-  - { stack: ruby, words: [ruby, rails] }
+  - { stack: jvm, words: [java, kotlin, spring, spring boot, jvm, groovy, j2ee, jee], skills: jvm-stack }
+  - { stack: scala, words: [scala], skills: scala-stack }
+  - { stack: dotnet, words: [.net, c#, dotnet, asp.net, .net core], skills: dotnet-stack }
+  - { stack: cpp, words: [c++, cpp], skills: cpp-stack }
+  - { stack: python, words: [python, django, flask, fastapi], skills: python-stack }
+  - { stack: javascript, words: [javascript, typescript, node.js, nodejs, node, react, angular, vue, next.js], skills: javascript-stack }
+  - { stack: go, words: [golang, go developer, go engineer], skills: go-stack }
+  - { stack: php, words: [php, laravel, symfony, magento], skills: php-stack }
+  - { stack: ruby, words: [ruby, rails], skills: ruby-stack }
   - { stack: other, words: [rust, abap, embedded, firmware, c developer, c engineer, c programmer, plc, apex, pl/sql developer, delphi, cobol] }
-# A frontend framework beside a backend language in one title is a full-stack role of that backend.
+# A frontend framework beside a backend language in one title is a full-stack role of that backend; in a posting that
+# asks for a backend stack's skills, the frontend skills beside them do not outweigh it either.
 frontend-stacks: [javascript]
 description-stack:
-  minimum-mentions: 3
+  minimum-skills: 2
   dominance: 2
 
 work-arrangements:
@@ -179,3 +339,27 @@ languages:
   required-before: [fluent, fluency in, native, proficient, proficiency in, excellent, very good, good command of, strong, advanced, business, working knowledge of, knowledge of, speak, speaking, speaker, c1, c2, b2]
   required-after: [speaker, speaking, is required, is a must, required, mandatory, is mandatory, is essential, essential, c1, c2, b2, language skills, proficiency, fluency]
   optional: [nice to have, is a plus, a plus, an advantage, is an advantage, would be an advantage, beneficial, preferred, desirable, bonus, appreciated]
+
+# The language a posting is written in (ADR-0018 addendum of 2026-10-02): the language whose commonest function words
+# make the largest share of its description's words. A posting written in a language requires it, as a Czech text is
+# for Czech speakers. Too short, too close between two languages, or partly English is unknown, which never excludes.
+# Shares are whole percentages; the lists were tuned on the six thousand descriptions of the archive.
+written-in:
+  minimum-words: 40
+  share: 8
+  lead: 130
+  partly-english: 5
+  languages:
+    - { code: en, words: [the, and, of, to, with, for, you, will, our, are, we, your, be, on, as, an, this, that, have, or, from, by, can, at] }
+    - { code: ro, words: [si, cu, pentru, care, este, sunt, sa, din, pe, ale, sau, mai, vei, noastre, nostru, echipa, experienta, cunostinte, ce, un, o, al, lucru] }
+    - { code: de, words: [und, der, die, das, mit, fur, ist, wir, sie, zu, ein, eine, den, von, auf, ihre, bei, nicht, oder, dich, du, deine, uns] }
+    - { code: fr, words: [et, le, les, des, du, une, pour, avec, vous, nous, est, dans, sur, au, aux, qui, votre, vos, notre, nos, sont] }
+    - { code: es, words: [el, los, las, y, para, con, una, por, que, del, se, nuestro, nuestra, tu, como, su, sus] }
+    - { code: it, words: [il, gli, che, per, con, una, sono, della, del, delle, nel, di, la, le, dei, alla] }
+    - { code: pt, words: [os, para, com, uma, que, nao, da, do, das, dos, em, voce, sua, seu, nossa, nosso] }
+    - { code: nl, words: [het, een, en, van, voor, met, je, zijn, wij, ons, op, te, die, niet, bij, jouw, naar] }
+    - { code: pl, words: [i, w, z, na, sie, do, dla, jest, oraz, nie, ze, lub, jako, oferujemy, twoje, bedziesz, pracy] }
+    - { code: cs, words: [v, se, na, je, pro, s, z, do, jako, ktere, ve, nebo, jsou, byt, ze, nasi, vam, budete, mate] }
+    - { code: sk, words: [v, sa, na, je, pre, s, z, do, ako, ktore, alebo, su, byt, nasej, vam, budete, mate] }
+    - { code: hu, words: [az, es, hogy, nem, egy, van, meg, vagy, ezt, mint, valamint, szamara] }
+    - { code: tr, words: [ve, bir, ile, icin, olarak, bu, da, olan, gibi, veya] }

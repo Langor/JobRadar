@@ -3,6 +3,8 @@ package dev.jobradar.radar.interpretation;
 import dev.jobradar.radar.interpretation.Interpretation.Attribute;
 import dev.jobradar.radar.interpretation.Interpretation.Derived;
 import dev.jobradar.radar.interpretation.Interpretation.Provenance;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -16,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Derives a posting's attributes by the attribute rules (ADR-0018). Each source a rule reads — the provider's field,
@@ -26,9 +29,11 @@ import java.util.regex.Pattern;
  */
 public class Interpreter {
 
-    private static final Pattern YEARS = Pattern.compile(
-            "(?<![\\p{L}\\p{N}])(\\d{1,2})\\s*\\+?\\s*(?:-\\s*\\d{1,2}\\s*)?\\+?\\s*(?:years|yrs)(?![\\p{L}\\p{N}])");
+    // "5+ years", "3-5 years", "5 to 7 years", "2 ani": the first number is the least asked for.
+    private static final Pattern YEARS = Pattern.compile("(?<![\\p{L}\\p{N}])(\\d{1,2})\\s*\\+?\\s*"
+            + "(?:(?:-|–|to)\\s*\\d{1,2}\\s*\\+?\\s*)?(?:years?|yrs|ani)(?![\\p{L}\\p{N}])");
     private static final Pattern SENTENCES = Pattern.compile("[.;!?\\n]+");
+    private static final Pattern WORDS = Pattern.compile("\\p{L}+");
     private static final Set<RoleStack> NOT_A_STACK = EnumSet.of(RoleStack.OTHER, RoleStack.UNKNOWN);
 
     private final AttributeRules rules;
@@ -50,6 +55,9 @@ public class Interpreter {
     private final Pattern requiredBefore;
     private final Pattern requiredAfter;
     private final Pattern optional;
+    private final Pattern experience;
+    private final Map<RoleStack, Set<String>> stackSkills = new EnumMap<>(RoleStack.class);
+    private final Map<String, Set<String>> functionWords = new LinkedHashMap<>();
 
     public Interpreter(AttributeRules rules, SkillDictionary dictionary) {
         this.rules = rules;
@@ -86,39 +94,76 @@ public class Interpreter {
         requiredBefore = Text.anyOf(rules.languages().requiredBefore());
         requiredAfter = Text.anyOf(rules.languages().requiredAfter());
         optional = Text.anyOf(rules.languages().optional());
+        experience = Text.anyOf(rules.seniority().experienceWords());
+        for (AttributeRules.StackWords stack : rules.roleStacks()) {
+            if (stack.skills() == null) {
+                continue;
+            }
+            SkillDictionary.Category category = dictionary.categories().stream()
+                    .filter(candidate -> candidate.key().equals(stack.skills()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Stack " + lower(stack.stack())
+                            + " reads its skills from category " + stack.skills() + ", which the dictionary lacks"));
+            stackSkills.put(stack.stack(), Set.copyOf(category.skills()));
+        }
+        rules.writtenIn()
+                .languages()
+                .forEach(language -> functionWords.put(language.code(), Set.copyOf(language.words())));
     }
 
     public Interpretation interpret(PostingText posting) {
         String title = Text.fold(posting.title());
         String description = Text.fold(posting.description());
         String locations = Text.fold(String.join(" | ", posting.locations()));
+        String address = posting.url().map(Interpreter::pathWords).orElse("");
+        List<SkillMatcher.Mention> mentions = skills.mentions(posting.title(), posting.description());
         List<Derived> derived = new ArrayList<>();
-        List<String> cities = cities(title, locations, derived);
-        countries(posting, locations, cities, derived);
+        List<String> cities = cities(title, locations, address, derived);
+        countries(posting, locations, address, cities, derived);
         WorkArrangement arrangement = workArrangement(posting, title, locations, description, derived);
         if (arrangement == WorkArrangement.REMOTE) {
             remoteScope(posting, title, locations, derived);
         }
         seniority(posting, title, description, derived);
-        Map<RoleStack, Integer> described = stackMentions(description);
+        Map<RoleStack, Integer> described = stackSkills(mentions);
         RoleFamily family = roleFamily(title, described, derived);
         roleStack(title, described, family, derived);
         employmentType(posting, title, description, derived);
         languages(title, description, derived);
-        return new Interpretation(derived, skills.mentions(posting.title(), posting.description()));
+        return new Interpretation(derived, mentions);
     }
 
-    private List<String> cities(String title, String locations, List<Derived> derived) {
+    // The words of a page's path, "/job/Hlavn%C3%AD-m%C4%9Bsto-Praha-Software-Engineer/14" as "job hlavni mesto praha
+    // software engineer 14": where a posting names no place, its address often does.
+    private static String pathWords(String url) {
+        String path = url.replaceFirst("^[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*", "");
+        String decoded;
+        try {
+            decoded = URLDecoder.decode(path.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            // A stray percent sign is not an escape: the path is read as written.
+            decoded = path;
+        }
+        return Text.fold(decoded.replaceAll("[^\\p{L}\\p{N}]+", " "));
+    }
+
+    private List<String> cities(String title, String locations, String address, List<Derived> derived) {
         List<String> found = matchingPlaces(locations);
         Provenance provenance = Provenance.PROVIDER_FIELD;
         String where = "location";
+        boolean high = true;
         if (found.isEmpty()) {
             found = matchingPlaces(title);
             provenance = Provenance.TEXT_INFERENCE;
             where = "title";
         }
+        if (found.isEmpty()) {
+            found = matchingPlaces(address);
+            where = "address";
+            high = false;
+        }
         for (String city : found) {
-            derived.add(new Derived(Attribute.CITY, city, provenance, true, Map.of("in", where), true));
+            derived.add(new Derived(Attribute.CITY, city, provenance, high, Map.of("in", where), true));
         }
         return found;
     }
@@ -133,7 +178,8 @@ public class Interpreter {
         return found;
     }
 
-    private void countries(PostingText posting, String locations, List<String> cities, List<Derived> derived) {
+    private void countries(
+            PostingText posting, String locations, String address, List<String> cities, List<Derived> derived) {
         Set<String> seen = new LinkedHashSet<>();
         posting.country().ifPresent(code -> {
             if (seen.add(code)) {
@@ -164,6 +210,21 @@ public class Interpreter {
                             Provenance.TEXT_INFERENCE,
                             false,
                             Map.of("in", "title", "found", name.word()),
+                            true));
+                }
+            }
+        }
+        // Nor the title: the page's address, the weakest of the three.
+        if (seen.isEmpty() && cities.isEmpty()) {
+            for (Text.Found name : Text.all(countryNames, address)) {
+                String code = countryByName.get(name.word());
+                if (code != null && seen.add(code)) {
+                    derived.add(new Derived(
+                            Attribute.COUNTRY,
+                            code,
+                            Provenance.TEXT_INFERENCE,
+                            false,
+                            Map.of("in", "address", "found", name.word()),
                             true));
                 }
             }
@@ -316,13 +377,37 @@ public class Interpreter {
         return Seniority.UNKNOWN;
     }
 
-    private static Optional<Integer> yearsAsked(String description) {
-        Matcher matcher = YEARS.matcher(description);
+    // The most years of experience a sentence about experience asks for, among the ones the rules give a level to.
+    private Optional<Integer> yearsAsked(String description) {
         int most = -1;
-        while (matcher.find()) {
-            most = Math.max(most, Integer.parseInt(matcher.group(1)));
+        for (String sentence : SENTENCES.split(description)) {
+            if (!experience.matcher(sentence).find()) {
+                continue;
+            }
+            Matcher matcher = YEARS.matcher(sentence);
+            while (matcher.find()) {
+                int years = Integer.parseInt(matcher.group(1));
+                if (rules.seniority().years().stream()
+                        .anyMatch(range -> years >= range.from() && years <= range.to())) {
+                    most = Math.max(most, years);
+                }
+            }
         }
         return most >= 0 ? Optional.of(most) : Optional.empty();
+    }
+
+    // How many different skills of each stack's category the posting asks for.
+    private Map<RoleStack, Integer> stackSkills(List<SkillMatcher.Mention> mentions) {
+        Map<RoleStack, Integer> counts = new EnumMap<>(RoleStack.class);
+        stackSkills.forEach((stack, members) -> {
+            int count = (int) mentions.stream()
+                    .filter(mention -> members.contains(mention.skill()))
+                    .count();
+            if (count > 0) {
+                counts.put(stack, count);
+            }
+        });
+        return counts;
     }
 
     private Map<RoleStack, Integer> stackMentions(String text) {
@@ -430,14 +515,20 @@ public class Interpreter {
         settle(Attribute.ROLE_STACK, candidates, derived);
     }
 
-    // The one stack a description is clearly written in: mentioned often enough, and far more than any other.
+    // The one stack a posting is clearly built in: enough of its skills, and far more than of any other. A backend
+    // stack asked for enough leaves the frontend skills beside it out of the comparison.
     private Optional<RoleStack> dominant(Map<RoleStack, Integer> counts) {
+        int minimum = rules.descriptionStack().minimumSkills();
+        boolean backend = counts.entrySet().stream()
+                .anyMatch(entry -> !NOT_A_STACK.contains(entry.getKey())
+                        && !rules.frontendStacks().contains(entry.getKey())
+                        && entry.getValue() >= minimum);
         List<Map.Entry<RoleStack, Integer>> ranked = counts.entrySet().stream()
                 .filter(entry -> !NOT_A_STACK.contains(entry.getKey()))
+                .filter(entry -> !backend || !rules.frontendStacks().contains(entry.getKey()))
                 .sorted(Map.Entry.<RoleStack, Integer>comparingByValue().reversed())
                 .toList();
-        if (ranked.isEmpty()
-                || ranked.getFirst().getValue() < rules.descriptionStack().minimumMentions()) {
+        if (ranked.isEmpty() || ranked.getFirst().getValue() < minimum) {
             return Optional.empty();
         }
         int second = ranked.size() > 1 ? ranked.get(1).getValue() : 0;
@@ -494,6 +585,16 @@ public class Interpreter {
 
     private void languages(String title, String description, List<Derived> derived) {
         Set<String> required = new LinkedHashSet<>();
+        writtenIn(description).ifPresent(written -> {
+            required.add(written.code());
+            derived.add(new Derived(
+                    Attribute.LANGUAGE_REQUIREMENT,
+                    written.code(),
+                    Provenance.TEXT_INFERENCE,
+                    true,
+                    Map.of("in", "description", "reason", "written in " + written.code(), "found", written.shares()),
+                    true));
+        });
         for (Text.Found name : Text.all(languageNames, title)) {
             String code = languageByName.get(name.word());
             if (required.add(code)) {
@@ -527,6 +628,41 @@ public class Interpreter {
                 }
             }
         }
+    }
+
+    private record Written(String code, String shares) {}
+
+    // The language whose function words make the largest share of the text, when it leads clearly and the text is
+    // not partly English; a text too short to tell is in no language.
+    private Optional<Written> writtenIn(String description) {
+        AttributeRules.WrittenIn written = rules.writtenIn();
+        List<String> words = new ArrayList<>();
+        Matcher matcher = WORDS.matcher(description);
+        while (matcher.find()) {
+            words.add(matcher.group());
+        }
+        if (words.size() < written.minimumWords()) {
+            return Optional.empty();
+        }
+        Map<String, Integer> percent = new LinkedHashMap<>();
+        functionWords.forEach((code, set) -> percent.put(
+                code, (int) (100 * words.stream().filter(set::contains).count() / words.size())));
+        List<Map.Entry<String, Integer>> ranked = percent.entrySet().stream()
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .toList();
+        Map.Entry<String, Integer> top = ranked.getFirst();
+        int second = ranked.size() > 1 ? ranked.get(1).getValue() : 0;
+        boolean clear = top.getValue() >= written.share() && top.getValue() * 100 >= written.lead() * second;
+        boolean english = top.getKey().equals("en") || percent.getOrDefault("en", 0) < written.partlyEnglish();
+        if (!clear || !english) {
+            return Optional.empty();
+        }
+        String shares = ranked.stream()
+                        .limit(2)
+                        .map(entry -> entry.getKey() + " " + entry.getValue() + "%")
+                        .collect(Collectors.joining(", "))
+                + " of " + words.size() + " words";
+        return Optional.of(new Written(top.getKey(), shares));
     }
 
     /**

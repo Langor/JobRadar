@@ -113,3 +113,21 @@ that costs time, not space.
 **SuccessFactors pages** keep a posting's places as several addresses of one place, each written whole into the street
 address, and some keep the title and description outside the posting's scope; both are read. Their dates are written
 as Java's `Date.toString`.
+
+## Addendum, 2026-10-02: what the pages actually said
+
+**Phenom's page state.** Adobe's newest pages came with the JobPosting markup left empty, failing the board; the
+posting is in the page's own state, `phApp.ddo`, which its scripts render from, and a Phenom page without markup is
+read from there. The state also tracks every date a posting was posted on, while the markup's date moves with each
+repost — a posting first posted in February showed September — so a Phenom posting is dated by the first date the
+state tracks (ADR-0016 point 4).
+
+**Text encoded twice.** One board of many employers writes its JSON-LD as UTF-8 that was once read as Latin-1, so
+"telecomunicații" arrived as "telecomunicaÈii" and no word in it matched; RemoteOK's feed does the same to its fields.
+Such text is repaired when all of it reads back as UTF-8, and left alone otherwise.
+
+**A page's own label beats its markup.** The same board marks every hybrid posting TELECOMMUTE and states "Remote
+work: Hybrid" in its table; a "Remote work" label on a posting page now gives the arrangement.
+
+**SuccessFactors addresses** — "Pune, IN" in the street address and nothing else — give the country by the code after
+the city, in that one shape; elsewhere two letters after a comma are still too often a state.

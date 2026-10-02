@@ -88,3 +88,16 @@ listing (rule 1); `GONE` after three complete listings in a row without the post
 (rule 6). Still to come, with the delta of ADR-0016: the table of presence events, the targeted checks of rule 3 for
 incomplete sources, and the "not confirmed for N days" label of rule 7, which a report can derive from
 `last_confirmed_at` when it needs it.
+
+## Addendum, 2026-10-02: the events of rule 6
+
+The events are a table now, `radar.presence_event`, written by `radar.presence` in the source's interpretation commit:
+appeared, reappeared, changed and disappeared, each belonging to the attempt that showed it and so to its run. A
+disappearance comes only from a complete listing, like the streak it follows (rule 1). A content version added because
+a posting's own page was read after a listing named it completes the posting rather than changing it, and records no
+event; re-parsing an old attempt after an adapter changed records none either, since it is not a change on the market.
+The table starts with the first run after it; recomputing it from the journal stays possible and was not needed.
+
+The "not confirmed for N days" label of rule 7 is read from `last_confirmed_at` by the report, after three days. The
+targeted checks of rule 3 are still to come: incomplete sources simply never reach `GONE`, which the digest does not
+miss, since it is built on what appeared.

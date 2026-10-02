@@ -85,3 +85,11 @@ several ways a person might later sign in. If it identified the person, replacin
 So `person.person` carries a key the owner chooses and never changes, and a display name. Delivery addresses are
 channels, created when mail is actually sent and replaceable without touching anything else. Sign-in methods get a
 table of their own when authentication is built, so more than one kind can exist.
+
+## Addendum, 2026-10-02: channels and subscriptions come from the intents file
+
+Like the person and the intents, the channels a person is reached on and what each intent delivers where are imported
+from the private intents file on start. A person has one channel of each kind, and a subscription names its channel by
+kind; a changed address is a new channel, the subscriptions move to it with what they last delivered, and the old one
+goes when nothing uses it. Telegram is the first channel delivered to (ADR-0025); email stays in the model, its
+delivery deferred until it is wanted.

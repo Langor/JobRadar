@@ -9,6 +9,7 @@ import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.ExtractionKind;
+import dev.jobradar.radar.posting.PostingDraft;
 import dev.jobradar.radar.posting.SeenPosting;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,17 @@ class RemoteOkAdapterTest {
         assertThat(listing.postings()).extracting(SeenPosting::externalId).containsExactly("1137434", "1137431");
         assertThat(listing.postings().getFirst().content().orElseThrow().employer())
                 .isPresent();
+    }
+
+    @Test
+    void repairsTextTheFeedEncodedTwice() {
+        Listing listing = new RemoteOkAdapter()
+                .parse(BOARD, List.of(Archived.get(LISTING, "remoteok/api-double-encoded.json", "application/json")));
+
+        PostingDraft draft = listing.postings().getFirst().content().orElseThrow();
+        assertThat(draft.title()).isEqualTo("Mecánico Automotriz Diagnóstico y Presupuestos");
+        assertThat(draft.description())
+                .hasValueSatisfying(text -> assertThat(text).contains("diagnóstico técnico"));
     }
 
     @Test

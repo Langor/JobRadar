@@ -13,6 +13,7 @@ import dev.jobradar.radar.person.SourceSelection;
 import dev.jobradar.radar.posting.PostingId;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -198,6 +199,35 @@ class IntentReportTest {
     }
 
     @Test
+    void excludesAPostingWrittenInALanguageTheIntentDoesNotWorkIn() {
+        Map<String, String> czech = Map.of(
+                "country",
+                "RO",
+                "work_arrangement",
+                "hybrid",
+                "seniority",
+                "senior",
+                "role_family",
+                "backend",
+                "role_stack",
+                "jvm",
+                "language_requirement",
+                "cs");
+        Map<String, String> english = new HashMap<>(czech);
+        english.put("language_requirement", "en");
+
+        IntentReport report = IntentReport.of(
+                CITY,
+                List.of(vacancy("Senior Software Engineer", 30, czech), vacancy("Senior Java Developer", 20, english)),
+                NOW);
+
+        assertThat(report.excluded())
+                .singleElement()
+                .satisfies(placed -> assertThat(placed.reasons()).containsExactly("requires the cs language"));
+        assertThat(report.matches()).hasSize(1);
+    }
+
+    @Test
     void sendsAPostingWithoutADateToItsOwnSectionAndAnOldOneOut() {
         Map<String, String> fine = Map.of(
                 "country",
@@ -223,6 +253,9 @@ class IntentReportTest {
                 attributes(fine),
                 Map.of(),
                 Map.of(PROFILE, scored(10)),
+                List.of(),
+                NOW,
+                Optional.empty(),
                 List.of());
         Vacancy old = new Vacancy(
                 new PostingId(IDS.incrementAndGet()),
@@ -237,6 +270,9 @@ class IntentReportTest {
                 attributes(fine),
                 Map.of(),
                 Map.of(PROFILE, scored(10)),
+                List.of(),
+                NOW,
+                Optional.empty(),
                 List.of());
 
         IntentReport report = IntentReport.of(CITY, List.of(undated, old), NOW);
@@ -295,6 +331,9 @@ class IntentReportTest {
                 attributes(attributes),
                 attributes.containsValue("unknown") ? Map.of("seniority", "nothing in the posting says") : Map.of(),
                 Map.of(PROFILE, scored(score)),
+                List.of(),
+                NOW,
+                Optional.empty(),
                 List.of());
     }
 

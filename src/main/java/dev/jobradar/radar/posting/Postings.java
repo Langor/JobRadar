@@ -97,7 +97,12 @@ public class Postings {
             Optional<ContentId> added = posting.content()
                     .filter(content -> existing == null || !posting.provisional())
                     .flatMap(content -> addContent(id, posting, content));
-            recorded.add(new Recorded(id, posting.externalId(), existing == null, added));
+            // A posting listed before its page was read gets its description later: a fuller read, not a change.
+            boolean completed = existing != null
+                    && !existing.described()
+                    && posting.content().flatMap(PostingDraft::description).isPresent();
+            recorded.add(
+                    new Recorded(id, posting.externalId(), existing == null, added, added.isPresent() && completed));
         }
         return recorded;
     }
@@ -273,6 +278,18 @@ public class Postings {
             boolean described,
             Optional<String> country) {}
 
-    /** A posting a listing showed and the content version this read added, if it added one. */
-    public record Recorded(PostingId id, String externalId, boolean isNew, Optional<ContentId> addedContent) {}
+    /**
+     * A posting a listing showed and the content version this read added, if it added one.
+     *
+     * @param completed whether the added version is the posting's first with a description, read from its own page
+     *     after a listing named it: more of the same posting rather than a change to it
+     */
+    public record Recorded(
+            PostingId id, String externalId, boolean isNew, Optional<ContentId> addedContent, boolean completed) {
+
+        /** Whether what the posting says has changed since it was last read (ADR-0016 point 3). */
+        public boolean changed() {
+            return !isNew && addedContent.isPresent() && !completed;
+        }
+    }
 }

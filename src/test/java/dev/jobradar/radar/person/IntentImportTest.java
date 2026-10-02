@@ -13,6 +13,7 @@ import dev.jobradar.radar.person.IntentFile.Criteria;
 import dev.jobradar.radar.person.IntentFile.IntentEntry;
 import dev.jobradar.radar.person.IntentFile.PersonEntry;
 import dev.jobradar.testing.DatabaseTest;
+import dev.jobradar.testing.RadarRows;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -60,7 +61,7 @@ class IntentImportTest {
     void importsThePersonAndTheirIntents() {
         IntentImport.Summary summary = intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
 
-        assertThat(summary).isEqualTo(new IntentImport.Summary(IntentImport.Change.INSERTED, 1, 0, 0, List.of()));
+        assertThat(summary).isEqualTo(new IntentImport.Summary(IntentImport.Change.INSERTED, 1, 0, 0, List.of(), 0));
         String stored = """
                 SELECT intent.criteria->>'cities' AS cities, intent.source_selection, intent.freshness_days,
                        intent.profile_version_id
@@ -81,7 +82,7 @@ class IntentImportTest {
 
         IntentImport.Summary again = intentImport.importFile(file, profiles);
 
-        assertThat(again).isEqualTo(new IntentImport.Summary(IntentImport.Change.UNCHANGED, 0, 0, 1, List.of()));
+        assertThat(again).isEqualTo(new IntentImport.Summary(IntentImport.Change.UNCHANGED, 0, 0, 1, List.of(), 0));
         assertThat(rowVersions()).isEqualTo(before);
     }
 
@@ -107,6 +108,66 @@ class IntentImportTest {
         IntentImport.Summary summary = intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
 
         assertThat(summary.intentsNotInFile()).containsExactly("remote-romania");
+    }
+
+    @Test
+    void importsChannelsAndSubscriptionsAndMovesThemWithANewAddress() {
+        IntentFile.SubscriptionEntry digest = new IntentFile.SubscriptionEntry(ChannelKind.TELEGRAM, 20, 7);
+        IntentEntry intent = new IntentEntry("bucharest-onsite", "onsite", 21, null, BUCHAREST, List.of(digest));
+        intentImport.importFile(withChannel("42", intent), profiles);
+        long delivered = new RadarRows(jdbc).run().value();
+        jdbc.sql("UPDATE person.subscription SET last_delivered_run_id = :run")
+                .param("run", delivered)
+                .update();
+
+        IntentImport.Summary moved = intentImport.importFile(withChannel("77", intent), profiles);
+
+        assertThat(moved.subscriptions()).isEqualTo(1);
+        // A new address is a new channel; the subscription follows it with what it delivered (ADR-0015 addendum).
+        String active = """
+                SELECT c.address FROM person.subscription s
+                JOIN person.delivery_channel c ON c.id = s.channel_id WHERE s.active""";
+        assertThat(jdbc.sql(active).query(String.class).list()).containsExactly("77");
+        assertThat(jdbc.sql("SELECT last_delivered_run_id FROM person.subscription")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(delivered);
+        assertThat(jdbc.sql("SELECT address FROM person.delivery_channel")
+                        .query(String.class)
+                        .list())
+                .as("the old address, used by nothing, is gone")
+                .containsExactly("77");
+    }
+
+    @Test
+    void stopsASubscriptionTheFileNoLongerLists() {
+        IntentFile.SubscriptionEntry digest = new IntentFile.SubscriptionEntry(ChannelKind.TELEGRAM, 20, 7);
+        intentImport.importFile(
+                withChannel("42", new IntentEntry("bucharest-onsite", "onsite", 21, null, BUCHAREST, List.of(digest))),
+                profiles);
+
+        intentImport.importFile(
+                withChannel("42", new IntentEntry("bucharest-onsite", "onsite", 21, null, BUCHAREST)), profiles);
+
+        assertThat(jdbc.sql("SELECT active FROM person.subscription")
+                        .query(Boolean.class)
+                        .single())
+                .isFalse();
+    }
+
+    @Test
+    void refusesASubscriptionToAChannelThePersonHasNot() {
+        IntentEntry intent = new IntentEntry(
+                "bucharest-onsite",
+                "onsite",
+                21,
+                null,
+                BUCHAREST,
+                List.of(new IntentFile.SubscriptionEntry(ChannelKind.EMAIL, 20, 7)));
+
+        assertThatThrownBy(() -> withChannel("42", intent))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("delivers to email");
     }
 
     @Test
@@ -145,6 +206,12 @@ class IntentImportTest {
 
     private static IntentFile file(IntentEntry... intents) {
         return new IntentFile(OWNER, List.of(intents));
+    }
+
+    private static IntentFile withChannel(String chat, IntentEntry... intents) {
+        return new IntentFile(
+                new PersonEntry("owner", "Owner", List.of(new IntentFile.ChannelEntry(ChannelKind.TELEGRAM, chat))),
+                List.of(intents));
     }
 
     private static IntentEntry intent(String name, int freshnessDays) {

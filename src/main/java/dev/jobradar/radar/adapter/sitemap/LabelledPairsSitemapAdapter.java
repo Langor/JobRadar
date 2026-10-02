@@ -74,15 +74,4 @@ class LabelledPairsSitemapAdapter extends SitemapAdapter {
                 .collect(Collectors.joining("\n\n"));
         return text.isBlank() ? Optional.empty() : Optional.of(text);
     }
-
-    // The element whose own text is the label, and the value in the element after it.
-    private static Optional<String> label(Document document, String label) {
-        for (Element element : document.getElementsMatchingOwnText("^\\s*" + label + "\\s*:?\\s*$")) {
-            Element value = element.nextElementSibling();
-            if (value != null && !value.text().isBlank()) {
-                return Optional.of(value.text().strip());
-            }
-        }
-        return Optional.empty();
-    }
 }

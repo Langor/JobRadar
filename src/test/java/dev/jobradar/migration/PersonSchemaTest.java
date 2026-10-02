@@ -104,6 +104,19 @@ class PersonSchemaTest {
     }
 
     @Test
+    void refusesASecondSubscriptionOfOneIntentToOneChannel() {
+        long person = people.person();
+        long intent = people.intent(person, market.ruleSet("scoring_profile"), null);
+        long channel = people.channel(person);
+        people.subscription(person, intent, channel, null);
+        people.subscription(person, intent, people.channel(person), null);
+
+        // The import finds a subscription again by its intent and channel.
+        assertViolates(
+                "subscription_is_one_per_intent_and_channel", () -> people.subscription(person, intent, channel, null));
+    }
+
+    @Test
     void refusesTheSameEventTwiceForOneSubscription() {
         long person = people.person();
         long intent = people.intent(person, market.ruleSet("scoring_profile"), null);

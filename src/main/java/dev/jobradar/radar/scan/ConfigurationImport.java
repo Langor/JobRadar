@@ -145,7 +145,7 @@ public class ConfigurationImport {
             lines.add("Sources: " + companies.sources() + "; by state: " + companies.sourcesByState());
             lines.add("Person: " + intents.person().name().toLowerCase(Locale.ROOT) + "; intents: "
                     + intents.inserted() + " inserted, " + intents.updated() + " updated, " + intents.unchanged()
-                    + " unchanged");
+                    + " unchanged; subscriptions: " + intents.subscriptions());
             return lines;
         }
 

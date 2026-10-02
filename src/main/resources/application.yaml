@@ -13,3 +13,6 @@ jobradar:
   configuration:
     # The private configuration files: the working directory unless told otherwise (docs/design/configuration.md).
     dir: ${JOBRADAR_CONFIG_DIR:.}
+  telegram:
+    # The bot's token is the deployment's secret, from the environment only (ADR-0025).
+    bot-token: ${JOBRADAR_TELEGRAM_BOT_TOKEN:}

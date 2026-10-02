@@ -45,12 +45,7 @@ public class SourceInterpretation {
             Board board, RunId run, AttemptId attempt, Instant observedAt, Listing listing, boolean unchanged) {
         List<Postings.Recorded> recorded = postings.record(board.id(), run, listing.postings());
         boolean complete = listing.completeness() == Completeness.COMPLETE;
-        presence.observe(
-                board.id(),
-                attempt,
-                observedAt,
-                recorded.stream().map(Postings.Recorded::id).toList(),
-                complete);
+        presence.observe(board.id(), attempt, observedAt, recorded, complete);
         understanding.understand(board, recorded);
         AttemptOutcome outcome =
                 unchanged ? AttemptOutcome.NOT_MODIFIED : complete ? AttemptOutcome.OK_FULL : AttemptOutcome.OK_PARTIAL;

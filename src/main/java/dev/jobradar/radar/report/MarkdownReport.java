@@ -16,11 +16,16 @@ import java.util.stream.Collectors;
 
 /**
  * The report as Markdown: per intent an overview table and a card per vacancy whose score breaks down into its
- * terms, then what needs a look, what has no date, what was excluded and why, and the coverage of the run. The
- * model is rendered here and nowhere else, so a web page or a digest can render the same model later.
+ * terms, then what changed since the last review, what needs a look, what has no date, what was excluded and why, and
+ * the coverage of the run. Every list shows at most three vacancies of one employer, its best, and folds the rest
+ * away below it, so one employer's twenty similar postings do not bury everyone else's.
  */
 final class MarkdownReport {
 
+    // A posting first seen now but published longer ago than this is new to the system, not to the market (ADR-0016).
+    private static final Duration NEW_ON_THE_MARKET = Duration.ofDays(7);
+    // A posting no listing has shown for longer than this says so (ADR-0005 rule 7).
+    private static final Duration CONFIRMED_RECENTLY = Duration.ofDays(3);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
     private static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
@@ -62,6 +67,7 @@ final class MarkdownReport {
         line();
         line(report.matches().size() + " matches · " + report.look().size() + " to look at · "
                 + report.dateUnknown().size() + " without a date · "
+                + (report.changed().size() + report.gone().size()) + " changed or gone · "
                 + report.excluded().size() + " excluded · "
                 + report.outOfScope().values().stream()
                         .mapToInt(Integer::intValue)
@@ -76,6 +82,7 @@ final class MarkdownReport {
         line();
         Map<Long, List<String>> duplicates = duplicates(report);
         section("Matches", report.matches(), anchor + "m", duplicates);
+        changes(report);
         line("### Needs a look");
         line();
         line("Kept because an attribute that could exclude them is unknown (invariant 4), best score first.");
@@ -95,24 +102,96 @@ final class MarkdownReport {
         excluded(report);
     }
 
-    // A compact table for the sections read by scanning, not by card: the reason is the column that matters.
+    // A compact table for the sections read by scanning, not by card: the reason is the column that matters. An
+    // employer's best three are in the table, the rest of its vacancies folded away under it.
     private void list(List<IntentReport.Placed> placed) {
         if (placed.isEmpty()) {
             line("None.");
             line();
             return;
         }
-        line("| Score | Vacancy | Employer | Where | Level | Published | Why |");
-        line("|--:|---|---|---|---|---|---|");
-        for (IntentReport.Placed entry : placed) {
-            Vacancy vacancy = entry.vacancy();
-            line("| " + entry.score().total() + " | " + link(vacancy) + (entry.isNew() ? " *new*" : "") + " | "
-                    + cell(vacancy.employer().orElse("—")) + " | " + cell(where(vacancy)) + " | "
-                    + value(vacancy, "seniority", "?") + " | "
-                    + vacancy.published().map(this::shortDay).orElse("seen " + shortDay(vacancy.firstSeen())) + " | "
-                    + cell(String.join("; ", entry.reasons())) + " |");
+        List<EmployerGroups.Group<IntentReport.Placed>> groups =
+                EmployerGroups.of(placed, entry -> entry.vacancy().employer(), EmployerGroups.SHOWN);
+        listHeader();
+        for (EmployerGroups.Group<IntentReport.Placed> group : groups) {
+            group.shown().forEach(this::listRow);
+            if (!group.more().isEmpty()) {
+                line("| | *+" + group.more().size() + " more from " + cell(group.employer()) + ", below* | | | | | |");
+            }
         }
         line();
+        List<IntentReport.Placed> more =
+                groups.stream().flatMap(group -> group.more().stream()).toList();
+        if (!more.isEmpty()) {
+            line("<details><summary>More from the same employers (" + more.size() + ")</summary>");
+            line();
+            listHeader();
+            more.forEach(this::listRow);
+            line();
+            line("</details>");
+            line();
+        }
+    }
+
+    private void listHeader() {
+        line("| Score | Vacancy | Employer | Where | Level | Published | Why |");
+        line("|--:|---|---|---|---|---|---|");
+    }
+
+    private void listRow(IntentReport.Placed entry) {
+        Vacancy vacancy = entry.vacancy();
+        line("| " + entry.score().total() + " | " + link(vacancy) + marks(entry) + " | "
+                + cell(vacancy.employer().orElse("—")) + " | " + cell(where(vacancy)) + " | "
+                + value(vacancy, "seniority", "?") + " | "
+                + vacancy.published().map(this::shortDay).orElse("seen " + shortDay(vacancy.firstSeen())) + " | "
+                + cell(String.join("; ", entry.reasons())) + " |");
+    }
+
+    // New on the market, or only new to the system; and not confirmed lately, which a live posting would be.
+    private String marks(IntentReport.Placed entry) {
+        Vacancy vacancy = entry.vacancy();
+        List<String> marks = new ArrayList<>();
+        if (entry.isNew()) {
+            boolean old = vacancy.published()
+                    .filter(date -> date.isBefore(vacancy.firstSeen().minus(NEW_ON_THE_MARKET)))
+                    .isPresent();
+            marks.add(old ? "first seen now" : "new");
+        }
+        long unconfirmed = Duration.between(vacancy.lastConfirmed(), now).toDays();
+        if (vacancy.goneAt().isEmpty()
+                && Duration.between(vacancy.lastConfirmed(), now).compareTo(CONFIRMED_RECENTLY) > 0) {
+            marks.add("not confirmed for " + unconfirmed + " days");
+        }
+        return marks.isEmpty() ? "" : " *" + String.join(", ", marks) + "*";
+    }
+
+    // What came back, changed or went since the last review, among the vacancies the reader is shown (ADR-0016).
+    private void changes(IntentReport report) {
+        if (report.reviewedUpTo().isEmpty()) {
+            return;
+        }
+        line("### Changes since the last review");
+        line();
+        if (report.changed().isEmpty() && report.gone().isEmpty()) {
+            line("None.");
+            line();
+            return;
+        }
+        line("| Change | Score | Vacancy | Employer | Where |");
+        line("|---|--:|---|---|---|");
+        for (IntentReport.Placed entry : report.changed()) {
+            changeRow(entry.reasons().getFirst(), entry);
+        }
+        for (IntentReport.Placed entry : report.gone()) {
+            changeRow("gone " + entry.vacancy().goneAt().map(this::shortDay).orElse(""), entry);
+        }
+        line();
+    }
+
+    private void changeRow(String change, IntentReport.Placed entry) {
+        Vacancy vacancy = entry.vacancy();
+        line("| " + change + " | " + entry.score().total() + " | " + link(vacancy) + " | "
+                + cell(vacancy.employer().orElse("—")) + " | " + cell(where(vacancy)) + " |");
     }
 
     private static String link(Vacancy vacancy) {
@@ -130,21 +209,46 @@ final class MarkdownReport {
             line();
             return;
         }
+        List<EmployerGroups.Group<IntentReport.Placed>> groups =
+                EmployerGroups.of(placed, entry -> entry.vacancy().employer(), EmployerGroups.SHOWN);
+        List<IntentReport.Placed> carded = new ArrayList<>();
         line("| # | Score | Vacancy | Employer | Where | Published |");
         line("|--:|--:|---|---|---|---|");
-        for (int index = 0; index < placed.size(); index++) {
-            IntentReport.Placed entry = placed.get(index);
-            Vacancy vacancy = entry.vacancy();
-            line("| " + (index + 1) + " | " + entry.score().total() + " | [" + cell(vacancy.title()) + "](#" + anchor
-                    + "-"
-                    + (index + 1) + ")" + (entry.isNew() ? " *new*" : "") + " | "
-                    + cell(vacancy.employer().orElse("—"))
-                    + " | " + cell(where(vacancy)) + " | "
-                    + vacancy.published().map(this::shortDay).orElse("?") + " |");
+        for (EmployerGroups.Group<IntentReport.Placed> group : groups) {
+            for (IntentReport.Placed entry : group.shown()) {
+                carded.add(entry);
+                int number = carded.size();
+                Vacancy vacancy = entry.vacancy();
+                line("| " + number + " | " + entry.score().total() + " | [" + cell(vacancy.title()) + "](#" + anchor
+                        + "-" + number + ")" + marks(entry) + " | "
+                        + cell(vacancy.employer().orElse("—"))
+                        + " | " + cell(where(vacancy)) + " | "
+                        + vacancy.published().map(this::shortDay).orElse("?") + " |");
+            }
+            if (!group.more().isEmpty()) {
+                line("| | | *+" + group.more().size() + " more from " + cell(group.employer()) + ", below* | | | |");
+            }
         }
         line();
-        for (int index = 0; index < placed.size(); index++) {
-            card(placed.get(index), anchor + "-" + (index + 1), index + 1, duplicates);
+        List<EmployerGroups.Group<IntentReport.Placed>> folded =
+                groups.stream().filter(group -> !group.more().isEmpty()).toList();
+        if (!folded.isEmpty()) {
+            line("<details><summary>More from the same employers ("
+                    + folded.stream().mapToInt(group -> group.more().size()).sum() + ")</summary>");
+            line();
+            for (EmployerGroups.Group<IntentReport.Placed> group : folded) {
+                line("- **" + group.employer() + ":** "
+                        + group.more().stream()
+                                .map(entry -> link(entry.vacancy()) + " ("
+                                        + entry.score().total() + ")")
+                                .collect(Collectors.joining(", ")));
+            }
+            line();
+            line("</details>");
+            line();
+        }
+        for (int index = 0; index < carded.size(); index++) {
+            card(carded.get(index), anchor + "-" + (index + 1), index + 1, duplicates);
         }
     }
 
@@ -317,7 +421,7 @@ final class MarkdownReport {
         return fold;
     }
 
-    private static String where(Vacancy vacancy) {
+    static String where(Vacancy vacancy) {
         List<String> cities =
                 vacancy.values("city").stream().map(MarkdownReport::title).toList();
         String place = !cities.isEmpty()

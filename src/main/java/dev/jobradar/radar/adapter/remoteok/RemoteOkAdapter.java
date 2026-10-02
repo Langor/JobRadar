@@ -7,6 +7,7 @@ import dev.jobradar.radar.adapter.Html;
 import dev.jobradar.radar.adapter.Json;
 import dev.jobradar.radar.adapter.Links;
 import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.adapter.Mojibake;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.posting.PostingDraft;
@@ -14,6 +15,7 @@ import dev.jobradar.radar.posting.PostingField;
 import dev.jobradar.radar.posting.SeenPosting;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -40,20 +42,22 @@ class RemoteOkAdapter extends FeedAdapter {
             if (job.has("legal")) {
                 continue;
             }
-            PostingDraft draft = PostingDraft.titled(Json.require(job, "position"))
+            PostingDraft draft = PostingDraft.titled(Mojibake.repaired(Json.require(job, "position")))
                     .withUrl(Json.text(job, "url").flatMap(Links::absolute).orElse(null))
-                    .withLocations(Json.text(job, "location").map(List::of).orElse(List.of()))
-                    .withDescription(
-                            Json.text(job, "description").map(Html::text).orElse(null))
-                    .withEmployer(Json.text(job, "company").orElse(null))
+                    .withLocations(text(job, "location").map(List::of).orElse(List.of()))
+                    .withDescription(text(job, "description").map(Html::text).orElse(null))
+                    .withEmployer(text(job, "company").orElse(null))
                     .withPublished(Json.text(job, "date").flatMap(Dates::parse), PostingDraft.DateSource.PROVIDER_FIELD)
                     .withField(PostingField.WORKPLACE, "remote")
-                    .withField(
-                            PostingField.REMOTE_SCOPE,
-                            Json.text(job, "location").orElse(null));
+                    .withField(PostingField.REMOTE_SCOPE, text(job, "location").orElse(null));
             postings.add(
                     SeenPosting.read(Json.require(job, "id"), draft, listing.requireSnapshot(), listing.receivedAt()));
         }
         return Listing.structurallyPartial(postings);
+    }
+
+    // The feed escapes UTF-8 that was taken for Latin-1 once, field by field: "Mecánico" arrives as "MecÃ¡nico".
+    private static Optional<String> text(JsonNode job, String field) {
+        return Json.text(job, field).map(Mojibake::repaired);
     }
 }

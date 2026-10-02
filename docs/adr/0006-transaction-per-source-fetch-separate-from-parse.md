@@ -76,3 +76,20 @@ archive on its own; parse from the archive, outside a transaction too; then one 
 a separate component whose transactional method records postings, content versions, observations, attributes,
 skills, scores and the adapter's verdict together. A parse error is recorded as its own verdict, with nothing else
 written. A rebuild applies postings, content and interpretation only: presence was counted when the attempt ran.
+
+## Addendum, 2026-10-02: commits bounded, a schedule settled and deferred
+
+Rebuilding under new attribute rules derives every content version again, and a large board's interpretation commit
+then held its connection longer than the pool lets the other boards wait for one. At most four interpretation commits
+run at once (`jobradar.scan.interpretations-at-once`), and the boards behind them wait on a semaphore without a timeout,
+leaving connections for the intake commits. The same rebuild found a second starvation: reading an archived body loaded
+its host's dictionary inside the row mapper, holding one connection while asking for another; the row is now read
+first and unpacked after its connection is returned.
+
+A run is followed by its digest (ADR-0016 addendum of 2026-10-02), and `--jobradar.scan.mode=deliver` sends what waits
+in the queue without polling; a digest not delivered ends the process with status 1, so whatever started it can tell.
+A rebuild never delivers.
+
+The schedule is settled — weekdays at 11:00, Europe/Bucharest, when the owner reads — and deferred with the deployment:
+with no host running the application all day, an in-process scheduler would fire into nothing. Runs are started by
+hand meanwhile. With a schedule, ADR-0005's threshold of three complete listings means three working days.

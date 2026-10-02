@@ -54,6 +54,8 @@ class ArchitectureRulesTest {
     private static final String FETCH = "dev.jobradar.harvest.fetch..";
     private static final String ADAPTERS = "dev.jobradar.radar.adapter..";
     private static final String WEB = "dev.jobradar.radar.web..";
+    // The one class besides harvesting that may reach the network, to deliver a digest (ADR-0025).
+    private static final String DELIVERY = "dev.jobradar.radar.notify.TelegramBotApi";
 
     // Anything that could open a connection to a third-party host. The typed Elasticsearch client is absent
     // on purpose, because Boot builds it for the system's own index; its low-level client, which could be
@@ -112,16 +114,30 @@ class ArchitectureRulesTest {
     }
 
     @ArchTest
-    void onlyHarvestFetchReachesTheNetwork(JavaClasses imported) {
+    void onlyHarvestFetchAndDeliveryReachTheNetwork(JavaClasses imported) {
         noClasses()
                 .that()
                 .resideOutsideOfPackage(FETCH)
+                .and()
+                .doNotHaveFullyQualifiedName(DELIVERY)
                 .should()
                 .dependOnClassesThat(NETWORK_CLIENTS)
                 .orShould()
                 .callMethod(URL.class, "openStream")
                 .because("politeness, robots.txt and host limits hold only if nothing else reaches third-party"
-                        + " hosts (invariant 1, ADR-0011 rule 4)")
+                        + " hosts (invariant 1, ADR-0011 rule 4); delivery is the one named exception (ADR-0025)")
+                .check(imported);
+    }
+
+    @ArchTest
+    void theDeliveryClientKnowsNothingOfHarvesting(JavaClasses imported) {
+        noClasses()
+                .that()
+                .haveFullyQualifiedName(DELIVERY)
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(HARVEST)
+                .because("delivery is not harvesting: no archive, no politeness, no robots.txt (ADR-0025)")
                 .check(imported);
     }
 
