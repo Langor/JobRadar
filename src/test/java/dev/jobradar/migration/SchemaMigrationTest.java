@@ -68,6 +68,7 @@ class SchemaMigrationTest {
                         "posting_link",
                         "posting_content",
                         "observation",
+                        "presence_event",
                         "attribute",
                         "skill_mention",
                         "score",

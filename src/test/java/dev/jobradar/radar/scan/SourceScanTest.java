@@ -83,6 +83,14 @@ class SourceScanTest {
                         SELECT count(*) FROM radar.observation o JOIN radar.posting p ON p.id = o.posting_id
                         WHERE p.board_id = :board""", registered)).isEqualTo(6);
         assertThat(count("""
+                        SELECT count(*) FROM radar.presence_event e JOIN radar.posting p ON p.id = e.posting_id
+                        WHERE p.board_id = :board AND e.kind = 'appeared'""", registered))
+                .as("three postings appeared in the first read, and the second read changed nothing")
+                .isEqualTo(3);
+        assertThat(count("""
+                        SELECT count(*) FROM radar.presence_event e JOIN radar.posting p ON p.id = e.posting_id
+                        WHERE p.board_id = :board""", registered)).isEqualTo(3);
+        assertThat(count("""
                         SELECT count(DISTINCT a.posting_content_id) FROM radar.attribute a
                         JOIN radar.posting_content c ON c.id = a.posting_content_id
                         JOIN radar.posting p ON p.id = c.posting_id
@@ -116,6 +124,7 @@ class SourceScanTest {
                 "DELETE FROM radar.attribute WHERE posting_content_id IN (" + contents + ")",
                 "DELETE FROM radar.posting_flag WHERE posting_id IN (" + postings + ")",
                 "DELETE FROM radar.observation WHERE posting_id IN (" + postings + ")",
+                "DELETE FROM radar.presence_event WHERE posting_id IN (" + postings + ")",
                 "DELETE FROM radar.posting_content WHERE posting_id IN (" + postings + ")",
                 "DELETE FROM radar.posting WHERE board_id IN (" + boardsOfThisHost + ")",
                 "DELETE FROM radar.board WHERE id IN (" + boardsOfThisHost + ")",

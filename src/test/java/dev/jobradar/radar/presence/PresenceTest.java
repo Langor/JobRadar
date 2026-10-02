@@ -16,6 +16,8 @@ import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.RadarRows;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,6 +47,8 @@ class PresenceTest {
 
     private RadarRows rows;
     private RadarRows.Registered board;
+    private SnapshotId snapshot;
+    private AttemptId first;
     private PostingId stays;
     private PostingId leaves;
 
@@ -52,31 +56,27 @@ class PresenceTest {
     void aBoardWithTwoPostings() {
         rows = new RadarRows(jdbc);
         board = rows.board(URI.create("https://boards.example.org/"), "feedvendor");
-        SnapshotId snapshot = snapshots.store(
+        snapshot = snapshots.store(
                 UUID.randomUUID().toString().getBytes(UTF_8),
                 Optional.empty(),
                 Optional.empty(),
                 Host.of(URI.create("https://boards.example.org/")));
-        RunId run = rows.run();
-        List<Postings.Recorded> recorded = postings.record(
-                board.board(),
-                run,
-                List.of(
-                        SeenPosting.read("stays", PostingDraft.titled("Java Developer"), snapshot, READ),
-                        SeenPosting.read("leaves", PostingDraft.titled("Kotlin Developer"), snapshot, READ)));
+        List<Postings.Recorded> recorded =
+                record(PostingDraft.titled("Java Developer"), PostingDraft.titled("Kotlin Developer"));
         stays = recorded.get(0).id();
         leaves = recorded.get(1).id();
-        presence.observe(board.board(), attempt(), READ, List.of(stays, leaves), true);
+        first = attempt();
+        presence.observe(board.board(), first, READ, recorded, true);
     }
 
     @Test
     void countsAPostingMissingOnlyFromACompleteListing() {
-        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), List.of(stays), false);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), seen(stays), false);
         assertThat(streak(leaves))
                 .as("a partial listing is no evidence of absence (invariant 3)")
                 .isZero();
 
-        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), List.of(stays), true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays), true);
         assertThat(streak(leaves)).isEqualTo(1);
         assertThat(streak(stays)).isZero();
     }
@@ -84,7 +84,7 @@ class PresenceTest {
     @Test
     void endsAPostingAfterThreeCompleteListingsWithoutIt() {
         for (int run = 1; run <= 3; run++) {
-            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), List.of(stays), true);
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true);
         }
 
         assertThat(state(leaves)).isEqualTo("gone");
@@ -94,18 +94,93 @@ class PresenceTest {
     @Test
     void bringsAReturningPostingBackAsTheSamePosting() {
         for (int run = 1; run <= 3; run++) {
-            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), List.of(stays), true);
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true);
         }
 
-        presence.observe(board.board(), attempt(), READ.plusSeconds(4 * 3600), List.of(stays, leaves), true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(4 * 3600), seen(stays, leaves), true);
 
         // ADR-0005 rule 6: reappearance is not a new entity.
         assertThat(state(leaves)).isEqualTo("active");
         assertThat(streak(leaves)).isZero();
     }
 
+    @Test
+    void recordsWhatAppearedWithTheVersionItAppearedIn() {
+        assertThat(events(stays)).containsExactly("appeared with content");
+        assertThat(events(leaves)).containsExactly("appeared with content");
+        assertThat(eventsOf(first)).isEqualTo(2);
+    }
+
+    @Test
+    void recordsADisappearanceOnceAndAReturnAfterIt() {
+        for (int run = 1; run <= 4; run++) {
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true);
+        }
+        presence.observe(board.board(), attempt(), READ.plusSeconds(5 * 3600), seen(stays, leaves), true);
+
+        assertThat(events(leaves))
+                .as("gone on the third complete listing without it, not again on the fourth (ADR-0016 point 3)")
+                .containsExactly("appeared with content", "disappeared", "reappeared");
+        assertThat(events(stays)).containsExactly("appeared with content");
+    }
+
+    @Test
+    void recordsNoDisappearanceFromAPartialListing() {
+        for (int run = 1; run <= 4; run++) {
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), false);
+        }
+
+        assertThat(events(leaves)).as("invariant 3").containsExactly("appeared with content");
+    }
+
+    @Test
+    void recordsAChangeOfContentButNotAFirstDescription() {
+        List<Postings.Recorded> described =
+                record(PostingDraft.titled("Java Developer").withDescription("Java and Spring."));
+        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), described, true);
+        assertThat(events(stays))
+                .as("a description read from the posting's own page after the listing named it is not a change")
+                .containsExactly("appeared with content");
+
+        List<Postings.Recorded> rewritten =
+                record(PostingDraft.titled("Java Developer").withDescription("Java, Spring and Kafka."));
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), rewritten, true);
+
+        assertThat(events(stays)).containsExactly("appeared with content", "changed with content");
+    }
+
+    private List<Postings.Recorded> record(PostingDraft... drafts) {
+        String[] ids = {"stays", "leaves"};
+        List<SeenPosting> seen = new ArrayList<>();
+        for (int i = 0; i < drafts.length; i++) {
+            seen.add(SeenPosting.read(ids[i], drafts[i], snapshot, READ));
+        }
+        RunId run = rows.run();
+        return postings.record(board.board(), run, seen);
+    }
+
+    private static List<Postings.Recorded> seen(PostingId... ids) {
+        return Arrays.stream(ids)
+                .map(id -> new Postings.Recorded(id, "id-" + id.value(), false, Optional.empty(), false))
+                .toList();
+    }
+
     private AttemptId attempt() {
         return rows.attempt(rows.run(), board.source());
+    }
+
+    private List<String> events(PostingId posting) {
+        String sql = """
+                SELECT kind || CASE WHEN content_id IS NULL THEN '' ELSE ' with content' END
+                FROM radar.presence_event WHERE posting_id = :id ORDER BY occurred_at, id""";
+        return jdbc.sql(sql).param("id", posting.value()).query(String.class).list();
+    }
+
+    private int eventsOf(AttemptId attempt) {
+        return jdbc.sql("SELECT count(*) FROM radar.presence_event WHERE fetch_attempt_id = :attempt")
+                .param("attempt", attempt.value())
+                .query(Integer.class)
+                .single();
     }
 
     private int streak(PostingId posting) {

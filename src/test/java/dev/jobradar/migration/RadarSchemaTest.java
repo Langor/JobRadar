@@ -177,6 +177,38 @@ class RadarSchemaTest {
     }
 
     @Test
+    void refusesADisappearanceThatNamesAContentVersion() {
+        Market market = rows.market();
+        long attempt = rows.fetchAttempt(market.run(), rows.source());
+        insertEvent(market.posting(), attempt, "appeared", market.content());
+        insertEvent(market.posting(), attempt, "disappeared", null);
+
+        // What disappears is the posting, not one of its versions.
+        assertViolates(
+                "presence_event_content_fits_its_kind",
+                () -> insertEvent(market.posting(), attempt, "reappeared", market.content()));
+    }
+
+    @Test
+    void refusesAChangeWithoutItsContentVersion() {
+        Market market = rows.market();
+
+        assertViolates(
+                "presence_event_content_fits_its_kind",
+                () -> insertEvent(market.posting(), rows.fetchAttempt(market.run(), rows.source()), "changed", null));
+    }
+
+    @Test
+    void refusesAnEventOnAnotherPostingsContent() {
+        Market market = rows.market();
+        long other = rows.posting(market.board(), market.run());
+
+        assertViolates(
+                "presence_event_content_is_its_postings",
+                () -> insertEvent(other, rows.fetchAttempt(market.run(), rows.source()), "changed", market.content()));
+    }
+
+    @Test
     void refusesContentThatWasNotParsedFromASnapshot() {
         Market market = rows.market();
 
@@ -406,6 +438,19 @@ class RadarSchemaTest {
                 .param("from", from)
                 .param("to", to)
                 .param("createdAt", NOON)
+                .update();
+    }
+
+    private void insertEvent(long posting, long attempt, String kind, Long content) {
+        String sql = """
+                INSERT INTO radar.presence_event (posting_id, fetch_attempt_id, kind, content_id, occurred_at)
+                VALUES (:posting, :attempt, :kind, :content, :occurredAt)""";
+        jdbc.sql(sql)
+                .param("posting", posting)
+                .param("attempt", attempt)
+                .param("kind", kind)
+                .param("content", content)
+                .param("occurredAt", NOON)
                 .update();
     }
 
