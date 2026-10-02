@@ -1,0 +1,59 @@
+package dev.jobradar.radar.notify;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * What a queued notification says, as its payload stores it: a vacancy one subscription delivers, or the line of a
+ * run that a digest opens with. The payload is a copy of what the vacancy was when it was queued, so a message says
+ * what made it a find even if the posting changes before the message goes.
+ */
+final class Notes {
+
+    static final String VACANCY = "vacancy";
+    static final String RUN = "run";
+
+    private Notes() {}
+
+    /**
+     * One vacancy to deliver.
+     *
+     * @param section {@code match}, or {@code look} for one with an attribute unknown, delivered as "maybe"
+     * @param published the day of its real publication, ISO
+     * @param event {@code appeared} or {@code crossed} (ADR-0016 point 5)
+     */
+    record VacancyNote(
+            String kind,
+            String intent,
+            long run,
+            String section,
+            long posting,
+            String title,
+            String url,
+            String employer,
+            String where,
+            int score,
+            String published,
+            List<String> unknown,
+            String event) {
+
+        VacancyNote {
+            Objects.requireNonNull(title, "title");
+            unknown = unknown == null ? List.of() : List.copyOf(unknown);
+        }
+    }
+
+    /**
+     * The run a digest reports on, one per subscription and run, so a run with nothing new still says so — silently —
+     * and silence means something broke.
+     *
+     * @param failed the boards the run could not read
+     * @param undated new vacancies without a publication date, said as a number and left to the report
+     */
+    record RunNote(String kind, String intent, long run, String at, int boards, List<String> failed, int undated) {
+
+        RunNote {
+            failed = failed == null ? List.of() : List.copyOf(failed);
+        }
+    }
+}
