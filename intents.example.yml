@@ -1,10 +1,17 @@
-# An example of intents.yml: who searches and for what (ADR-0015). The real file is private. A person is found by
-# a key they choose and never change; an address to deliver to or a way to sign in is not an identity and does
-# not belong here. Each intent ranks by a profile of scoring-profile.yml, by name, and follows its latest version.
+# An example of intents.yml: who searches, for what, and where the finds are delivered (ADR-0015, ADR-0016). The real
+# file is private. A person is found by a key they choose and never change; an address to deliver to is a channel,
+# not an identity, and replacing it moves the subscriptions with it. Each intent ranks by a profile of
+# scoring-profile.yml, by name, and follows its latest version.
 
 person:
   key: owner
   display-name: Example Owner
+  # One channel of each kind. A Telegram channel is the id of the chat the bot writes to: send the bot /start, then
+  # read the chat id from the Bot API's getUpdates. The bot's token is not here: it is the deployment's secret, in
+  # JOBRADAR_TELEGRAM_BOT_TOKEN (ADR-0025).
+  channels:
+    - kind: telegram
+      address: "123456789"
 
 intents:
   - name: city-hybrid
@@ -17,7 +24,13 @@ intents:
       work-arrangements: [onsite, hybrid]
       employment-types: [permanent]
       role-families: [backend, fullstack]
-      languages: [en]
+      languages: [en]                # a vacancy that requires another language, or is written in one, is excluded
+    # After each run, a digest of the vacancies that score at least min-score and were really published within
+    # max-age-days: the matches, and the ones that need a look as "maybe".
+    subscriptions:
+      - channel: telegram
+        min-score: 20
+        max-age-days: 7
 
   - name: remote-europe
     profile: remote-europe
@@ -28,3 +41,7 @@ intents:
       employment-types: [b2b, fixed_term]
       role-families: [backend]
       languages: [en]
+    subscriptions:
+      - channel: telegram
+        min-score: 15
+        max-age-days: 7

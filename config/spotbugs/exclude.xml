@@ -30,6 +30,7 @@
             <Field type="dev.jobradar.radar.posting.Postings"/>
             <Field type="dev.jobradar.radar.report.Reports"/>
             <Field type="dev.jobradar.radar.adapter.Body"/>
+            <Field type="dev.jobradar.radar.person.IntentImport"/>
         </Or>
     </Match>
 </FindBugsFilter>

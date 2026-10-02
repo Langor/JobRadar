@@ -6,6 +6,7 @@ import dev.jobradar.radar.person.IntentFile.IntentEntry;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,9 +18,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Imports the owner and their intents idempotently: the person by key, an intent by its name within the person.
- * Nothing is deleted — an intent the file no longer lists stays and is reported — and the watermark an intent keeps
- * of what its owner last reviewed is never touched, because it advances only on an explicit act (ADR-0016).
+ * Imports the owner, their channels and their intents idempotently: the person by key, an intent by its name within
+ * the person, a channel by its kind and address, a subscription by its intent and the kind of its channel. No intent
+ * is deleted — one the file no longer lists stays and is reported — and neither watermark is touched: what the owner
+ * last reviewed advances only on an explicit act, what was last delivered only on delivery (ADR-0016). A channel whose
+ * address changed is a new channel, and its subscriptions move to it with their watermark; a subscription the file no
+ * longer lists stops, and keeps what it sent.
  */
 @Component
 public class IntentImport {
@@ -66,6 +70,13 @@ public class IntentImport {
                 case UNCHANGED -> unchanged++;
             }
         }
+        Map<ChannelKind, Long> channels =
+                importChannels(person.id(), file.person().channels());
+        int subscriptions = 0;
+        for (IntentEntry intent : file.intents()) {
+            subscriptions += importSubscriptions(person.id(), intent, channels);
+        }
+        removeUnusedChannels(person.id(), channels);
         List<String> names = file.intents().stream().map(IntentEntry::name).toList();
         String notInFile = """
                 SELECT name FROM person.intent
@@ -80,7 +91,112 @@ public class IntentImport {
                         .param("person", person.id())
                         .param("names", names.toArray(String[]::new))
                         .query(String.class)
-                        .list());
+                        .list(),
+                subscriptions);
+    }
+
+    /**
+     * Marks a channel as reached: delivery succeeded on it once. The writer of person.delivery_channel is this
+     * package, so delivery asks it (ADR-0023).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reached(long channel) {
+        String sql = """
+                UPDATE person.delivery_channel SET verified_at = :at
+                WHERE id = :channel AND verified_at IS NULL""";
+        jdbc.sql(sql)
+                .param("at", OffsetDateTime.now(clock))
+                .param("channel", channel)
+                .update();
+    }
+
+    private Map<ChannelKind, Long> importChannels(long person, List<IntentFile.ChannelEntry> entries) {
+        Map<ChannelKind, Long> ids = new EnumMap<>(ChannelKind.class);
+        for (IntentFile.ChannelEntry channel : entries) {
+            String insert = """
+                    INSERT INTO person.delivery_channel (person_id, kind, address)
+                    VALUES (:person, :kind, :address)
+                    ON CONFLICT (person_id, kind, address) DO NOTHING""";
+            String kind = channel.kind().name().toLowerCase(Locale.ROOT);
+            jdbc.sql(insert)
+                    .param("person", person)
+                    .param("kind", kind)
+                    .param("address", channel.address())
+                    .update();
+            String find = """
+                    SELECT id FROM person.delivery_channel
+                    WHERE person_id = :person AND kind = :kind AND address = :address""";
+            ids.put(
+                    channel.kind(),
+                    jdbc.sql(find)
+                            .param("person", person)
+                            .param("kind", kind)
+                            .param("address", channel.address())
+                            .query(Long.class)
+                            .single());
+        }
+        return ids;
+    }
+
+    // One subscription per intent and kind of channel: an existing one follows its kind to the channel's current
+    // address, keeping the run it last delivered; the ones the file no longer lists stop.
+    private int importSubscriptions(long person, IntentEntry intent, Map<ChannelKind, Long> channels) {
+        long intentId = jdbc.sql("SELECT id FROM person.intent WHERE person_id = :person AND name = :name")
+                .param("person", person)
+                .param("name", intent.name())
+                .query(Long.class)
+                .single();
+        List<String> kinds = new ArrayList<>();
+        for (IntentFile.SubscriptionEntry subscription : intent.subscriptions()) {
+            String kind = subscription.channel().name().toLowerCase(Locale.ROOT);
+            kinds.add(kind);
+            String update = """
+                    UPDATE person.subscription s
+                    SET channel_id = :channel, min_score = :minScore, max_age_days = :maxAgeDays, active = true
+                    FROM person.delivery_channel c
+                    WHERE c.id = s.channel_id AND s.intent_id = :intent AND c.kind = :kind""";
+            int moved = jdbc.sql(update)
+                    .param("channel", channels.get(subscription.channel()))
+                    .param("minScore", subscription.minScore())
+                    .param("maxAgeDays", subscription.maxAgeDays())
+                    .param("intent", intentId)
+                    .param("kind", kind)
+                    .update();
+            if (moved == 0) {
+                String insert = """
+                        INSERT INTO person.subscription (person_id, intent_id, channel_id, min_score, max_age_days,
+                                                         mode, schedule)
+                        VALUES (:person, :intent, :channel, :minScore, :maxAgeDays, 'digest', 'after_run')""";
+                jdbc.sql(insert)
+                        .param("person", person)
+                        .param("intent", intentId)
+                        .param("channel", channels.get(subscription.channel()))
+                        .param("minScore", subscription.minScore())
+                        .param("maxAgeDays", subscription.maxAgeDays())
+                        .update();
+            }
+        }
+        String stop = """
+                UPDATE person.subscription s SET active = false
+                FROM person.delivery_channel c
+                WHERE c.id = s.channel_id AND s.intent_id = :intent AND s.active AND NOT (c.kind = ANY(:kinds))""";
+        jdbc.sql(stop)
+                .param("intent", intentId)
+                .param("kinds", kinds.toArray(String[]::new))
+                .update();
+        return intent.subscriptions().size();
+    }
+
+    // A replaced address is a channel nothing uses any more, and goes; one a stopped subscription still names stays.
+    private void removeUnusedChannels(long person, Map<ChannelKind, Long> kept) {
+        String sql = """
+                DELETE FROM person.delivery_channel c
+                WHERE c.person_id = :person AND NOT (c.id = ANY(:kept))
+                  AND NOT EXISTS (SELECT 1 FROM person.subscription s WHERE s.channel_id = c.id)""";
+        jdbc.sql(sql)
+                .param("person", person)
+                .param("kept", kept.values().toArray(Long[]::new))
+                .update();
     }
 
     private Written upsertPerson(IntentFile.PersonEntry person) {
@@ -141,8 +257,12 @@ public class IntentImport {
         UNCHANGED
     }
 
-    /** What an import did to the person and their intents, and which stored intents the file no longer lists. */
-    public record Summary(Change person, int inserted, int updated, int unchanged, List<String> intentsNotInFile) {
+    /**
+     * What an import did to the person and their intents, which stored intents the file no longer lists, and how many
+     * subscriptions it holds.
+     */
+    public record Summary(
+            Change person, int inserted, int updated, int unchanged, List<String> intentsNotInFile, int subscriptions) {
 
         public Summary {
             intentsNotInFile = List.copyOf(intentsNotInFile);
