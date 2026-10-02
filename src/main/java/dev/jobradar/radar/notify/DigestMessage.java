@@ -16,15 +16,20 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * One digest as the text of a Telegram message (ADR-0016): the run it follows, then per intent its new matches and
- * the ones worth a look, an employer's best three of each, and how many new ones have no date. Formatted in the HTML
- * subset the Bot API accepts and cut between vacancies when it outgrows one message.
+ * One digest as the text of a Telegram message (ADR-0016): the run it follows, then per intent its counts and, folded
+ * into quotes the reader expands, its new matches and the ones worth a look, an employer's best three of each, and how
+ * many new ones have no date. Formatted in the HTML subset the Bot API accepts and cut between quotes when it outgrows
+ * one message.
  */
 final class DigestMessage {
 
     // The API takes 4096 characters a message; the margin leaves room for what escaping adds.
     static final int MESSAGE_LIMIT = 3800;
     private static final int PER_SECTION = 15;
+    // Room in a message for the run's line and an intent's heading beside the longest quote.
+    private static final int QUOTE_LIMIT = MESSAGE_LIMIT - 400;
+    private static final String QUOTE_OPEN = "<blockquote expandable>";
+    private static final String QUOTE_CLOSE = "</blockquote>";
     private static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
@@ -88,10 +93,10 @@ final class DigestMessage {
                 ? "nothing new"
                 : matches.size() + " new" + (maybe.isEmpty() ? "" : ", " + maybe.size() + " maybe");
         blocks.add("\n<b>" + escape(name) + "</b> · " + count);
-        blocks.addAll(section(matches));
+        blocks.addAll(quoted(section(matches)));
         if (!maybe.isEmpty()) {
             blocks.add("<b>Maybe</b>");
-            blocks.addAll(section(maybe));
+            blocks.addAll(quoted(section(maybe)));
         }
         if (undated > 0) {
             blocks.add("<i>+" + undated + " new without a date, see the report</i>");
@@ -124,6 +129,27 @@ final class DigestMessage {
             blocks.add("<i>+" + left + " more in the report</i>");
         }
         return blocks;
+    }
+
+    // A section folds into a quote the reader expands, so the digest opens on its counts. A quote cannot be cut between
+    // two messages, so a section too long for one is several quotes.
+    private static List<String> quoted(List<String> lines) {
+        List<String> quotes = new ArrayList<>();
+        StringBuilder quote = new StringBuilder();
+        for (String line : lines) {
+            if (quote.length() > 0 && quote.length() + 1 + line.length() > QUOTE_LIMIT) {
+                quotes.add(QUOTE_OPEN + quote + QUOTE_CLOSE);
+                quote.setLength(0);
+            }
+            if (quote.length() > 0) {
+                quote.append('\n');
+            }
+            quote.append(line);
+        }
+        if (quote.length() > 0) {
+            quotes.add(QUOTE_OPEN + quote + QUOTE_CLOSE);
+        }
+        return quotes;
     }
 
     private static String vacancy(Notes.VacancyNote note) {

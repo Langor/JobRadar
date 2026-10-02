@@ -92,7 +92,8 @@ below the threshold and later crosses it, or the other way round. One notificati
 whatever made it one, is what point 5 means by "the first time"; the event is kept in the notification's payload.
 
 **One message per channel per run**, opened by the run's line — boards read, boards failed — then each intent's new
-matches and maybes, an employer's best three of each, at most fifteen, the rest counted. A run with nothing new still
+matches and maybes, an employer's best three of each, at most fifteen, the rest counted. Each section is folded into a
+quote the reader expands, so the message opens on the counts. A run with nothing new still
 sends its line, silently: with a digest after every run, silence would otherwise be indistinguishable from a broken
 run. The first digest of a subscription takes everything that qualifies now, since it has delivered nothing.
 

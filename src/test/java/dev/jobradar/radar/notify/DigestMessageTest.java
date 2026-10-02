@@ -27,12 +27,12 @@ class DigestMessageTest {
                 .satisfies(text -> assertThat(text)
                         .startsWith("<b>JobRadar</b> · run 12 · 2 Oct 11:04\n"
                                 + "52 of 53 boards read · failed: sitemap:example")
-                        .contains("<b>bucharest</b> · 1 new, 1 maybe")
+                        .contains("<b>bucharest</b> · 1 new, 1 maybe\n<blockquote expandable>46 <a href=")
                         .contains(
                                 "46 <a href=\"https://boards.example.org/1\">Senior Java &lt;Backend&gt; &amp; Cloud</a>")
-                        .contains(
-                                "<b>Maybe</b>\n43 <a href=\"https://boards.example.org/2\">Senior Full-Stack Engineer</a>"
-                                        + " · level unknown\nING Hubs Romania · Bucharest, hybrid · 30 Sep")
+                        .contains("<b>Maybe</b>\n<blockquote expandable>43 <a href=\"https://boards.example.org/2\">"
+                                + "Senior Full-Stack Engineer</a> · level unknown\n"
+                                + "ING Hubs Romania · Bucharest, hybrid · 30 Sep</blockquote>")
                         .contains("<i>+2 new without a date, see the report</i>")
                         .contains("<b>remote</b> · nothing new"));
     }
@@ -76,6 +76,20 @@ class DigestMessageTest {
     }
 
     @Test
+    void foldsEachSectionIntoAQuoteTheReaderExpands() {
+        List<Notes.VacancyNote> notes = List.of(
+                vacancy(1, "bucharest", "match", 30, "Inetum", "Senior Java Developer"),
+                vacancy(2, "bucharest", "match", 25, "Endava", "Java Developer"));
+
+        String text =
+                DigestMessage.render(notes, List.of(BUCHAREST_RUN)).parts().getFirst();
+
+        // The counts stay visible; the vacancies of a section are one quote, opened on demand.
+        assertThat(text.split("<blockquote expandable>", -1)).hasSize(2);
+        assertThat(text).contains("Endava · Bucharest, hybrid · 30 Sep</blockquote>");
+    }
+
+    @Test
     void cutsALongDigestBetweenVacancies() {
         List<Notes.VacancyNote> notes = new ArrayList<>();
         for (int i = 1; i <= 15; i++) {
@@ -88,6 +102,10 @@ class DigestMessageTest {
         assertThat(parts)
                 .allSatisfy(part -> assertThat(part.length()).isLessThanOrEqualTo(DigestMessage.MESSAGE_LIMIT));
         assertThat(parts).allSatisfy(part -> assertThat(part).doesNotEndWith("<a"));
+        // A quote is never cut between two messages: each opens and closes in its own.
+        assertThat(parts)
+                .allSatisfy(part -> assertThat(part.split("<blockquote expandable>", -1).length)
+                        .isEqualTo(part.split("</blockquote>", -1).length));
     }
 
     private static Notes.VacancyNote vacancy(
