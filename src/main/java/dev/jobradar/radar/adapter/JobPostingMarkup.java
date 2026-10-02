@@ -52,7 +52,7 @@ public final class JobPostingMarkup {
         for (Element script : page.select("script[type=application/ld+json]")) {
             JsonNode tree;
             try {
-                tree = LENIENT.readTree(script.data());
+                tree = LENIENT.readTree(Mojibake.repaired(script.data()));
             } catch (JacksonException e) {
                 continue;
             }
@@ -254,13 +254,26 @@ public final class JobPostingMarkup {
                     locations.add(String.join(", ", parts));
                     named = true;
                 }
-                country.flatMap(Countries::iso2).ifPresent(countries::add);
+                country.flatMap(Countries::iso2).or(() -> placeAndCode(address)).ifPresent(countries::add);
             }
             if (!named) {
                 Json.text(place, "name").ifPresent(locations::add);
             }
         }
         return new Places(locations, countries);
+    }
+
+    // SuccessFactors pages name a place only as "Pune, IN" in the street address, the country's code after the city.
+    // Read only in that shape: with a locality or a region beside it, two letters are too often a state.
+    private static Optional<String> placeAndCode(JsonNode address) {
+        if (Json.text(address, "addressLocality").isPresent()
+                || Json.text(address, "addressRegion").isPresent()) {
+            return Optional.empty();
+        }
+        return Json.text(address, "streetAddress")
+                .filter(street -> street.matches("[^,]+,\\s*[A-Z]{2}"))
+                .map(street -> street.substring(street.lastIndexOf(',') + 1).strip())
+                .flatMap(Countries::iso2);
     }
 
     private static String applicantLocations(JsonNode node) {

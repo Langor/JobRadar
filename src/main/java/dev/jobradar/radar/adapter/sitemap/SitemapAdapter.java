@@ -23,6 +23,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -214,5 +216,16 @@ abstract class SitemapAdapter implements BoardAdapter {
                         new Fetched.Refused(AttemptOutcome.NOT_FOUND, "the sitemap answered " + absent.status()));
             case Fetched.Received received -> Collected.READY;
         };
+    }
+
+    // The element whose own text is the label, and the value in the element after it.
+    protected static Optional<String> label(Document document, String label) {
+        for (Element element : document.getElementsMatchingOwnText("^\\s*" + label + "\\s*:?\\s*$")) {
+            Element value = element.nextElementSibling();
+            if (value != null && !value.text().isBlank()) {
+                return Optional.of(value.text().strip());
+            }
+        }
+        return Optional.empty();
     }
 }
