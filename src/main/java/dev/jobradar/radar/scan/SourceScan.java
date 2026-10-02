@@ -17,8 +17,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.Semaphore;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,13 +38,25 @@ public class SourceScan {
     private final AttemptArchive archive;
     private final FetchAttempts attempts;
     private final SourceInterpretation interpretation;
+    // Boards run side by side, and an interpretation commit holds a connection while it derives every posting of its
+    // board: under new rules a large board takes longer than the pool lets the others wait. So only so many commit
+    // at once, and the rest wait here, without the pool's timeout, leaving connections for the intake commits.
+    private final Semaphore interpreting;
 
     public SourceScan(
-            Adapters adapters, AttemptArchive archive, FetchAttempts attempts, SourceInterpretation interpretation) {
+            Adapters adapters,
+            AttemptArchive archive,
+            FetchAttempts attempts,
+            SourceInterpretation interpretation,
+            @Value("${jobradar.scan.interpretations-at-once:4}") int interpretationsAtOnce) {
         this.adapters = adapters;
         this.archive = archive;
         this.attempts = attempts;
         this.interpretation = interpretation;
+        if (interpretationsAtOnce < 1) {
+            throw new IllegalArgumentException("At least one interpretation commit runs at a time");
+        }
+        this.interpreting = new Semaphore(interpretationsAtOnce, true);
     }
 
     public SourceOutcome scan(Board board, BoardAdapter adapter, RunId run) {
@@ -60,8 +75,9 @@ public class SourceScan {
             List<ArchivedExchange> exchanges = archive.exchanges(attempt.get());
             Listing listing = adapter.parse(board, exchanges);
             boolean unchanged = !exchanges.isEmpty() && exchanges.stream().allMatch(ArchivedExchange::notModified);
-            SourceInterpretation.Applied applied =
-                    interpretation.apply(board, run, attempt.get(), observedAt(exchanges), listing, unchanged);
+            Instant observedAt = observedAt(exchanges);
+            SourceInterpretation.Applied applied = withinCommitLimit(
+                    () -> interpretation.apply(board, run, attempt.get(), observedAt, listing, unchanged));
             return SourceOutcome.of(
                     board,
                     applied.outcome(),
@@ -93,7 +109,7 @@ public class SourceScan {
         for (FetchAttempts.RecordedAttempt attempt : recorded) {
             try {
                 Listing listing = adapter.parse(board, archive.exchanges(attempt.attempt()));
-                postings = interpretation.replay(board, attempt.run(), listing);
+                postings = withinCommitLimit(() -> interpretation.replay(board, attempt.run(), listing));
             } catch (UnreadableListing e) {
                 unreadable++;
                 LOG.warn(
@@ -109,6 +125,20 @@ public class SourceScan {
                 postings,
                 "replayed " + recorded.size() + " attempt(s)"
                         + (unreadable == 0 ? "" : ", " + unreadable + " unreadable"));
+    }
+
+    private <T> T withinCommitLimit(Supplier<T> commit) {
+        try {
+            interpreting.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for an interpretation commit", e);
+        }
+        try {
+            return commit.get();
+        } finally {
+            interpreting.release();
+        }
     }
 
     // When the listing was true: the last answer of the attempt, not the moment it was processed (ADR-0003).
