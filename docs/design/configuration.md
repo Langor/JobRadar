@@ -81,10 +81,13 @@ unknown attribute is kept and flagged (invariant 4), and status is never scored 
 
 ### intents.yml
 
-A person, by a key they choose, and their intents: name, the profile they rank by, freshness in days, how they
-select boards, and criteria — countries, cities, work arrangements, countries a remote vacancy must be open to,
-employment types, role families, languages. No email: an address to deliver to is a delivery channel, added when
-mail is sent (ADR-0015 addendum).
+A person, by a key they choose, the channels they are reached on, and their intents: name, the profile they rank by,
+freshness in days, how they select boards, criteria — countries, cities, work arrangements, countries a remote vacancy
+must be open to, employment types, role families, languages — and subscriptions. A person has one channel of each kind
+(`telegram`, `email`); a Telegram channel's address is the id of the chat the bot writes to. A subscription names a
+channel by kind and gives the digest's two thresholds, `min-score` and `max-age-days` (ADR-0016 point 5). An address is
+not an identity: changing it moves the subscriptions to the new channel with what they last delivered (ADR-0015 and its
+addendum of 2026-10-02). The bot's token is not in any file: it is the deployment's secret (below).
 
 ## What the import does
 
@@ -130,9 +133,17 @@ The application imports its configuration and then, when asked, runs once and ex
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--jobradar.scan.mode=run --spring.main.web-application-type=none"
 ```
 
-`run` polls the boards the intents select, writes the report into `reports/` and marks it reviewed; `rebuild`
-re-parses every recorded attempt from the archive, recomputes and writes a report without touching the network or
-the reviewed mark, which is what calibrating a profile or a rule wants. `off`, the default, does neither.
+`run` polls the boards the intents select, writes the report into `reports/`, marks it reviewed, queues each
+subscription's digest and delivers it; `rebuild` re-parses every recorded attempt from the archive, recomputes and
+writes a report without touching the network, the reviewed mark or the queue, which is what calibrating a profile or a
+rule wants; `deliver` sends what waits in the queue. `off`, the default, does none of it. A digest that could not be
+delivered ends the process with status 1, and stays queued for the next `run` or `deliver`.
+
+Delivery to Telegram needs the bot's token in the environment, never in a file (ADR-0025):
+
+| Variable | What it is |
+|---|---|
+| `JOBRADAR_TELEGRAM_BOT_TOKEN` | the token BotFather gave the bot, bound to `jobradar.telegram.bot-token` |
 
 | Setting | Default | What it bounds |
 |---|---|---|
@@ -141,6 +152,9 @@ the reviewed mark, which is what calibrating a profile or a rule wants. `off`, t
 | `jobradar.scan.lock-at-most-for` | 3 hours | how long a run's lock outlives a process that died holding it |
 | `jobradar.archive.keep-bodies-for` | 30 days | how long a body that is no longer the latest answer to its request is kept (ADR-0003) |
 | `jobradar.report.dir` | `reports` | where reports are written; ignored by git, since they hold real data |
+| `jobradar.report.keep` | 14 | how many reports the directory keeps; older ones are removed when a report is written |
+| `jobradar.scan.interpretations-at-once` | 4 | interpretation commits running at once; the pool holds ten connections (ADR-0006 addendum of 2026-10-02) |
+| `jobradar.telegram.base-url` | `https://api.telegram.org` | the Bot API; tests point it at WireMock (ADR-0025) |
 
 A board's scope that names countries also lets a sitemap board skip pages whose address names a place its earlier
 pages showed to be elsewhere (ADR-0021 addendum of 2026-10-01): declare the countries a company's board is for.

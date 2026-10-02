@@ -3,11 +3,11 @@
 Pulls vacancies straight from company ATS endpoints, keeps their full history, scores them
 transparently against a profile, and turns the accumulated archive into skill-frequency analytics.
 
-**Status: design, the database schema, the harvest intake path and the configuration import; no adapter
-or scoring code yet.** What this repository holds today is the reasoning, and it is meant to be read in
-this order:
+**Status: the pipeline runs end to end, started by hand — adapters for every configured provider, a compressed
+archive, presence and its events, interpretation, scoring, a Markdown report, and a digest delivered to Telegram. No
+scheduler, search, market analytics or web interface yet.** The reasoning is meant to be read in this order:
 
-- [docs/adr/](docs/adr/) — twenty-four architecture decision records, each with context, options,
+- [docs/adr/](docs/adr/) — twenty-five architecture decision records, each with context, options,
   decision and consequences. Start with ADR-0001: why this is one focused product rather than a
   scraping platform.
 - [docs/design/data-model.md](docs/design/data-model.md) — Postgres schemas and the shape of the

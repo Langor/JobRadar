@@ -76,3 +76,31 @@ The appeared, reappeared, changed and disappeared kinds of point 3 wait for the 
 one rule added: a publication date later than the moment the posting was read is not a publication date — one site
 stamps every posting with tomorrow's date — so such a posting has no date and goes to its section, allowing four hours
 for a site a few time zones east.
+
+## Addendum, 2026-10-02: the digest as built
+
+**After a run, each active subscription queues** what qualifies for it: a vacancy the report would show as a match, or
+as one that needs a look — delivered as "maybe", since unknown never excludes and a fresh "Java Developer" with no
+level in its title would otherwise never arrive — scoring at least the subscription's minimum, with a real publication
+date within its maximum age. A vacancy without a date is said as a number and left to the report (point 4); one that
+came back after being gone is not a find (point 3). The digest takes its placement from the report's own rules, so the
+two cannot disagree. The owner's thresholds: 20 and 15 points for the two intents, seven days for both.
+
+**The key is the posting, per subscription.** Point 5 names intent, vacancy and event; the events are "appeared" and
+"crossed the threshold for the first time", and keying them apart would deliver a vacancy twice when it first appears
+below the threshold and later crosses it, or the other way round. One notification per vacancy and subscription,
+whatever made it one, is what point 5 means by "the first time"; the event is kept in the notification's payload.
+
+**One message per channel per run**, opened by the run's line — boards read, boards failed — then each intent's new
+matches and maybes, an employer's best three of each, at most fifteen, the rest counted. A run with nothing new still
+sends its line, silently: with a digest after every run, silence would otherwise be indistinguishable from a broken
+run. The first digest of a subscription takes everything that qualifies now, since it has delivered nothing.
+
+**The delivery watermark moves on delivery only**, to the run the digest followed; a failed message stays queued,
+waits longer before each retry, and goes with the next run's digest or a `deliver` run. The reviewed watermark is
+untouched by any of it.
+
+**The report reads the delta too.** Since the last review it lists again the vacancies it shows that came back or
+changed, and once the ones it would show that are gone. A posting first seen now but published more than a week before
+says "first seen now", not "new" (point 2). And every list in it shows an employer's best three vacancies and folds the
+rest away, which the owner asked for when one employer's similar postings filled a section.

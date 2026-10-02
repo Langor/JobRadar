@@ -4,10 +4,11 @@ JobRadar pulls vacancies straight from company ATS endpoints and career sites, k
 history, scores them against a profile with a visible breakdown, and turns the archive into
 skill-frequency analytics. One modular monolith, one deployable.
 
-**Status: the pipeline runs end to end, by hand: boards selected by the intents' scope, collected through an
+**Status: the pipeline runs end to end, started by hand: boards selected by the intents' scope, collected through an
 adapter for every configured provider, parsed from a compressed and bounded archive, recorded as postings with
-presence, interpreted, scored, and written as a Markdown report. Not built yet: presence events and the delta
-kinds, scheduled runs, search, market analytics, notifications, the web interface.** Twenty-four decisions are
+presence and its events, interpreted, scored, written as a Markdown report grouped by employer, and delivered as a
+digest to Telegram. Not built yet: scheduled runs (the time is settled, the host is not), the targeted checks of
+incomplete sources, email delivery, search, market analytics, the web interface.** Twenty-five decisions are
 recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
@@ -17,7 +18,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Area | ADRs |
 |---|---|
 | Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022, 0024 |
-| Runs, the report, attribute rules | 0006, 0016, 0018, and their addenda of 2026-10-01 |
+| Runs, the report, attribute rules | 0006, 0016, 0018, and their addenda of 2026-10-01 and 2026-10-02 |
 | Snapshot archive, re-parsing | 0003 |
 | Vacancy identity, grouping, continuation links | 0004 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
@@ -27,7 +28,8 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Scoring, exclusions, derived attributes | 0010, 0018 |
 | Module boundaries and dependency rules | 0011 |
 | Test strategy, fixtures | 0012 |
-| People, intents, subscriptions, delta, delivery | 0015, 0016 |
+| People, intents, subscriptions, delta, delivery | 0015, 0016, 0025 |
+| The digest, the notification queue, Telegram | 0007, 0016, 0025, and their addenda of 2026-10-02 |
 | Platform versions, dependencies | 0019 |
 | Deployment, memory budget | 0020 |
 | Persistence, SQL, which package writes each table | 0023 |
@@ -41,7 +43,8 @@ before probing any source by hand; it will usually have the answer already.
 Each of these looks like an inconvenience and is in fact a decision. If one blocks you, extend or add
 an ADR — do not deviate silently.
 
-1. **Nothing reaches the network except `harvest.fetch`.** No HTTP client is constructed anywhere else.
+1. **Nothing reaches the network except `harvest.fetch`**, and delivery through the one class ADR-0025 names,
+   `radar.notify.TelegramBotApi`. No HTTP client is constructed anywhere else.
 2. **Adapters parse from a stored snapshot, never from the live response.** Re-parsing after a broken
    adapter is the normal path, not a special one.
 3. **Absence is evidence only from a complete listing.** An error, a partial listing or a skipped fetch
@@ -90,6 +93,7 @@ ADR-0019 addendum. On Windows outside Git Bash, use `mvnw.cmd` in place of `./mv
 | Import the configuration | happens on start; `JOBRADAR_CONFIG_DIR` points at the private files |
 | Poll the boards once, write the report, exit | `./mvnw spring-boot:run -Dspring-boot.run.arguments="--jobradar.scan.mode=run --spring.main.web-application-type=none"` |
 | Rebuild the report from the archive, no network | the same with `--jobradar.scan.mode=rebuild` |
+| Send the digests waiting in the queue | the same with `--jobradar.scan.mode=deliver` |
 
 `verify` is the whole gate, in this order: tests (unit, architecture, and Testcontainers against a
 throwaway Postgres), then the Spotless check, Checkstyle and SpotBugs; compilation runs with
@@ -103,7 +107,8 @@ Worth knowing before the first change:
   formatter cannot wrap a text block chained into a call, so put such SQL in a local variable first, or
   Checkstyle's line limit fails instead.
 - All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`, V6
-  shaping all three for the configuration import). Migrations go in
+  shaping all three for the configuration import, V7 the first report, V8 the presence events, V9 one subscription per
+  intent and channel). Migrations go in
   `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
   schema-qualified, or `ForeignKeyDirectionTest` fails.
 - Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
@@ -166,6 +171,24 @@ Worth knowing before the first change:
   match a pattern of them. A JSON mapper is held as an `ObjectWriter` or `ObjectReader`, never as the mapper.
 - `radar.interpretation` takes content and posting ids as numbers: typed ids of `radar.posting` there close a
   package cycle through `radar.company` (ADR-0011 addendum of 2026-10-01).
+- **A row mapper never runs a query.** The outer query holds its connection while rows are mapped, so a lookup inside
+  the mapper asks for a second one; boards working side by side then hold the whole pool and wait on each other. Read
+  the row into a record, then look up (as `SnapshotStore.read` does). At most four interpretation commits run at once
+  (`jobradar.scan.interpretations-at-once`), since under new rules one board's commit outlasts the pool's timeout.
+- `ResultSet.wasNull` speaks of the column read last: read a nullable column into a local on its own line before the
+  other getters, never inside a constructor call's argument list.
+- **The attribute rules' version includes the dictionary's hash**: they read the stack from its skills, and attributes
+  are stored once per content version and rules version. Any dictionary edit derives every attribute again.
+- **The Telegram token comes only from `JOBRADAR_TELEGRAM_BOT_TOKEN`.** It sits in the request path, so a failure never
+  reports the address or an exception's own message, only its kind; the path is concatenated, since `URI.resolve`
+  reads the token's colon as a scheme. Delivery is tested against WireMock (`DigestQueueTest`, `TelegramBotApiTest`).
+- **A run delivers, a rebuild never does.** `run` queues each subscription's digest after the report and sends it;
+  `deliver` sends what waits; a digest not delivered ends the process with status 1 and stays queued. The digest places
+  vacancies through `radar.report.Findings`, the report's own rules, so the two cannot disagree (ADR-0016).
+- Some boards send UTF-8 that was once read as Latin-1 ("telecomunicaÈii"); `Mojibake.repaired` restores text that
+  reads back as UTF-8 whole and leaves anything else alone.
+- The reports directory keeps the latest fourteen reports (`jobradar.report.keep`); retention touches only files named
+  the way `Reports` names them.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
   `docs/design/deferred.md`. Check them before starting a package that touches the same area.
 

@@ -104,3 +104,9 @@ stores its results against content versions of postings: typed ids of `radar.pos
 closed a circle of three packages, which the slice rule refuses. Interpretation's writer therefore takes the id of a
 content version and of a posting as numbers, its only such place. Moving the closed vocabularies into a leaf package
 of their own would be the cleaner cut; it is a change to the package tree, left for when a fourth package needs them.
+
+## Addendum, 2026-10-02: delivery, the one exception to rule 4
+
+ADR-0025 decides what the addendum of 2026-09-13 left open. `radar.notify.TelegramBotApi` is the one class outside
+`harvest.fetch` that may depend on a network client; the architecture test names it, checks that it depends on nothing
+in `harvest`, and a client planted beside it in `radar.notify` fails the build.

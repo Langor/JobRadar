@@ -164,6 +164,15 @@ presence is recorded.** Absence is derived: a posting with no observation for a 
 its board was absent then. That keeps the largest table as small as possible while staying fully
 recomputable from the archive (ADR-0005).
 
+**`radar.presence_event`** — `posting_id`, `fetch_attempt_id`, `kind` (`appeared` / `reappeared` / `changed` /
+`disappeared`), `content_id`, `occurred_at` (the snapshot's time), unique by posting, attempt and kind. The four kinds of
+change of ADR-0016 point 3, each an event of the attempt that showed it and so of that attempt's run, which is how the
+delta asks "what happened after run N". What appeared or changed names the content version, which must be the
+posting's own (`presence_event_content_is_its_postings`, over a `(id, posting_id)` key of `posting_content`); a return
+or a disappearance names none (`presence_event_content_fits_its_kind`). Derivable from the journal and the content
+versions, it starts with the first run after V8 and only live attempts write it: a re-parse after an adapter changed
+adds versions that are not changes on the market (ADR-0005 addendum of 2026-10-02).
+
 **`radar.attribute`** — ADR-0018. Several rows per attribute are allowed, so conflicts stay visible:
 `posting_content_id`, `attribute` (`role_family` / `role_stack` / `seniority` / `work_arrangement` /
 `remote_scope` / `employment_type` / `language_requirement` / `city` / `country`), `value`, `provenance`
@@ -173,7 +182,8 @@ set; `is_effective` caches that resolution for queries, at most one per content,
 version for a single-valued attribute, since results of earlier versions are kept (ADR-0008). City,
 country, remote scope and language requirement are multi-valued: every value of a posting in three cities
 is effective at once. A city is a key of the places in the attribute rules, a country an ISO code, and a
-remote scope a region key or the country codes it opens the posting to. Seniority, employment type, work
+remote scope a region key or the country codes it opens the posting to. A language requirement is read from a phrase
+that asks for the language, and from the language the description is written in (ADR-0018 addendum of 2026-10-02). Seniority, employment type, work
 arrangement, role family and role stack have closed vocabularies, each with `unknown` (ADR-0018 and its
 addenda; `lead` covers staff, `principal` covers architect, `jvm` means Java and Kotlin). Manual overrides are not here: they are authored, so they live in
 `person.annotation` (ADR-0018 addendum).
@@ -227,20 +237,27 @@ one: Bucharest onsite or hybrid, and remote from Romania (ADR-0015).
 overrides on top of scope matching.
 
 **`person.delivery_channel`** — `id`, `person_id`, `kind` (`email` / `telegram`), `address`,
-`verified_at`.
+`verified_at`. Imported from the private intents file, one of each kind per person; a Telegram address is a chat id.
+`verified_at` is set by the first successful delivery. A changed address is a new row, and the old one goes when no
+subscription names it (ADR-0015 addendum of 2026-10-02).
 
 **`person.subscription`** — `id`, `person_id`, `intent_id`, `channel_id`, `min_score`,
 `max_age_days`, `mode` (`digest` / `immediate`), `schedule` (exactly when a digest),
 `last_delivered_run_id`, `active`. Two thresholds, not one (ADR-0016). The intent and the channel are
 referenced together with `person_id`, so one person's intent can never be delivered to another
-person's channel. Removing a channel that subscriptions still use fails instead of dropping them.
+person's channel. Removing a channel that subscriptions still use fails instead of dropping them. One subscription per
+intent and channel (`subscription_is_one_per_intent_and_channel`, V9). Imported with the intents; a digest's schedule is
+`after_run` while runs are started by hand.
 
 **`person.notification`** — the queue for non-derivable side effects (ADR-0007): `id`,
 `subscription_id`, `dedup_key` (unique per subscription, so one event reaches every channel of an
 intent once), `payload` (jsonb), `state` (`pending` / `sent` / `failed`), `attempts`, `last_error`,
 `created_at`, `not_before`, `sent_at`. Claimed with `FOR UPDATE SKIP LOCKED` through a partial index
 on `not_before` over pending rows. `not_before` starts at `created_at` and moves forward after a failed
-attempt, so a failing message waits instead of being retried in a tight loop.
+attempt, so a failing message waits instead of being retried in a tight loop. As built (ADR-0016 addendum of
+2026-10-02): a key `posting:<id>` per vacancy, so a vacancy reaches a subscription once, and `run:<id>` per run, the line
+a digest opens with; the payload is a copy of what the message says, with `kind` `vacancy` or `run` and the event
+(`appeared` / `crossed`). Five failed attempts make a notification `failed`.
 
 **`person.annotation`** — `id`, `person_id`, `posting_id`, `kind` (`score_term` /
 `attribute_override` / `note`), `attribute`, `value`, `points`, `reason`, `created_at`. Human judgement

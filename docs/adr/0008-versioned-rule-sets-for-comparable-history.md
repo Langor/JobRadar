@@ -83,3 +83,11 @@ classpath; the scoring profiles come from the private scoring profile file, wher
 its own, so an intent names its profile and follows that profile's latest version. Normalisation rules and
 attribute precedence are not registered until interpretation reads them: a version nothing uses would only look
 like history. How the files are found, read and checked is in docs/design/configuration.md.
+
+## Addendum, 2026-10-02: the attribute rules version names its dictionary
+
+The attribute rules read a role stack from the skills the dictionary finds (ADR-0018 addendum of 2026-10-02), and
+attributes are stored once per content version and attribute rules version. So the version registered for the
+attribute rules is the hash of the rules file together with the hash of the dictionary it reads: a new dictionary is
+new attribute rules, and a rebuild derives the attributes again. The price is that every dictionary edit re-derives
+every attribute, which takes seconds.
