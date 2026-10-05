@@ -158,3 +158,38 @@ the parameter is taken from its answer: the facet whose parameter names a countr
 descriptor is a country of the board's scope. A tenant with a country facet and no posting in those countries today
 reads its first page as a partial listing, never as an empty board. A posting's detail comes from the same JSON
 service, `/wday/cxs/{tenant}/{site}{externalPath}`, whose `startDate` is the publication date.
+
+## Addendum, 2026-10-05: a posting Workday's search counts and does not show
+
+Run 7 lost CrowdStrike's board to one record of its Romanian search: `{"bulletFields":["R29780"]}`, with no title, no
+`externalPath`, no place and no date, beside thirteen ordinary records under a `total` of 14. In runs 3 to 6 the same
+requisition was an ordinary posting with a page. The archive holds 124 search pages of six tenants from runs 2 to 7,
+2153 records, and two of them have this form; the other was on SS&C's unnarrowed first page, which with a country
+facet is read only for the facet. No record has a title without a path. It looks like the search's answer for a
+posting being withdrawn or edited: still counted, no longer shown.
+
+Decided:
+
+- **Such a record is skipped, and the listing that held it is partial.** It is one of the postings the total counts and
+  nothing says which, so absence from that listing proves nothing (ADR-0005 rule 1). The verdict is explicit, as for a
+  page that brought no body: counting would give it here, 13 shown of 14, but a total of 2000 is read as the display
+  cap and would call such a listing whole.
+- **The record is recognised narrowly:** neither a title nor a path. A record with a title and no path is still a
+  structure the adapter does not know and fails the listing (invariant 11), and a page of nothing but hidden records is
+  still the silent zero of point 4.
+- **Collecting judges nothing.** It fetches the page of every posting that has one and passes over the rest; the verdict
+  is the parse's alone. That is why run 7 archived the page of a posting published that day although its parse failed,
+  and a re-parse could read it.
+
+Rejected:
+
+- **Failing the listing**, as before: one hidden posting took down the whole board, and would every run for as long as
+  it stays hidden.
+- **Reading the listing as complete without it:** R29780 would gather a missing streak and be `GONE` after three runs
+  while the search still counts it.
+- **Matching the record to a known posting by its requisition number.** The number is in `bulletFields` and at the end
+  of the path, but what `bulletFields` holds is each tenant's choice — the place and the requisition at Worldpay, the
+  requisition alone at CrowdStrike. That is guessing (invariant 13).
+
+The cost: while a hidden posting stays in a tenant's listing, none of that tenant's postings can reach `GONE`. It is an
+open thread in `docs/design/deferred.md`; the targeted checks of ADR-0005 rule 3 would answer it.

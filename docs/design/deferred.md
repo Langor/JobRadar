@@ -150,3 +150,9 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 | Stack skills beyond the JVM | The dictionary gained the other stacks' languages and main frameworks, enough to tell a stack apart; the market's skill frequencies will want many more | The market analytics | ADR-0010, ADR-0017 |
 | Duplicates in the changes section | The first run with events (run 6) listed seventeen changed or gone vacancies for the Bucharest intent, most of them an aggregator's copy of a posting that changed there, beside the employer's own posting | Cross-source linking, which shows a group once | ADR-0004, ADR-0024 |
 | The gone threshold and hand-started runs | Three complete listings without a posting end it, whenever they happen; three runs in an hour can end a posting in an hour. Complete listings make that rare to be wrong | The schedule, which makes the count three working days | ADR-0005 |
+
+## Open threads from the hidden Workday posting
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| A hidden posting keeps a listing partial | Workday's search can count a posting it does not show, a record holding only `bulletFields`; the listing is then partial, so none of that tenant's postings can reach `GONE` while the record stays. Seen twice in 124 archived pages, so far each in a single run | A Workday board reading `partial_truncated` in Coverage for a week of runs, or the targeted checks of incomplete sources, which answer it | ADR-0022 addendum of 2026-10-05, ADR-0005 rule 3 |
