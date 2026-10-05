@@ -10,6 +10,7 @@ import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.ExtractionKind;
 import dev.jobradar.radar.posting.PostingDraft;
+import dev.jobradar.radar.posting.SeenPosting;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,25 @@ class WorkdayAdapterTest {
     private static final String QUERY = "{\"appliedFacets\":{},\"limit\":20,\"offset\":0,\"searchText\":\"\"}";
     private static final Board BOARD = Archived.board(
             "workday:worldpay", HOST, ExtractionKind.ATS_FEED, "workday", "worldpay/Worldpay_External_Careers_Site");
+
+    private static final String CROWDSTRIKE = "https://crowdstrike.wd5.myworkdayjobs.com";
+    private static final String CROWDSTRIKE_JOBS = CROWDSTRIKE + "/wday/cxs/crowdstrike/crowdstrikecareers/jobs";
+    private static final String ROMANIA =
+            "{\"appliedFacets\":{\"locationCountry\":[\"f2e609fe92974a55a05fc1cdc2852122\"]},\"limit\":20,\"offset\":0,"
+                    + "\"searchText\":\"\"}";
+    private static final Board CROWDSTRIKE_BOARD = Archived.board(
+            "workday:crowdstrike/crowdstrikecareers",
+            CROWDSTRIKE,
+            ExtractionKind.ATS_FEED,
+            "workday",
+            "crowdstrike/crowdstrikecareers");
+    private static final String CHARLOTTE_AI =
+            "/job/Romania---Bucharest/Sr-Software-Engineer---Charlotte-AI--Hybrid--ROU-_R30255";
+    private static final String IAM_MANAGER =
+            "/job/Romania---Bucharest/Security-Engineering-Manager---Cybersecurity-IAM--Hybrid--Bucharest-_R29981";
+    private static final String SHOWN = "{\"title\":\"Sr. Software Engineer - Charlotte AI (Hybrid, ROU)\","
+            + "\"externalPath\":\"" + CHARLOTTE_AI + "\"}";
+    private static final String HIDDEN = "{\"bulletFields\":[\"R29780\"]}";
 
     private final WorkdayAdapter adapter = new WorkdayAdapter();
 
@@ -52,5 +72,47 @@ class WorkdayAdapterTest {
         // The silent zero of ADR-0022 §4: a valid structure with nothing in it is not an empty board.
         assertThatThrownBy(() -> adapter.parse(BOARD, List.of(Archived.postText(JOBS, QUERY, empty))))
                 .isInstanceOf(UnreadableListing.class);
+    }
+
+    @Test
+    void readsTheShownPostingsAndCallsAListingWithAHiddenOnePartial() {
+        Listing listing = adapter.parse(
+                CROWDSTRIKE_BOARD,
+                List.of(Archived.post(CROWDSTRIKE_JOBS, ROMANIA, "workday/search-hidden-posting.json")));
+
+        // The search counts three and shows two: the hidden one may be any posting, so no absence here is evidence.
+        assertThat(listing.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        assertThat(listing.postings()).extracting(SeenPosting::externalId).containsExactly(CHARLOTTE_AI, IAM_MANAGER);
+    }
+
+    @Test
+    void keepsAListingWithAHiddenPostingPartialAtTheDisplayCap() {
+        Listing listing = searchedInRomania("{\"total\":2000,\"jobPostings\":[" + SHOWN + "," + HIDDEN + "]}");
+
+        // A total of 2000 reads as whole by itself; the hidden posting must still make the listing partial.
+        assertThat(listing.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        assertThat(listing.postings()).extracting(SeenPosting::externalId).containsExactly(CHARLOTTE_AI);
+    }
+
+    @Test
+    void refusesAPostingWithATitleAndNoPage() {
+        String titled = "{\"title\":\"Security Engineer\",\"bulletFields\":[\"R29984\"]}";
+
+        // Only a posting with nothing to read is hidden; any other without a page is an unknown structure.
+        assertThatThrownBy(() -> searchedInRomania("{\"total\":1,\"jobPostings\":[" + titled + "]}"))
+                .isInstanceOf(UnreadableListing.class)
+                .hasMessageContaining("externalPath");
+    }
+
+    @Test
+    void refusesASearchThatShowsOnlyHiddenPostings() {
+        // Still the silent zero of ADR-0022 §4: hidden postings alone are no listing to read.
+        assertThatThrownBy(() -> searchedInRomania("{\"total\":1,\"jobPostings\":[" + HIDDEN + "]}"))
+                .isInstanceOf(UnreadableListing.class)
+                .hasMessageContaining("shows none");
+    }
+
+    private Listing searchedInRomania(String answer) {
+        return adapter.parse(CROWDSTRIKE_BOARD, List.of(Archived.postText(CROWDSTRIKE_JOBS, ROMANIA, answer)));
     }
 }

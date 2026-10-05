@@ -37,7 +37,8 @@ import tools.jackson.databind.node.ObjectNode;
  * Workday's own job search: a POST paged by {@code offset} in steps of at most twenty — more is refused with HTTP
  * 400 (ADR-0022 addendum) — narrowed to the country of the board's scope by the search's own country facet. The
  * facet is found in the first answer by its name rather than assumed, and each posting's detail comes from the same
- * JSON service. Paging stops on a short page, since one tenant's total reads exactly 2000, a display cap.
+ * JSON service. Paging stops on a short page, since one tenant's total reads exactly 2000, a display cap. A posting
+ * the search counts but does not show is skipped, and the listing that held it is partial.
  */
 @Component
 class WorkdayAdapter implements BoardAdapter {
@@ -87,6 +88,8 @@ class WorkdayAdapter implements BoardAdapter {
         }
         Map<String, Postings.Known> known = requests.known();
         for (JsonNode posting : listed) {
+            // Collecting judges nothing: it archives every page a later parse may read, so a posting without one is
+            // passed over here and called hidden or unreadable by the parse alone.
             Optional<String> path = Json.text(posting, "externalPath");
             if (path.isEmpty()
                     || (known.containsKey(path.get()) && known.get(path.get()).described())) {
@@ -121,6 +124,7 @@ class WorkdayAdapter implements BoardAdapter {
         Map<String, JsonNode> listed = new LinkedHashMap<>();
         Map<String, ArchivedExchange> pageOf = new HashMap<>();
         boolean cut = false;
+        boolean hidden = false;
         for (ArchivedExchange search : listingPages) {
             if (!search.hasBody()) {
                 cut = true;
@@ -131,6 +135,13 @@ class WorkdayAdapter implements BoardAdapter {
                 total = page.path("total").asLong(-1);
             }
             for (JsonNode posting : Json.array(page, "jobPostings")) {
+                if (hidden(posting)) {
+                    // One of the postings the total counts, and no telling which: absence from this listing proves
+                    // nothing (invariant 3), and its requisition number is not matched to a known posting
+                    // (ADR-0022 addendum of 2026-10-05).
+                    hidden = true;
+                    continue;
+                }
                 String path = Json.require(posting, "externalPath");
                 listed.putIfAbsent(path, posting);
                 pageOf.putIfAbsent(path, search);
@@ -157,8 +168,16 @@ class WorkdayAdapter implements BoardAdapter {
                             : SeenPosting.read(
                                     path, described(summary, detail), detail.requireSnapshot(), detail.receivedAt()));
         });
-        boolean whole = !cut && (listed.size() >= total || total >= 2000);
+        boolean whole = !cut && !hidden && (listed.size() >= total || total >= 2000);
         return whole ? Listing.complete(postings) : Listing.truncated(postings);
+    }
+
+    // A posting the search counts but does not show: neither a title nor a page, which seems to be how it answers for
+    // a posting being withdrawn or edited. Anything else without a page is a structure the adapter does not know.
+    private static boolean hidden(JsonNode posting) {
+        return posting.isObject()
+                && Json.text(posting, "externalPath").isEmpty()
+                && Json.text(posting, "title").isEmpty();
     }
 
     private static boolean isFaceted(ArchivedExchange search) {
