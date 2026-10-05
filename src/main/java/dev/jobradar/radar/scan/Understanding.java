@@ -60,7 +60,8 @@ public class Understanding {
                             content.locations(),
                             content.country(),
                             content.fields(),
-                            content.url()));
+                            content.url(),
+                            board.company().isEmpty()));
             interpretations.record(content.id().value(), interpretation, inForce.attributes(), inForce.dictionary());
             for (Map.Entry<RuleSetVersionId, ScoringProfile> profile :
                     inForce.profiles().entrySet()) {

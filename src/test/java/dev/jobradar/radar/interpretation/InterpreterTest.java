@@ -100,6 +100,41 @@ class InterpreterTest {
     }
 
     @Test
+    void takesAnArrangementTheTitleNamesBeforeAnyField() {
+        Interpretation employers = read("Java Developer (Remote)", "", List.of(), Map.of("workplace", "Hybrid"));
+
+        // ADR-0018 addendum of 2026-10-05: the title says what this posting is.
+        assertThat(employers.effective(Attribute.WORK_ARRANGEMENT)).isEqualTo("remote");
+    }
+
+    @Test
+    void takesTheFieldOfABoardOfManyEmployersLast() {
+        PostingText copy = new PostingText(
+                "Java Developer",
+                "A remote position with a team in Bucharest.",
+                List.of("Bucuresti"),
+                Optional.empty(),
+                Map.of("workplace", "on-site"),
+                Optional.empty(),
+                true);
+        PostingText silent = new PostingText(
+                "Java Developer",
+                "",
+                List.of("Bucuresti"),
+                Optional.empty(),
+                Map.of("workplace", "on-site"),
+                Optional.empty(),
+                true);
+
+        // An aggregator states on-site for postings that say nothing: its words come after the posting's own.
+        assertThat(INTERPRETER.interpret(copy).effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("remote");
+        assertThat(INTERPRETER.interpret(silent).effective(Attribute.WORK_ARRANGEMENT))
+                .as("still its word when nothing else speaks: unknown only when nothing does")
+                .isEqualTo("onsite");
+    }
+
+    @Test
     void opensARemotePostingToTheCountriesOfItsRegion() {
         Interpretation interpretation =
                 read("Java Developer", "", List.of("Remote - EMEA"), Map.of("workplace", "remote"));

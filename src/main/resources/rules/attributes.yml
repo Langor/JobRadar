@@ -285,6 +285,12 @@ work-arrangements:
     - { arrangement: remote, words: [fully remote, 100% remote, remote-first, remote first, work remotely, remote position, remote role, remote job] }
     - { arrangement: hybrid, words: [hybrid, hybrid work, hybrid model, hybrid working, days in the office, days from the office] }
     - { arrangement: onsite, words: [on-site, onsite, office-based, office based, from our office, in the office five days, 5 days in the office] }
+  # Which wins, first to last (ADR-0018 addendum of 2026-10-05). A title says the arrangement of this posting; an
+  # employer's field is its own word; a board of many employers states "on-site" for postings that say nothing, so
+  # there its field is the last word, after the description — the employer's page, when its link was followed.
+  precedence:
+    employer: [title, field, description]
+    many-employers: [title, description, field]
 
 employment-types:
   provider-values:

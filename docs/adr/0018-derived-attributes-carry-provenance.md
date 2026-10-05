@@ -130,3 +130,21 @@ The first reports sent many good vacancies to "needs a look", and some for want 
 
 Together with three adapters fixed (ADR-0021 addendum of 2026-10-02), the Bucharest intent went from 36 matches and
 298 to look at to 42 and 196, the remote one from 18 and 275 to 22 and 134.
+
+## Addendum, 2026-10-05: the title first, a board's default last
+
+The work arrangement was read field first, then the title, then the description. On boards of many employers that put
+the board's default first: peviitor.ro and hipo.ro state "on-site" for postings that say nothing (35 of 36 linked copies
+were hybrid or remote at the employer), so a copy without a twin titled "Java Developer - Full Remote" was placed as an
+office job. The owner settled the order: **the title, then what the posting's own page says, then the board's field;
+unknown only when none of them says anything.**
+
+The order is data in the attribute rules (`work-arrangements.precedence`), so changing it is a new rules version and
+every arrangement is derived again:
+
+- on an employer's own board: title, field, description — the employer's field is its own word;
+- on a board of many employers: title, description, field — the description there is the posting's, or the page its link
+  leads to (ADR-0026), and the board's field comes last, used only when nothing else speaks.
+
+Inside a vacancy group nothing changes: an aggregator's "on-site" still fills no unknown of the employer's own posting
+(ADR-0004 addendum of 2026-10-05), where the employer has said nothing and the default says even less.
