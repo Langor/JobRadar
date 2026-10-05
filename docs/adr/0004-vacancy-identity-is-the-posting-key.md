@@ -145,6 +145,10 @@ a posting of the same employer on another board whose address or identifier hold
 the identifier is long enough to be unique (ten characters) and one board has exactly one posting holding it: an ATS
 that lists a requisition once per city, as `REQ-10121972` and `REQ-10121972-1`, links neither. This is also how a board
 of an employer joins another board of the same employer: the owner added ING's Workday tenant beside careers.ing.com.
+The first rebuild found no such link at first, for a reason worth keeping: peviitor.ro lists one ING position twice —
+once by its careers site, once by its ATS — and the first copy was already in the careers posting's group, so "never
+two postings of one board" refused the second. On an address or an identifier, two copies on one board of many
+employers may now share a group; an employer's own board never repeats in one, and a likeness never joins a repeat.
 
 **Titles that name contradicting arrangements are not alike.** CrowdStrike's "(Hybrid, Bucharest)" on its own board and
 "(Remote, ROU)" on Himalayas were linked by likeness; an employer that posts one role in two arrangements posts two

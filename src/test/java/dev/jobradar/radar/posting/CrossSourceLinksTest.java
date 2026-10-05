@@ -205,6 +205,24 @@ class CrossSourceLinksTest {
     }
 
     @Test
+    void joinsTwoCopiesOfOneAggregatorOnStrongEvidenceOnly() {
+        // The aggregator lists one position twice: once by the employer's careers site, once by its ATS.
+        Candidate careers = company(
+                        10,
+                        "careers.bank.example.org/job/45356778048",
+                        "https://careers.bank.example.org/job/45356778048")
+                .withEmployer("company:bank", "REQ-10117860");
+        Candidate bySite = aggregator(20, "https://careers.bank.example.org/job/45356778048")
+                .withEmployer("company:bank", null);
+        Candidate byAts = aggregator(21, "https://bank.ats.example.net/job/Senior-Java-Developer_REQ-10117860")
+                .withEmployer("company:bank", null);
+
+        assertThat(CrossSourceLinks.find(List.of(careers, bySite, byAts), List.of()))
+                .extracting(Link::from)
+                .containsExactlyInAnyOrder(20L, 21L);
+    }
+
+    @Test
     void addsNothingTheRecordedLinksHoldAlready() {
         Candidate original = alike(10, COMPANY, "company:ntt|java developer", Set.of());
         Candidate copy = alike(20, AGGREGATOR, "company:ntt|java developer", Set.of());

@@ -28,8 +28,9 @@ import java.util.regex.Pattern;
  * another board. A likeness: the same employer and the same title once normalised, in places that do not contradict
  * each other, with no arrangement in one title the other's title contradicts, and only where each of the two boards
  * has exactly one posting so alike; two boards with nine alike postings each would be guesses, and a guess that joins
- * two positions swallows one without a trace. A group never holds two postings of one board, but for one: a posting
- * published again on the board it left, under a new identifier, continues the one it replaces (ADR-0004 case 2).
+ * two positions swallows one without a trace. A group never holds two postings of one board, but for two cases: a
+ * posting published again on the board it left, under a new identifier, continues the one it replaces (ADR-0004 case
+ * 2); and a board of many employers that lists one position twice, joined by an address or an identifier.
  */
 final class CrossSourceLinks {
 
@@ -215,7 +216,7 @@ final class CrossSourceLinks {
                 continued.add(link.from());
                 continued.add(link.to());
             } else {
-                groups.join(link.from(), link.to());
+                groups.join(link.from(), link.to(), true);
             }
             pairs.add(Pair.of(link.from(), link.to()));
         }
@@ -224,7 +225,8 @@ final class CrossSourceLinks {
         crossSource.addAll(identifierLinks(postings));
         crossSource.addAll(similarityLinks(postings));
         for (Link link : crossSource) {
-            if (pairs.add(Pair.of(link.from(), link.to())) && groups.join(link.from(), link.to())) {
+            boolean strong = link.evidence() != Evidence.SIMILARITY;
+            if (pairs.add(Pair.of(link.from(), link.to())) && groups.join(link.from(), link.to(), strong)) {
                 found.add(link);
             }
         }
@@ -581,9 +583,13 @@ final class CrossSourceLinks {
         private final Map<Long, Candidate> postings;
         private final Map<Long, Long> parent = new HashMap<>();
         private final Map<Long, Set<Long>> boards = new HashMap<>();
+        private final Set<Long> ofManyEmployers = new HashSet<>();
 
         Groups(Map<Long, Candidate> postings) {
             this.postings = postings;
+            postings.values().stream()
+                    .filter(Candidate::ofManyEmployers)
+                    .forEach(posting -> ofManyEmployers.add(posting.board()));
         }
 
         // Joins a posting to the one of its own board it continues: the one exception to a board's one posting a set.
@@ -602,8 +608,11 @@ final class CrossSourceLinks {
             boards.remove(joined);
         }
 
-        // Joins the two sets unless that would put two postings of one board together; says whether it did.
-        boolean join(long a, long b) {
+        // Joins the two sets unless that would put two postings of one board together; says whether it did. On strong
+        // evidence — an address, an identifier — two copies on one board of many employers may join: an aggregator
+        // lists one ING position twice, once by its careers site and once by its ATS. An employer's board never
+        // repeats.
+        boolean join(long a, long b, boolean strong) {
             long rootA = find(a);
             long rootB = find(b);
             if (rootA == rootB) {
@@ -611,7 +620,10 @@ final class CrossSourceLinks {
             }
             Set<Long> boardsA = boards.get(rootA);
             Set<Long> boardsB = boards.get(rootB);
-            if (boardsA.stream().anyMatch(boardsB::contains)) {
+            boolean repeats = boardsA.stream()
+                    .filter(boardsB::contains)
+                    .anyMatch(board -> !strong || !ofManyEmployers.contains(board));
+            if (repeats) {
                 return false;
             }
             long kept = Math.min(rootA, rootB);
