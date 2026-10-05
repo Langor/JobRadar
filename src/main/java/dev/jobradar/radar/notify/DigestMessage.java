@@ -171,6 +171,9 @@ final class DigestMessage {
         if (note.published() != null) {
             facts.add(DAY.format(LocalDate.parse(note.published())));
         }
+        if (!note.alsoOn().isEmpty()) {
+            facts.add("also on " + escape(String.join(", ", note.alsoOn())));
+        }
         return note.score() + " " + title + unknown + "\n" + String.join(" · ", facts);
     }
 

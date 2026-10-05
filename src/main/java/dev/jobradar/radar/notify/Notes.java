@@ -21,6 +21,7 @@ final class Notes {
      * @param section {@code match}, or {@code look} for one with an attribute unknown, delivered as "maybe"
      * @param published the day of its real publication, ISO
      * @param event {@code appeared} or {@code crossed} (ADR-0016 point 5)
+     * @param alsoOn where the vacancy's other postings are listed; absent from what was queued before linking
      */
     record VacancyNote(
             String kind,
@@ -35,11 +36,13 @@ final class Notes {
             int score,
             String published,
             List<String> unknown,
-            String event) {
+            String event,
+            List<String> alsoOn) {
 
         VacancyNote {
             Objects.requireNonNull(title, "title");
             unknown = unknown == null ? List.of() : List.copyOf(unknown);
+            alsoOn = alsoOn == null ? List.of() : List.copyOf(alsoOn);
         }
     }
 

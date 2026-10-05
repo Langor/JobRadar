@@ -110,6 +110,34 @@ class DigestQueueTest {
     }
 
     @Test
+    void queuesAVacancyOnceThroughWhicheverOfItsPostings() {
+        RuleSetVersionId any = new RuleSetVersionId(1);
+        // Run 7 delivered an aggregator's copy, posting 2; the next run links it to the employer's own, posting 1.
+        digests(List.of(finding(2, 30))).prepare(summary(), any, any);
+        Findings.Finding linked = finding(1, 30);
+        Findings.Finding group = new Findings.Finding(
+                linked.posting(),
+                linked.section(),
+                linked.title(),
+                linked.url(),
+                linked.employer(),
+                linked.where(),
+                linked.score(),
+                linked.published(),
+                linked.firstSeenRun(),
+                linked.unknown(),
+                linked.reappeared(),
+                List.of(1L, 2L),
+                List.of("hipo.ro"));
+
+        int queued = digests(List.of(group)).prepare(summary(), any, any);
+
+        assertThat(queued)
+                .as("the vacancy was delivered through its copy (ADR-0016 addendum)")
+                .isZero();
+    }
+
+    @Test
     void sendsTheDigestOnceAndMovesTheWatermark() {
         RuleSetVersionId any = new RuleSetVersionId(1);
         digests(List.of(finding(1, 30))).prepare(summary(), any, any);

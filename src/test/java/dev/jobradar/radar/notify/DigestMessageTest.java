@@ -90,6 +90,32 @@ class DigestMessageTest {
     }
 
     @Test
+    void saysWhereElseAVacancyIsListed() {
+        Notes.VacancyNote seen = vacancy(1, "bucharest", "match", 30, "Endava", "Senior Java Developer");
+        Notes.VacancyNote linked = new Notes.VacancyNote(
+                seen.kind(),
+                seen.intent(),
+                seen.run(),
+                seen.section(),
+                seen.posting(),
+                seen.title(),
+                seen.url(),
+                seen.employer(),
+                seen.where(),
+                seen.score(),
+                seen.published(),
+                seen.unknown(),
+                seen.event(),
+                List.of("hipo.ro", "peviitor.ro"));
+
+        String text = DigestMessage.render(List.of(linked), List.of(BUCHAREST_RUN))
+                .parts()
+                .getFirst();
+
+        assertThat(text).contains("Endava · Bucharest, hybrid · 30 Sep · also on hipo.ro, peviitor.ro</blockquote>");
+    }
+
+    @Test
     void cutsALongDigestBetweenVacancies() {
         List<Notes.VacancyNote> notes = new ArrayList<>();
         for (int i = 1; i <= 15; i++) {
@@ -123,6 +149,7 @@ class DigestMessageTest {
                 score,
                 "2026-09-30",
                 section.equals("look") ? List.of("level unknown (nothing in the posting says)") : List.of(),
-                "appeared");
+                "appeared",
+                List.of());
     }
 }
