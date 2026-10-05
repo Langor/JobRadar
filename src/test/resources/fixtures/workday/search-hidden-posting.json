@@ -1,0 +1,30 @@
+{
+  "total": 3,
+  "jobPostings": [
+    {
+      "title": "Sr. Software Engineer - Charlotte AI (Hybrid, ROU)",
+      "externalPath": "/job/Romania---Bucharest/Sr-Software-Engineer---Charlotte-AI--Hybrid--ROU-_R30255",
+      "locationsText": "Romania - Bucharest",
+      "postedOn": "Posted Today",
+      "bulletFields": [
+        "R30255"
+      ]
+    },
+    {
+      "bulletFields": [
+        "R29780"
+      ]
+    },
+    {
+      "title": "Security Engineering Manager - Cybersecurity IAM (Remote,ROU)",
+      "externalPath": "/job/Romania---Bucharest/Security-Engineering-Manager---Cybersecurity-IAM--Hybrid--Bucharest-_R29981",
+      "locationsText": "Romania - Bucharest",
+      "postedOn": "Posted 21 Days Ago",
+      "bulletFields": [
+        "R29981"
+      ]
+    }
+  ],
+  "facets": [],
+  "userAuthenticated": false
+}
