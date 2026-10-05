@@ -3,6 +3,8 @@ package dev.jobradar.radar.scan;
 import dev.jobradar.radar.interpretation.AttributeRules;
 import dev.jobradar.radar.interpretation.CanonicalContent;
 import dev.jobradar.radar.interpretation.Interpreter;
+import dev.jobradar.radar.interpretation.NormalisationRules;
+import dev.jobradar.radar.interpretation.Normaliser;
 import dev.jobradar.radar.interpretation.RuleSetKind;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.interpretation.RuleSets;
@@ -25,6 +27,7 @@ import org.springframework.stereotype.Component;
 public class RulesInForce {
 
     static final String ATTRIBUTES = "rules/attributes.yml";
+    static final String NORMALISATION = "rules/normalisation.yml";
 
     private final RuleSets ruleSets;
     private final Intents intents;
@@ -49,6 +52,9 @@ public class RulesInForce {
                             new AttributesReading(
                                     attributes, CanonicalContent.of(dictionary).sha256()))
                     .version();
+            NormalisationRules normalisation = ConfigurationFiles.readResource(NORMALISATION, NormalisationRules.class);
+            RuleSetVersionId normalisationVersion =
+                    ruleSets.register(RuleSetKind.NORMALISATION, normalisation).version();
             Map<RuleSetVersionId, ScoringProfile> profiles = new LinkedHashMap<>();
             for (Intents.Intent intent : intents.all()) {
                 profiles.computeIfAbsent(intent.profile(), version -> ruleSets.read(version, ScoringProfile.class));
@@ -58,7 +64,9 @@ public class RulesInForce {
                     new Scorer(dictionary),
                     dictionaryVersion,
                     attributesVersion,
-                    profiles);
+                    profiles,
+                    new Normaliser(normalisation),
+                    normalisationVersion);
         }
         return rules;
     }
@@ -66,18 +74,26 @@ public class RulesInForce {
     /** The attribute rules as registered: the file, and the hash of the dictionary whose skills they read. */
     record AttributesReading(AttributeRules rules, String dictionary) {}
 
-    /** Everything interpretation and scoring need, with the versions results are stored under. */
+    /**
+     * Everything interpretation, scoring and linking need, with the versions results are stored under.
+     *
+     * @param normaliser the forms of names and titles one position is recognised by across sources
+     */
     public record Rules(
             Interpreter interpreter,
             Scorer scorer,
             RuleSetVersionId dictionary,
             RuleSetVersionId attributes,
-            Map<RuleSetVersionId, ScoringProfile> profiles) {
+            Map<RuleSetVersionId, ScoringProfile> profiles,
+            Normaliser normaliser,
+            RuleSetVersionId normalisation) {
 
         public Rules {
             Objects.requireNonNull(interpreter, "interpreter");
             Objects.requireNonNull(scorer, "scorer");
             profiles = Map.copyOf(profiles);
+            Objects.requireNonNull(normaliser, "normaliser");
+            Objects.requireNonNull(normalisation, "normalisation");
         }
 
         public List<RuleSetVersionId> profileVersions() {
