@@ -38,16 +38,23 @@ class ReportData {
      * @param changesAfter the run after which changes are read and disappearances shown; none reads no changes
      */
     List<Vacancy> vacancies(RuleSetVersionId dictionary, RuleSetVersionId attributes, Optional<RunId> changesAfter) {
+        // A posting is as old as the earliest date it ever stated: a board that re-indexes moves the date forward,
+        // and age counts from the first publication (ADR-0004).
         String sql = """
                 WITH latest AS (
                     SELECT DISTINCT ON (posting_id) *
                     FROM radar.posting_content
-                    ORDER BY posting_id, observed_at DESC, id DESC)
-                SELECT p.id AS posting_id, l.id AS content_id, l.title, l.url, l.city_raw, l.published_at,
+                    ORDER BY posting_id, observed_at DESC, id DESC),
+                earliest AS (
+                    SELECT posting_id, min(published_at) AS published_at
+                    FROM radar.posting_content
+                    GROUP BY posting_id)
+                SELECT p.id AS posting_id, l.id AS content_id, l.title, l.url, l.city_raw, e.published_at,
                        coalesce(co.display_name, l.employer_name) AS employer, s.key AS board,
                        r.started_at AS first_seen, p.first_observed_run_id, p.last_confirmed_at, p.gone_at
                 FROM radar.posting p
                 JOIN latest l ON l.posting_id = p.id
+                JOIN earliest e ON e.posting_id = p.id
                 JOIN radar.board b ON b.id = p.board_id
                 JOIN harvest.source s ON s.id = b.harvest_source_id
                 LEFT JOIN radar.company co ON co.id = b.company_id
