@@ -93,3 +93,25 @@ from the private intents file on start. A person has one channel of each kind, a
 kind; a changed address is a new channel, the subscriptions move to it with what they last delivered, and the old one
 goes when nothing uses it. Telegram is the first channel delivered to (ADR-0025); email stays in the model, its
 delivery deferred until it is wanted.
+
+## Addendum, 2026-10-05: an intent may yield its cities to another
+
+The owner's two intents overlapped: a vacancy in Bucharest whose posting says nothing of the arrangement is a match for
+bucharest-onsite, which takes an office in its city whatever the arrangement turns out to be, and needed a look for
+remote-romania, where an unknown arrangement could be remote. The first digests queued four such vacancies twice, and
+the remote intent's "Needs a look" held some fifty Bucharest offices.
+
+The owner settled it: bucharest-onsite has priority, and a vacancy explicitly placed in Bucharest is its alone, even when
+the arrangement is unknown. Generally: an intent may name one other intent of the same person it **yields to**. A
+vacancy among whose cities is one the other intent names, and that is not stated remote, is out of the yielding intent's
+scope, counted as "in bucharest, left to bucharest-onsite".
+
+- **Only the cities the other intent names.** bucharest-onsite also takes the rest of Romania, ranked lower; a vacancy in
+  Cluj with an unknown arrangement stays in both, and a digest shows it once.
+- **Never one stated remote.** bucharest-onsite does not take remote work; leaving such a vacancy out of the remote
+  intent would lose it from both.
+- **Nothing is lost**, which is why invariant 4 holds: the vacancy is shown by the intent it is left to, not excluded on
+  an unknown. The rule is placement, so the report and the digest apply it alike (ADR-0016).
+- The reference is `person.intent.yields_to_intent_id`, over `(id, person_id)` as a subscription's references are, so it
+  never reaches another person's intent; removing the intent it names ends the yielding. The import refuses an intent
+  yielded to that the file does not define, one that names no cities, and two that yield to each other however far round.

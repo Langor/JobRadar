@@ -6,9 +6,9 @@ import java.util.regex.Pattern;
 
 /**
  * The folded form of a company name that radar.company.normalised_name holds: without diacritics, in lower case,
- * with whitespace collapsed. A fixed fold, not the versioned normalisation rules: removing legal suffixes such as
- * S.R.L. is interpretation's work, and until it exists this column carries no rule version to disagree with
- * (docs/design/deferred.md).
+ * with whitespace collapsed. A fixed fold that nothing compares by: names are compared under the versioned
+ * normalisation rules, legal forms aside (interpretation's Normaliser, ADR-0004 addendum of 2026-10-05), so the column
+ * waits to be dropped (docs/design/deferred.md).
  */
 final class CompanyNames {
 

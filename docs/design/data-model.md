@@ -98,18 +98,20 @@ constant `profile_kind = 'scoring_profile'`, and the foreign key covers both col
 | `attribute.rules_version_id` (`attribute_precedence`) | yes | each version keeps its own effective value |
 | `market_snapshot.gate_version_id`, `market_snapshot.dictionary_version_id` | yes | two slices compare only when both match |
 | `person.intent.profile_version_id` | yes | an intent without a profile cannot be scored |
-| `posting.normalisation_version_id` | together with `similarity_key` | the adapter inserts the posting; interpretation computes the key later |
+| `posting.normalisation_version_id` | together with `similarity_key` | the adapter inserts the posting; linking computes the key after the run |
 
 A scoring profile is weights over skills, stored here rather than in `person`. It identifies nobody:
 once erasure removes the intents that point at it, nothing links it to a person.
 
 **`radar.company`** — `id`, `canonical_key` (unique, stable), `display_name`, `normalised_name`,
 `country`, `careers_url`, `sector`, `informational_flags` (jsonb — e.g. bank screening, zero weight
-per ADR-0010), `state` (`unresolved` / `active` / `board_closed`), `created_at`. Renaming is a display
-change, never an identity change (ADR-0004). Imported idempotently by `canonical_key`; import never
-deletes (ADR-0009). `normalised_name` is a fixed fold — no diacritics, lower case, whitespace collapsed —
-until interpretation's versioned normalisation takes it over (deferred.md). `state` follows the file: a
-company whose careers page is gone is `board_closed`, one with an active board is `active`.
+per ADR-0010), `state` (`unresolved` / `active` / `board_closed`), `also_known_as` (text[]), `created_at`. Renaming is
+a display change, never an identity change (ADR-0004). Imported idempotently by `canonical_key`; import never
+deletes (ADR-0009). `normalised_name` is a fixed fold — no diacritics, lower case, whitespace collapsed — and nothing
+compares by it; names are compared under the normalisation rules. `also_known_as` holds the names the employer goes by
+on boards of many employers, as written there; linking compares them, and the display name, folded and without legal
+forms, and the import refuses a name two companies would go by (ADR-0004 addendum of 2026-10-05). `state` follows the
+file: a company whose careers page is gone is `board_closed`, one with an active board is `active`.
 
 **`radar.board`** — the domain view of a source: `id`, `company_id` (absent for a board of many
 employers, whose employer is an attribute of each vacancy — ADR-0024), `harvest_source_id` (unique),
@@ -136,19 +138,24 @@ counts at all.
 
 | Column | Notes |
 |---|---|
-| `vacancy_group_id` | grouping, never destructive merging. Never null: the group is created with the posting, so no posting is missing from the index for want of one |
-| `similarity_key`, `normalisation_version_id` | recomputed when rules change; not identity. Null together until interpretation computes them |
+| `vacancy_group_id` | grouping, never destructive merging. Never null: the group is created with the posting, so no posting is missing from the index for want of one; linking moves it to its linked postings' group |
+| `similarity_key`, `normalisation_version_id` | not identity: `company:<canonical key>\|<title>`, or `name:<employer>\|<title>` for an employer no company goes by, each normalised. Written by linking after every run and rebuild under the rules in force; null together where the posting names no employer or its title is nothing but noise |
 | `first_observed_run_id` | "new" is derived from this, never stored as a state (ADR-0005) |
 | `presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at` | cached projection, recomputable. `presence_state` is `active` / `gone`, and `gone_at` is set exactly when it is `gone`. "Missing" is `missing_streak > 0`; staleness and "not confirmed for N days" are computed at read time (ADR-0005 rules 4 and 7). The streak is not tied to the state: the threshold lives in configuration, and a targeted check can end a posting at any streak |
 | `index_lastmod` | the `lastmod` a sitemap-indexed source reported; gates whether the posting page is fetched at all (ADR-0021) |
 
-**`radar.vacancy_group`** — `id`, `created_at`. The vacancy as the reader thinks of it; its presented
-form is assembled from member postings by field preference — freshest non-empty value, longest
-description (ADR-0004).
+**`radar.vacancy_group`** — `id`, `created_at`. The vacancy as the reader thinks of it: the postings joined by links,
+a projection recomputed by every linking, each set keeping the group its earliest posting had; a group left with no
+posting is removed. A group never holds two postings of one board. Its presented form leads with the employer's own
+posting, else the best described, and takes from the others what that one leaves unknown, but never a level, a stack or
+a language (ADR-0004 addendum of 2026-10-05).
 
 **`radar.posting_link`** — `from_posting_id`, `to_posting_id`, `kind` (`continuation` /
 `cross_source`), `evidence`, `created_at`. A recorded fact rather than a consequence of current rules,
-so changing normalisation does not dissolve it (ADR-0008).
+so changing normalisation does not dissolve it (ADR-0008). `from` is the copy, `to` the posting it copies — the
+employer's own where one of the two is. Evidence is `{"by": "address", "url", "external_id"}`, the copy's link holding
+the other posting's identifier, or `{"by": "similarity", "key", "normalisation_version"}`, one posting with the key on
+each of two boards. Only `cross_source` links exist yet.
 
 **`radar.posting_content`** — one version per real change: `id`, `posting_id`, `fingerprint` (unique
 with `posting_id`), `snapshot_id`, `observed_at` (the snapshot's time, not processing time —
@@ -157,7 +164,9 @@ ADR-0003), `title`, `title_normalised`, `city_raw`, `city_normalised`, `country`
 `language`, `employer_name` (the employer the posting names, as it names it — ADR-0024), `parsed_item`
 (jsonb — what the adapter extracted, for debugging a schema change, and the provider's structured
 fields interpretation reads). A publication date later than the moment the posting was read is not
-stored (ADR-0016 addendum of 2026-10-01). `city_normalised` is not used: the city is an attribute.
+stored (ADR-0016 addendum of 2026-10-01). A read that says what the latest version says, with a later date or none, or
+its places in another order, adds no version; a posting is dated by the earliest date any of its versions states
+(ADR-0016 addendum of 2026-10-05). `city_normalised` is not used: the city is an attribute.
 
 **`radar.observation`** — `posting_id`, `fetch_attempt_id` (unique together), `observed_at`. **Only
 presence is recorded.** Absence is derived: a posting with no observation for a `complete` attempt of
@@ -230,8 +239,11 @@ channel, and sign-in methods get their own table with authentication (ADR-0015 a
 **`person.intent`** — `id`, `person_id`, `name`, `criteria` (jsonb, canonical: countries, cities,
 work arrangements, countries a remote vacancy must be open to, employment types, role families,
 languages), `profile_version_id`, `freshness_days`,
-`source_selection` (`by_scope` / `explicit`), `last_reviewed_run_id`, `created_at`. Two rows from day
-one: Bucharest onsite or hybrid, and remote from Romania (ADR-0015).
+`source_selection` (`by_scope` / `explicit`), `last_reviewed_run_id`, `yields_to_intent_id`, `created_at`. Two rows
+from day one: Bucharest onsite or hybrid, and remote from Romania (ADR-0015). `yields_to_intent_id` names another intent
+of the same person — the reference is over `(id, person_id)` — that has priority in its cities: a vacancy there that is
+not stated remote is that intent's alone. It never names the intent itself, and removing the intent it names sets it
+null (ADR-0015 addendum of 2026-10-05).
 
 **`person.intent_board`** — `intent_id`, `board_id`, `mode` (`included` / `excluded`): explicit
 overrides on top of scope matching.
