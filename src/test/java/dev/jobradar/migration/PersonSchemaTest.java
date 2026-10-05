@@ -61,6 +61,49 @@ class PersonSchemaTest {
     }
 
     @Test
+    void refusesAnIntentThatYieldsToAnotherPersonsIntent() {
+        long owner = people.person();
+        long profile = market.ruleSet("scoring_profile");
+        long bucharest = people.intent(owner, profile, null);
+        long remote = people.intent(owner, profile, null);
+        people.yieldsTo(remote, bucharest);
+        long someoneElses = people.intent(people.person(), profile, null);
+
+        assertViolates("intent_yields_to_its_owners_intent", () -> people.yieldsTo(remote, someoneElses));
+    }
+
+    @Test
+    void refusesAnIntentThatYieldsToItself() {
+        long intent = people.intent(people.person(), market.ruleSet("scoring_profile"), null);
+
+        assertViolates("intent_yields_to_another_intent", () -> people.yieldsTo(intent, intent));
+    }
+
+    @Test
+    void endsTheYieldingWhenTheIntentYieldedToIsRemoved() {
+        long owner = people.person();
+        long profile = market.ruleSet("scoring_profile");
+        long bucharest = people.intent(owner, profile, null);
+        long remote = people.intent(owner, profile, null);
+        people.yieldsTo(remote, bucharest);
+
+        jdbc.sql("DELETE FROM person.intent WHERE id = :intent")
+                .param("intent", bucharest)
+                .update();
+
+        assertThat(jdbc.sql("SELECT yields_to_intent_id FROM person.intent WHERE id = :intent")
+                        .param("intent", remote)
+                        .query(Long.class)
+                        .optional())
+                .isEmpty();
+        assertThat(jdbc.sql("SELECT person_id FROM person.intent WHERE id = :intent")
+                        .param("intent", remote)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(owner);
+    }
+
+    @Test
     void refusesToDeliverOnePersonsIntentToAnotherPersonsChannel() {
         long owner = people.person();
         long intent = people.intent(owner, market.ruleSet("scoring_profile"), null);
