@@ -23,6 +23,8 @@ import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.RadarRows;
 import java.net.URI;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -87,6 +89,24 @@ class ReportDataTest {
 
         assertThat(vacancy.title()).isEqualTo("Senior Java Developer");
         assertThat(vacancy.published()).contains(first);
+    }
+
+    @Test
+    void takesNoDateLaterThanTheReadThatStatedIt() {
+        PostingDraft draft = PostingDraft.titled("Regular Java Developer").withDescription("Java.");
+        PostingId posting = record(draft, READ.minusSeconds(86_400));
+        record(draft.withDescription("Java and Spring."), READ);
+        // A version stored before such dates were refused holds one two days after it was read.
+        String earlier = """
+                UPDATE radar.posting_content
+                SET published_at = observed_at + interval '2 days', published_at_provenance = 'markup'
+                WHERE posting_id = :posting AND observed_at < :read""";
+        jdbc.sql(earlier)
+                .param("posting", posting.value())
+                .param("read", OffsetDateTime.ofInstant(READ, ZoneOffset.UTC))
+                .update();
+
+        assertThat(only(posting).published()).isEmpty();
     }
 
     @Test

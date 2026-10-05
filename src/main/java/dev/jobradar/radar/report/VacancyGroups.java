@@ -1,6 +1,7 @@
 package dev.jobradar.radar.report;
 
 import dev.jobradar.harvest.run.RunId;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,6 +25,9 @@ final class VacancyGroups {
     // copy's, not the position's.
     private static final List<String> FILLABLE =
             List.of("work_arrangement", "remote_scope", "city", "country", "employment_type", "role_family");
+
+    // As for a date later than the read that stated it (ADR-0016 addendum of 2026-10-01): a site a few zones east.
+    private static final Duration READ_SLACK = Duration.ofHours(4);
 
     private static final Comparator<Member> LEADING = Comparator.comparing((Member member) -> !member.ofCompany())
             .thenComparing(member -> !member.active())
@@ -88,13 +92,19 @@ final class VacancyGroups {
                 .map(member -> member.posting().lastConfirmed())
                 .max(Comparator.naturalOrder())
                 .orElse(leading.lastConfirmed());
-        List<Member> employers = ordered.stream().filter(Member::ofCompany).toList();
-        Optional<Instant> published = earliest(employers.isEmpty() ? ordered : employers);
         Member first = ordered.stream()
                 .min(Comparator.comparing((Member member) -> member.posting().firstSeen())
                         .thenComparingLong(
                                 member -> member.posting().firstSeenRun().value()))
                 .orElse(lead);
+        // The employer's date wins (ADR-0024 point 5). Without one, a copy's date counts unless it is later than the
+        // vacancy was first seen: then it is the day a board indexed it, and a board that stamps each page with the
+        // day it serves it would make an old vacancy look new.
+        Optional<Instant> published = earliest(
+                        ordered.stream().filter(Member::ofCompany).toList())
+                .or(() -> earliest(ordered)
+                        .filter(date ->
+                                !date.isAfter(first.posting().firstSeen().plus(READ_SLACK))));
         RunId firstRun = ordered.stream()
                 .map(member -> member.posting().firstSeenRun())
                 .min(Comparator.comparingLong(RunId::value))

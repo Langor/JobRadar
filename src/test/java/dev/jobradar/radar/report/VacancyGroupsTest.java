@@ -84,6 +84,24 @@ class VacancyGroupsTest {
     }
 
     @Test
+    void takesACopysDateOnlyWhenTheEmployerGivesNoneAndItIsNoLaterThanTheVacancyWasSeen() {
+        Vacancy own = alone(1, Optional.empty(), NOW.minus(Duration.ofDays(5)), 2);
+        // A board that stamps each page with the day it serves it, first read today.
+        Vacancy stamped = alone(2, Optional.of(NOW), NOW, 7);
+        Vacancy dated = alone(3, Optional.of(NOW.minus(Duration.ofDays(8))), NOW.minus(Duration.ofDays(4)), 3);
+
+        Vacancy restamped = VacancyGroups.vacancy(List.of(
+                new VacancyGroups.Member(own, 9, true, true, 800, true, "jobs.example.org"),
+                new VacancyGroups.Member(stamped, 9, false, false, 300, true, "hipo.ro")));
+        Vacancy earlier = VacancyGroups.vacancy(List.of(
+                new VacancyGroups.Member(own, 9, true, true, 800, true, "jobs.example.org"),
+                new VacancyGroups.Member(dated, 9, false, false, 300, true, "himalayas.app")));
+
+        assertThat(restamped.published()).isEmpty();
+        assertThat(earlier.published()).contains(NOW.minus(Duration.ofDays(8)));
+    }
+
+    @Test
     void goesWhenTheEmployersPostingGoesWhateverACopyStillShows() {
         Vacancy own = gone(alone(1, Optional.empty(), NOW.minus(Duration.ofDays(9)), 1), NOW.minus(Duration.ofDays(1)));
         Vacancy copy = alone(2, Optional.empty(), NOW.minus(Duration.ofDays(9)), 1);

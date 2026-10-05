@@ -48,7 +48,9 @@ class ReportData {
 
     // Every posting of each group that has an active posting or one that went after the run. A posting is as old as
     // the earliest date it ever stated: a board that re-indexes moves the date forward, and age counts from the first
-    // publication (ADR-0004). The employer a board of many employers names is shown as the company it belongs to,
+    // publication (ADR-0004). A date later than the read that stated it is none, as for a new version (ADR-0016
+    // addendum of 2026-10-01); versions stored before that rule still hold such dates. The employer a board of many
+    // employers names is shown as the company it belongs to,
     // as the linking found it under the rules in force (the similarity key starts with that company's key).
     private List<VacancyGroups.Member> members(RuleSetVersionId dictionary, RuleSetVersionId attributes, long after) {
         String sql = """
@@ -57,7 +59,9 @@ class ReportData {
                     FROM radar.posting_content
                     ORDER BY posting_id, observed_at DESC, id DESC),
                 earliest AS (
-                    SELECT posting_id, min(published_at) AS published_at
+                    SELECT posting_id,
+                           min(published_at) FILTER (WHERE published_at <= observed_at + interval '4 hours')
+                               AS published_at
                     FROM radar.posting_content
                     GROUP BY posting_id),
                 shown AS (
