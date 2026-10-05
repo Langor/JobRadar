@@ -9,9 +9,17 @@ import java.util.Objects;
  *
  * @param origin one line on what the report was built from
  * @param notes what the reader should know about how complete it is
+ * @param followed what following the links of copies did on each host (ADR-0026)
+ * @param proposals boards copies point to that the configuration does not have
  */
 record Report(
-        Instant generatedAt, String origin, List<String> notes, List<IntentReport> intents, List<Coverage> coverage) {
+        Instant generatedAt,
+        String origin,
+        List<String> notes,
+        List<IntentReport> intents,
+        List<Coverage> coverage,
+        List<Followed> followed,
+        List<Proposal> proposals) {
 
     Report {
         Objects.requireNonNull(generatedAt, "generatedAt");
@@ -19,8 +27,34 @@ record Report(
         notes = List.copyOf(notes);
         intents = List.copyOf(intents);
         coverage = List.copyOf(coverage);
+        followed = List.copyOf(followed);
+        proposals = List.copyOf(proposals);
+    }
+
+    Report(
+            Instant generatedAt,
+            String origin,
+            List<String> notes,
+            List<IntentReport> intents,
+            List<Coverage> coverage) {
+        this(generatedAt, origin, notes, intents, coverage, List.of(), List.of());
     }
 
     /** How one board fared. */
     record Coverage(String board, String employer, String outcome, int postings) {}
+
+    /**
+     * The pages of one host a run followed links to.
+     *
+     * @param closing pages that ended their copy or gave a sign of closing
+     * @param unanswered requests refused by robots.txt or failed
+     */
+    record Followed(String host, String robots, int pages, int described, int closing, int unanswered) {}
+
+    /**
+     * A board the copies point to that is not configured: worth adding to the company list.
+     *
+     * @param example one address that led to it
+     */
+    record Proposal(String provider, String slug, int copies, String example) {}
 }

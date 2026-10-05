@@ -1,10 +1,13 @@
 package dev.jobradar.radar.report;
 
 import dev.jobradar.harvest.run.RunId;
+import dev.jobradar.radar.company.Providers;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.person.Intents;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,10 +17,13 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,8 +46,11 @@ public class Reports {
     private static final Pattern REPORT =
             Pattern.compile("(\\d{4}-\\d{2}-\\d{2}-\\d{4}-(run-\\d+|rebuild))\\.(md|html)");
 
+    private static final int PROPOSALS_SHOWN = 20;
+
     private final ReportData data;
     private final Intents intents;
+    private final Providers providers;
     private final Clock clock;
     private final Path directory;
     private final int kept;
@@ -49,11 +58,13 @@ public class Reports {
     public Reports(
             ReportData data,
             Intents intents,
+            Providers providers,
             Clock clock,
             @Value("${jobradar.report.dir:reports}") String directory,
             @Value("${jobradar.report.keep:14}") int kept) {
         this.data = data;
         this.intents = intents;
+        this.providers = providers;
         this.clock = clock;
         this.directory = Path.of(directory);
         if (kept < 1) {
@@ -94,7 +105,9 @@ public class Reports {
                 request.boards().stream()
                         .map(board ->
                                 new Report.Coverage(board.board(), board.employer(), board.outcome(), board.postings()))
-                        .toList());
+                        .toList(),
+                data.followed(request.run()),
+                proposals());
         String name = FILE.format(now.atZone(ZoneId.of("Europe/Bucharest")))
                 + request.run().map(run -> "-run-" + run.value()).orElse("-rebuild");
         Written written = new Written(directory.resolve(name + ".md"), directory.resolve(name + ".html"));
@@ -111,6 +124,43 @@ public class Reports {
         }
         keepLatest(directory, kept);
         return written;
+    }
+
+    // The boards the copies on boards of many employers point to that the configuration does not have, most linked
+    // first:
+    // a list to add to, read from the addresses as written (invariant 13).
+    private List<Report.Proposal> proposals() {
+        Set<String> configured = data.configuredBoards();
+        Map<Providers.BoardAt, List<String>> linked = new LinkedHashMap<>();
+        for (String link : data.copyLinks()) {
+            address(link)
+                    .flatMap(providers::boardAt)
+                    .filter(board ->
+                            !configured.contains((board.provider() + ":" + board.slug()).toLowerCase(Locale.ROOT)))
+                    .ifPresent(board -> linked.computeIfAbsent(board, any -> new ArrayList<>())
+                            .add(link));
+        }
+        return linked.entrySet().stream()
+                .map(entry -> new Report.Proposal(
+                        entry.getKey().provider(),
+                        entry.getKey().slug(),
+                        entry.getValue().size(),
+                        entry.getValue().getFirst()))
+                .sorted(Comparator.comparingInt(Report.Proposal::copies)
+                        .reversed()
+                        .thenComparing(Report.Proposal::provider)
+                        .thenComparing(Report.Proposal::slug))
+                .limit(PROPOSALS_SHOWN)
+                .toList();
+    }
+
+    private static Optional<URI> address(String link) {
+        try {
+            URI uri = new URI(link);
+            return uri.getHost() == null ? Optional.empty() : Optional.of(uri);
+        } catch (URISyntaxException e) {
+            return Optional.empty();
+        }
     }
 
     // The report a file belongs to, by the name this class gave it; empty for any other file.

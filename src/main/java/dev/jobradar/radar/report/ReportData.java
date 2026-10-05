@@ -6,10 +6,12 @@ import dev.jobradar.radar.posting.PostingId;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
@@ -168,6 +170,63 @@ class ReportData {
                 .query((row, n) -> outcomes.put(row.getString("key"), row.getString("outcome")))
                 .list();
         return outcomes;
+    }
+
+    /**
+     * What following copies' links did on each host in a run (ADR-0026): the given run, or for a report that did not
+     * run, the latest run that followed any.
+     */
+    List<Report.Followed> followed(Optional<RunId> run) {
+        String sql = """
+                WITH chosen AS (
+                    SELECT coalesce(CAST(:run AS bigint),
+                                    (SELECT max(a.run_id) FROM radar.posting_check c
+                                     JOIN harvest.fetch_attempt a ON a.id = c.fetch_attempt_id)) AS run_id)
+                SELECT s.host, s.robots_state,
+                       count(*) AS pages,
+                       count(*) FILTER (WHERE c.verdict = 'described') AS described,
+                       count(*) FILTER (WHERE c.verdict IN ('absent', 'expired', 'moved_away', 'closed_text'))
+                           AS closing,
+                       count(*) FILTER (WHERE c.verdict = 'refused') AS unanswered
+                FROM radar.posting_check c
+                JOIN harvest.fetch_attempt a ON a.id = c.fetch_attempt_id
+                JOIN harvest.source s ON s.id = a.source_id
+                WHERE a.run_id = (SELECT run_id FROM chosen)
+                GROUP BY s.host, s.robots_state
+                ORDER BY count(*) DESC, s.host""";
+        return jdbc.sql(sql)
+                .param("run", run.map(RunId::value).orElse(null))
+                .query((row, n) -> new Report.Followed(
+                        row.getString("host"),
+                        row.getString("robots_state"),
+                        row.getInt("pages"),
+                        row.getInt("described"),
+                        row.getInt("closing"),
+                        row.getInt("unanswered")))
+                .list();
+    }
+
+    /** Where the active copies on boards of many employers link to. */
+    List<String> copyLinks() {
+        String sql = """
+                WITH latest AS (
+                    SELECT DISTINCT ON (posting_id) posting_id, url
+                    FROM radar.posting_content
+                    ORDER BY posting_id, observed_at DESC, id DESC)
+                SELECT l.url
+                FROM radar.posting p
+                JOIN radar.board b ON b.id = p.board_id
+                JOIN latest l ON l.posting_id = p.id
+                WHERE b.company_id IS NULL AND p.presence_state = 'active' AND l.url IS NOT NULL""";
+        return jdbc.sql(sql).query(String.class).list();
+    }
+
+    /** The boards configured, as provider and slug in lower case. */
+    Set<String> configuredBoards() {
+        String sql = """
+                SELECT lower(provider) || ':' || lower(slug) FROM radar.board
+                WHERE provider IS NOT NULL AND slug IS NOT NULL""";
+        return new HashSet<>(jdbc.sql(sql).query(String.class).list());
     }
 
     private Map<Long, Map<String, List<String>>> attributes(RuleSetVersionId version) {

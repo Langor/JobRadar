@@ -1,5 +1,7 @@
 package dev.jobradar.radar.company;
 
+import java.net.URI;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -19,6 +21,26 @@ public interface Providers {
 
     /** Every provider the design can read, for a message that names the alternatives. */
     Set<String> known();
+
+    /**
+     * The board a posting's address belongs to, when the address is one a provider the design reads gives its
+     * postings: a board a copy points to, which could be configured. Read from the address as written, never guessed
+     * (invariant 13).
+     */
+    Optional<BoardAt> boardAt(URI address);
+
+    /**
+     * A board an address belongs to.
+     *
+     * @param slug the board's identifier at its provider, as the configuration names it
+     */
+    record BoardAt(String provider, String slug) {
+
+        public BoardAt {
+            Objects.requireNonNull(provider, "provider");
+            Objects.requireNonNull(slug, "slug");
+        }
+    }
 
     /**
      * @param declaresComplete whether a listing read this way can enumerate every open vacancy it covers, so that
