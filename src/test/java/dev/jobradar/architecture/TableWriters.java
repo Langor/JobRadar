@@ -40,7 +40,7 @@ final class TableWriters {
             Map.entry("radar.board", new Writers("radar.company")),
             Map.entry("radar.board_scope", new Writers("radar.company")),
             Map.entry("radar.vacancy_group", new Writers("radar.posting")),
-            Map.entry("radar.posting", new Writers("radar.posting", Set.of("radar.presence", "radar.interpretation"))),
+            Map.entry("radar.posting", new Writers("radar.posting", Set.of("radar.presence"))),
             Map.entry("radar.posting_link", new Writers("radar.posting")),
             Map.entry("radar.posting_content", new Writers("radar.posting")),
             Map.entry("radar.observation", new Writers("radar.presence")),

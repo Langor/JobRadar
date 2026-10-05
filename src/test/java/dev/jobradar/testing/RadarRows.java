@@ -5,6 +5,8 @@ import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.harvest.source.SourceId;
 import dev.jobradar.radar.company.BoardId;
 import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -37,6 +39,28 @@ public class RadarRows {
                 .query(Long.class)
                 .single();
         return new Registered(new BoardId(id), source);
+    }
+
+    /** A company's board on a source of its own, the company going by the given other names too. */
+    public Registered companyBoard(URI address, String company, String... alsoKnownAs) {
+        String insertCompany = """
+                INSERT INTO radar.company (canonical_key, display_name, normalised_name, state, also_known_as,
+                                           created_at)
+                VALUES (:key, :name, lower(:name), 'active', :alsoKnownAs, :createdAt)
+                RETURNING id""";
+        long companyId = jdbc.sql(insertCompany)
+                .param("key", company.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-") + "-" + UUID.randomUUID())
+                .param("name", company)
+                .param("alsoKnownAs", alsoKnownAs)
+                .param("createdAt", OffsetDateTime.parse("2026-10-05T09:00:00Z"))
+                .query(Long.class)
+                .single();
+        Registered board = board(address, "feedvendor");
+        jdbc.sql("UPDATE radar.board SET company_id = :company WHERE id = :board")
+                .param("company", companyId)
+                .param("board", board.board().value())
+                .update();
+        return board;
     }
 
     public RunId run() {
