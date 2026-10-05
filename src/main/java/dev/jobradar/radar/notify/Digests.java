@@ -19,8 +19,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Queues, after a run, what each active subscription delivers (ADR-0016): one notification per vacancy, keyed by the
- * posting, so a vacancy reaches a subscription once however often it qualifies, however often a run is repeated; and
- * one per run, the line a digest opens with. Delivery is a separate step, so a queue filled while the channel is down
+ * posting it is shown through and never repeated for another posting of the same vacancy, so a vacancy reaches a
+ * subscription once however often it qualifies, however often a run is repeated; and one per run, the line a digest
+ * opens with. Delivery is a separate step, so a queue filled while the channel is down
  * is sent when it is back.
  */
 @Component
@@ -78,9 +79,9 @@ public class Digests {
                                         .toString())
                                 .orElse(null),
                         finding.unknown(),
-                        selected.event().name().toLowerCase(Locale.ROOT));
-                queued +=
-                        enqueue(subscription.id(), "posting:" + finding.posting(), json.writeValueAsString(note), now);
+                        selected.event().name().toLowerCase(Locale.ROOT),
+                        finding.alsoOn());
+                queued += enqueueVacancy(subscription.id(), finding, json.writeValueAsString(note), now);
             }
             Notes.RunNote line = new Notes.RunNote(
                     Notes.RUN,
@@ -93,6 +94,28 @@ public class Digests {
             enqueue(subscription.id(), "run:" + run.run().value(), json.writeValueAsString(line), now);
         }
         return queued;
+    }
+
+    // A vacancy reaches a subscription once, through whichever of its postings: one delivered before it was linked to
+    // the others, or before the others were seen, is the vacancy delivered (ADR-0016 addendum of 2026-10-05).
+    private int enqueueVacancy(long subscription, Findings.Finding finding, String payload, OffsetDateTime now) {
+        String sql = """
+                INSERT INTO person.notification (subscription_id, dedup_key, payload, created_at, not_before)
+                SELECT :subscription, :key, CAST(:payload AS jsonb), :now, :now
+                WHERE NOT EXISTS (SELECT 1 FROM person.notification
+                                  WHERE subscription_id = :subscription AND dedup_key = ANY(:keys))
+                ON CONFLICT (subscription_id, dedup_key) DO NOTHING""";
+        return jdbc.sql(sql)
+                .param("subscription", subscription)
+                .param("key", "posting:" + finding.posting())
+                .param("payload", payload)
+                .param("now", now)
+                .param(
+                        "keys",
+                        finding.postings().stream()
+                                .map(posting -> "posting:" + posting)
+                                .toArray(String[]::new))
+                .update();
     }
 
     private int enqueue(long subscription, String key, String payload, OffsetDateTime now) {

@@ -55,10 +55,11 @@ dev.jobradar
 | Fetch pages, conditional requests, retries | `harvest.fetch` | intake commit |
 | Store snapshots, record the fetch outcome | `harvest.archive`, `harvest.run` | intake commit |
 | Parse **from the archive** into postings | `radar.adapter` | interpretation commit |
-| Identity, grouping, content versions | `radar.posting` | interpretation commit |
+| Identity, content versions | `radar.posting` | interpretation commit |
 | Observations, presence projection, targeted checks | `radar.presence` | interpretation commit |
 | Normalisation, skills, attributes, flags | `radar.interpretation` | interpretation commit |
 | Scores and terms | `radar.scoring` | interpretation commit |
+| Similarity keys, cross-source links, vacancy groups | `radar.posting` | linking commit, once every board is read |
 | Index what this run touched | `radar.search` | after the run closes |
 | Delta, digest, queue rows | `radar.report`, `radar.notify` | after the run closes |
 
@@ -71,6 +72,11 @@ adapter outside any transaction and parses the archived attempt; `SourceInterpre
 interpretation commit, calling `Postings`, `Presence`, `Understanding` (interpretation and scores) and
 the attempt's verdict; `RunReport` writes the report through `radar.report`. After the run closes,
 `harvest.archive.ArchiveRetention` prunes bodies past the window.
+
+As built in package 7: once every board of a run or a rebuild is applied, `Scan` has `radar.posting.Linking` compute the
+similarity keys under the normalisation rules, record the cross-source links and regroup, as one transaction; the
+normalisation is interpretation's (`Normaliser`), the names companies go by `radar.company.Employers`. The report reads
+vacancy groups and assembles each from its postings (`radar.report.VacancyGroups`).
 
 As built in package 6: at most four interpretation commits run at once, the rest waiting in `SourceScan`; `Presence`
 writes the presence events in the same commit. After the report, `RunDigest` has `radar.notify.Digests` queue each
@@ -93,7 +99,7 @@ cached in another package's table, it writes those columns only, and they are li
 | `harvest.shedlock` | the ShedLock library | — |
 | `radar.rule_set_version` | `radar.interpretation` — one registration mechanism for every kind (ADR-0008); scoring and market already depend on interpretation | — |
 | `radar.company`, `radar.board`, `radar.board_scope` | `radar.company`; discovery records its proposals through it | — |
-| `radar.vacancy_group`, `radar.posting`, `radar.posting_link`, `radar.posting_content` | `radar.posting` | `posting.presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at`: `radar.presence`. `posting.similarity_key`, `normalisation_version_id`: `radar.interpretation` |
+| `radar.vacancy_group`, `radar.posting`, `radar.posting_link`, `radar.posting_content` | `radar.posting` | `posting.presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at`: `radar.presence` |
 | `radar.observation`, `radar.presence_event` | `radar.presence` | — |
 | `radar.attribute`, `radar.skill_mention`, `radar.posting_flag` | `radar.interpretation` | — |
 | `radar.score`, `radar.score_term` | `radar.scoring` | — |

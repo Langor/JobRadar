@@ -68,3 +68,69 @@ Negative, accepted:
 
 Deferrable without migration: continuation linking itself. The similarity key can be computed and
 stored while linking stays off, since identity does not change either way.
+
+## Addendum, 2026-10-05: cross-source linking as built
+
+Boards of many employers (ADR-0024) made case 3 the common one: on the 2 October archive peviitor.ro held 297 postings,
+none with a description or a date, a third of them copies of postings a connected employer board carries; hipo.ro
+copied ING, Allianz, Vodafone and Societe Generale whole; Himalayas sent a copy of an NTT posting to the digest as fresh,
+its own date a month later than the employer's. The similarity key this ADR names was a column no code wrote.
+
+**The key.** Under the `normalisation` rule set (`rules/normalisation.yml`, registered like every rule set, ADR-0008),
+a posting's similarity key is its employer and its title, both normalised. The employer is the board's company; on a
+board of many employers, the company whose name — the one it is shown under, or one it goes by (`also-known-as` in
+companies.yml) — the posting's employer matches once folded and stripped of its legal form; else that folded name
+itself. Matching names is whole names only: "Deutsche Bank" never matches "DEUTSCHE BAHN CARGO ROMANIA S.R.L.". The title
+loses only the noise the rules list — gender marks, an arrangement in brackets or after a dash, a board's reference, the
+Romanian place and the department one employer appends — so the five Luxoft titles above stay five. The city is not in
+the key; a link asks that the places not contradict.
+
+**Two kinds of evidence**, strongest first, each recorded as a `cross_source` link with what it rests on:
+
+1. *An address.* A posting of a board of many employers whose link holds another board's posting identifier, whole —
+   delimited, never a part of a longer one — on the same host, or on another host of the same domain when the
+   identifier is ten characters or more, long enough not to repeat across the tenants of one hosted service. An address
+   holding two postings' identifiers links neither. The employer's name plays no part: peviitor.ro labels four Deutsche
+   Bank postings "DEUTSCHE BAHN CARGO", and their addresses link them to Deutsche Bank's.
+2. *A likeness.* Two postings with one key on two boards that have **exactly one** active posting with that key each,
+   in places that agree or that one of them does not state. Endava's nine "Senior Java Developer" on its own board and
+   nine on peviitor.ro are nine positions or fewer, and pairing them would be guessing: they stay apart, one row each
+   (the asymmetry of errors above).
+
+**A group never holds two postings of one board**; a link that would make one is not recorded. Linking runs once every
+board of a run, or of a rebuild, has been read, as a transaction of its own. Links are facts and stay when a posting
+goes or the rules change; groups are their projection, recomputed each time, each keeping the group its earliest
+posting had, and a group left empty is removed. No posting changes by being grouped (invariant 8).
+
+**The vacancy view** assembled from a group:
+
+- *The leading posting* is the employer's own, else the best described; its content and its score are the vacancy's,
+  so a score remains a function of a content version (invariant 6).
+- *An unknown is filled* from another posting of the group: arrangement, place, employment type, role family. Level and
+  stack are not, because the profile's exclusions by level and stack were computed with the leading posting's score, and
+  a level read elsewhere would carry a vacancy past an exclusion it never met; the language is not, because a copy's
+  language is the copy's. Nor is an aggregator's "on-site": of the 36 linked copies on boards of many employers that
+  said on-site and whose employer stated an arrangement, 35 were hybrid or remote there; it is a default, no evidence,
+  and taking it would send a remote position out of a remote search. The report says where a filled value was read.
+- *The date* is the earliest the employer's own postings state (ADR-0024 point 5); without one, the earliest a copy
+  states, unless it is later than the vacancy was first seen — a board that stamps each page with the day it serves it
+  would otherwise make an old vacancy new. The age counts from the group's earliest posting, as above.
+- *Presence*: the vacancy is gone when its postings on complete listings are gone, whatever a copy on an incomplete
+  listing still shows; a group with no posting on a complete listing is there while any posting is. The copies' own
+  presence is untouched (invariant 3). Its changes are its leading posting's.
+- The card names the other sources: "also on: peviitor.ro, hipo.ro".
+
+The first linking, a rebuild of the 5 October archive: 64 links by address, 96 by likeness; 145 groups of two postings
+and five of three. Every likeness was read through by hand; one is doubtful, a manager's role an employer lists as (Hybrid)
+while a remote board lists it as (Remote), which may be two openings.
+
+Rejected:
+
+- *Agreement of arrangements as a condition of a likeness.* Aggregators' arrangements are too often wrong: it would
+  have refused 31 of the 96 likenesses, nearly all of them right by every other sign.
+- *Names learned from address links.* An address that links an aggregator's legal name to a company's posting does
+  prove the name, but a list the owner keeps is visible and correctable; the import refuses a name two companies go by.
+- *Linking many-to-many by title and city*, which the Endava case refutes.
+
+Still not built: continuation links (case 2), and undoing a wrong link other than by deleting its row, after which the
+next run regroups (docs/design/deferred.md).

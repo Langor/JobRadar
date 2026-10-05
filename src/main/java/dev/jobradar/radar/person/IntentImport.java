@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,8 +64,19 @@ public class IntentImport {
         int inserted = 0;
         int updated = 0;
         int unchanged = 0;
+        Map<String, Change> changes = new LinkedHashMap<>();
         for (IntentEntry intent : file.intents()) {
-            switch (upsertIntent(person.id(), intent, profiles.get(intent.profile()))) {
+            changes.put(intent.name(), upsertIntent(person.id(), intent, profiles.get(intent.profile())));
+        }
+        // The intent yielded to may come later in the file, so it is named once every intent exists.
+        for (IntentEntry intent : file.intents()) {
+            if (importYielding(person.id(), intent)) {
+                changes.computeIfPresent(
+                        intent.name(), (name, change) -> change == Change.UNCHANGED ? Change.UPDATED : change);
+            }
+        }
+        for (Change change : changes.values()) {
+            switch (change) {
                 case INSERTED -> inserted++;
                 case UPDATED -> updated++;
                 case UNCHANGED -> unchanged++;
@@ -247,6 +259,23 @@ public class IntentImport {
                 .query((row, n) -> row.getBoolean("inserted") ? Change.INSERTED : Change.UPDATED)
                 .optional()
                 .orElse(Change.UNCHANGED);
+    }
+
+    // Whether the intent now yields to another than it did.
+    private boolean importYielding(long person, IntentEntry intent) {
+        String sql = """
+                UPDATE person.intent i
+                SET yields_to_intent_id = (SELECT y.id FROM person.intent y
+                                           WHERE y.person_id = :person AND y.name = :yieldsTo)
+                WHERE i.person_id = :person AND i.name = :name
+                  AND i.yields_to_intent_id IS DISTINCT FROM (SELECT y.id FROM person.intent y
+                                                             WHERE y.person_id = :person AND y.name = :yieldsTo)""";
+        return jdbc.sql(sql)
+                        .param("person", person)
+                        .param("name", intent.name())
+                        .param("yieldsTo", intent.yieldsTo())
+                        .update()
+                > 0;
     }
 
     private record Written(long id, Change change) {}

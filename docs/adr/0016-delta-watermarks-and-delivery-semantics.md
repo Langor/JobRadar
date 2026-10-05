@@ -105,3 +105,26 @@ untouched by any of it.
 changed, and once the ones it would show that are gone. A posting first seen now but published more than a week before
 says "first seen now", not "new" (point 2). And every list in it shows an employer's best three vacancies and folds the
 rest away, which the owner asked for when one employer's similar postings filled a section.
+
+## Addendum, 2026-10-05: dates that move, and a vacancy of several postings
+
+**A date that only moves forward is not a change.** Run 7 recorded 168 changes on hipo.ro, and every one was the
+publication date in its markup moving to the day the page was served; 62 of NTT's 68 were its cities listed in another
+order. Each was a content version with its description, attributes and scores, a "changed" event and a line of the
+changes section. A read that says what a posting's latest version says, with a later date or none, or with its places
+in another order, now adds no version. A date that appears, or an earlier one, is news and does. And a posting is dated
+by the earliest date any of its versions stated (point 4: an update never stands in for the publication): Himalayas
+moved a posting's date from 5 August to 4 October, and the digest sent it as fresh. A date later than the read that
+stated it counts for nothing here either, since versions stored before that rule (addendum of 2026-10-01) still hold
+such dates: one Luxoft posting would otherwise have been published two days in the future.
+
+**The digest delivers vacancies, not postings.** Its placement comes from the report, which now shows a vacancy group
+once (ADR-0004 addendum of 2026-10-05); the notification is keyed by the posting the vacancy is shown through, as before,
+and is not queued when any posting of the vacancy reached the subscription before. So a vacancy delivered through an
+aggregator's copy, before linking joined the copy to the employer's own posting, is not delivered again as the group.
+A line names where else the vacancy is listed: "also on hipo.ro".
+
+**One vacancy, one intent, where intents overlap.** An intent that yields to another leaves to it the vacancies in its
+cities that are not stated remote (ADR-0015 addendum of 2026-10-05), in the report and the digest alike. Inside one
+message a vacancy two intents found was shown once already; the yielding also takes the Bucharest offices with an
+unknown arrangement out of the remote intent's "Needs a look".

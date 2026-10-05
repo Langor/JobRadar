@@ -11,6 +11,7 @@ import dev.jobradar.radar.company.CompanyFile.Careers;
 import dev.jobradar.radar.company.CompanyFile.CompanyEntry;
 import dev.jobradar.radar.company.CompanyFile.Placed;
 import dev.jobradar.radar.company.CompanyFile.SourceEntry;
+import dev.jobradar.radar.interpretation.Normaliser;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -98,6 +99,33 @@ public class CompanyImport {
     }
 
     /**
+     * Names that two companies go by, compared as the linking compares them: such a name could not say whose a
+     * vacancy is. Empty when every name belongs to one company.
+     */
+    public static List<String> nameProblems(CompanyFile file, Normaliser normaliser) {
+        Map<String, List<String>> companiesByName = new TreeMap<>();
+        Map<String, String> written = new HashMap<>();
+        for (CompanyEntry company : file.companies()) {
+            for (String name : company.names()) {
+                String compared = normaliser.employer(name);
+                written.putIfAbsent(compared, name);
+                List<String> claimants = companiesByName.computeIfAbsent(compared, any -> new ArrayList<>());
+                if (!claimants.contains(company.key())) {
+                    claimants.add(company.key());
+                }
+            }
+        }
+        List<String> problems = new ArrayList<>();
+        companiesByName.forEach((compared, claimants) -> {
+            if (claimants.size() > 1) {
+                problems.add("the name '" + written.get(compared) + "' belongs to " + String.join(" and ", claimants)
+                        + "; a name an employer goes by must say which company a vacancy is");
+            }
+        });
+        return problems;
+    }
+
+    /**
      * Imports the file, which must hold no problems. It is one part of the caller's transaction and refuses to run
      * outside one, so a refusal halfway through leaves the database as it was instead of half imported.
      */
@@ -154,18 +182,20 @@ public class CompanyImport {
     private long upsertCompany(CompanyEntry company, Counter tally) {
         String upsert = """
                 INSERT INTO radar.company AS existing (canonical_key, display_name, normalised_name, country,
-                                                       careers_url, sector, informational_flags, state, created_at)
+                                                       careers_url, sector, informational_flags, state, also_known_as,
+                                                       created_at)
                 VALUES (:key, :name, :normalised, :country, :careersUrl, :sector, CAST(:flags AS jsonb), :state,
-                        :createdAt)
+                        :alsoKnownAs, :createdAt)
                 ON CONFLICT (canonical_key) DO UPDATE
                 SET display_name = excluded.display_name, normalised_name = excluded.normalised_name,
                     country = excluded.country, careers_url = excluded.careers_url, sector = excluded.sector,
-                    informational_flags = excluded.informational_flags, state = excluded.state
+                    informational_flags = excluded.informational_flags, state = excluded.state,
+                    also_known_as = excluded.also_known_as
                 WHERE (existing.display_name, existing.normalised_name, existing.country, existing.careers_url,
-                       existing.sector, existing.informational_flags, existing.state)
+                       existing.sector, existing.informational_flags, existing.state, existing.also_known_as)
                       IS DISTINCT FROM
                       (excluded.display_name, excluded.normalised_name, excluded.country, excluded.careers_url,
-                       excluded.sector, excluded.informational_flags, excluded.state)
+                       excluded.sector, excluded.informational_flags, excluded.state, excluded.also_known_as)
                 RETURNING id, xmax = 0 AS inserted""";
         Map<String, Boolean> flags = new TreeMap<>();
         company.flags().forEach(flag -> flags.put(flag, true));
@@ -182,6 +212,7 @@ public class CompanyImport {
                 .param("sector", company.sector())
                 .param("flags", JSON.writeValueAsString(flags))
                 .param("state", stateOf(company))
+                .param("alsoKnownAs", company.alsoKnownAs().toArray(String[]::new))
                 .param("createdAt", OffsetDateTime.now(clock))
                 .query((row, n) -> new long[] {row.getLong("id"), row.getBoolean("inserted") ? 1 : 0})
                 .optional();

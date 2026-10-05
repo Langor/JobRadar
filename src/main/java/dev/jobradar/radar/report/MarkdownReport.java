@@ -194,6 +194,21 @@ final class MarkdownReport {
                 + cell(vacancy.employer().orElse("—")) + " | " + cell(where(vacancy)) + " |");
     }
 
+    // The vacancy's other postings, one link per source (ADR-0004 addendum of 2026-10-05).
+    private static String alsoOn(Vacancy vacancy) {
+        if (vacancy.alsoOn().isEmpty()) {
+            return "";
+        }
+        Map<String, Optional<String>> bySource = new LinkedHashMap<>();
+        vacancy.alsoOn().forEach(other -> bySource.putIfAbsent(other.source(), other.url()));
+        return " · also on: "
+                + bySource.entrySet().stream()
+                        .map(other -> other.getValue()
+                                .map(url -> "[" + other.getKey() + " ↗](" + url + ")")
+                                .orElse(other.getKey()))
+                        .collect(Collectors.joining(", "));
+    }
+
     private static String link(Vacancy vacancy) {
         return vacancy.url()
                 .map(url -> "[" + cell(vacancy.title()) + "](" + url + ")")
@@ -270,7 +285,8 @@ final class MarkdownReport {
         line(published + " · first seen " + shortDay(vacancy.firstSeen()) + " · via " + vacancy.board()
                 + vacancy.url()
                         .map(url -> " · [open the posting ↗](" + url + ")")
-                        .orElse(""));
+                        .orElse("")
+                + alsoOn(vacancy));
         line();
         for (String term : terms(entry.score())) {
             line("- " + term);
@@ -421,21 +437,30 @@ final class MarkdownReport {
         return fold;
     }
 
+    // A place or an arrangement another posting of the vacancy stated says where it was read: "hybrid (hipo.ro)".
     static String where(Vacancy vacancy) {
         List<String> cities =
                 vacancy.values("city").stream().map(MarkdownReport::title).toList();
         String place = !cities.isEmpty()
-                ? String.join(", ", cities)
-                : !vacancy.values("country").isEmpty() ? String.join(", ", vacancy.values("country")) : "place ?";
+                ? String.join(", ", cities) + from(vacancy, "city")
+                : !vacancy.values("country").isEmpty()
+                        ? String.join(", ", vacancy.values("country")) + from(vacancy, "country")
+                        : "place ?";
         String arrangement = vacancy.attribute("work_arrangement");
-        String how = arrangement.equals("unknown") ? "arrangement ?" : arrangement;
+        String how = arrangement.equals("unknown") ? "arrangement ?" : arrangement + from(vacancy, "work_arrangement");
         if (arrangement.equals("remote")) {
             List<String> scope = vacancy.values("remote_scope");
             return "remote"
                     + (scope.isEmpty() || scope.contains("unknown") ? "" : " (" + String.join(", ", scope) + ")")
+                    + from(vacancy, "work_arrangement")
                     + (cities.isEmpty() ? "" : ", " + place);
         }
         return place + ", " + how;
+    }
+
+    private static String from(Vacancy vacancy, String attribute) {
+        String source = vacancy.filledFrom().get(attribute);
+        return source == null ? "" : " (" + source + ")";
     }
 
     private static String value(Vacancy vacancy, String attribute, String unknown) {

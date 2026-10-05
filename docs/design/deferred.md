@@ -41,8 +41,8 @@ connected — is in [source-research.md](source-research.md).
 | Application-level snapshot compression | **Built** (package 5): zstd against a dictionary per host, ×89 on posting pages | — | ADR-0003 addendum of 2026-10-01 |
 | Pruning old result layers | Deleting scores and skill mentions computed with retired rule versions | When storage or query time actually suffers | ADR-0008 |
 | Outbox for the search index | Queue-based decoupling of indexing | When a rebuild stops being cheap: millions of documents, or sub-second latency requirements | ADR-0007 |
-| Cross-source linking | Merging one position seen in two sources | As soon as boards of many employers produce postings (ADR-0024): until then the same position shows twice. The similarity key is already computed, so this needs no migration | ADR-0004 |
-| Continuation linking | Linking a re-published posting to the one it replaces | Can ship slightly later than v1 without migration; the similarity key is stored either way | ADR-0004 |
+| Cross-source linking | **Built** (package 7): links by address and by a one-to-one likeness, groups as their projection, a vacancy shown once through the employer's own posting | — | ADR-0004 addendum of 2026-10-05 |
+| Continuation linking | Linking a re-published posting to the one it replaces. The similarity key is computed after every run now; a continuation would join a posting gone from a board to a new one of the same board with the same key, so a group could then hold two postings of one board, one gone | When a re-published posting reaches a digest as new | ADR-0004 |
 | Configuration editing through the admin UI | CRUD over companies, profiles, dictionaries | When editing a file and restarting becomes the actual bottleneck | ADR-0009 |
 | Rolling updates | Zero-downtime deploys | Production is compose on one host; a deploy is a short restart. Revisit if uptime ever matters to someone other than the owner | ADR-0020 |
 | Resilience4j | Circuit breaker as a library | If request volume per source ever grows enough for a sliding window to fill — i.e. a different project | ADR-0019 |
@@ -99,7 +99,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 |---|---|---|---|
 | Presence change events | **Closed.** `radar.presence_event` (V8) | — | ADR-0005 addendum of 2026-10-02 |
 | Reading scope for a run | **Closed.** A row applies to the runs after the one it names, and `BoardScopes.inForce(board, run)` reads the row with the greatest run below N. Board selection in `radar.scan` calls it | — | ADR-0014 addendum of 2026-09-30 |
-| Normalised fields without a version | Closed for the city, which is a versioned attribute now. `posting_content.title_normalised` and `company.normalised_name` still carry no version; `company.normalised_name` is a fixed fold written by the company import | The similarity key, before the first normalisation rule changes | ADR-0008, ADR-0018 addendum of 2026-10-01 |
+| Normalised fields without a version | Closed for the city, a versioned attribute, and for the similarity key, which names its normalisation version. `posting_content.title_normalised` is never written and `company.normalised_name` is a fixed fold nothing compares by; names and titles are compared under the normalisation rules | The next migration touching those tables, which can drop them | ADR-0008, ADR-0004 addendum of 2026-10-05 |
 | What the rule set hash covers | **Closed.** Canonical JSON — keys sorted, absent fields left out, sets sorted by the rule set — hashed with SHA-256 | — | ADR-0008 addendum of 2026-09-30 |
 | One writer per table | **Closed.** `TableWritersTest` checks both rules; columns are not told apart, so the column exceptions of modules.md are held by review | — | ADR-0023 addendum |
 
@@ -117,7 +117,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| The employer of a vacancy on a board of many employers | The raw name is kept in `posting_content.employer_name`. Matching names to companies is entity resolution the system does not do | Cross-source linking, which needs it | ADR-0024 addendum of 2026-10-01 |
+| The employer of a vacancy on a board of many employers | **Closed** as far as linking needs: the raw name is kept, and is matched whole, without its legal form, to the names the owner lists for a company (`also-known-as`). A name no company goes by stays the employer as written | — | ADR-0004 and ADR-0024 addenda of 2026-10-05 |
 | The import before the first run | **Closed** for manual runs: the import is the first application runner and a run the second. A scheduler must keep that order | Scheduled runs | configuration.md |
 | One error per file | Jackson stops at the first error inside a file, so a file with several mistakes shows them one start at a time; checks across files all show at once | If editing the files becomes painful | configuration.md |
 | Candidates to probe | Gameloft and Bosch name SmartRecruiters companies whose boards redirect; their JSON search was not probed. UniCredit's, Ericsson's and Axway's posting markup is unchecked | The SmartRecruiters and sitemap adapters, before switching those boards to active | source-research.md |
@@ -128,11 +128,11 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
 | Adobe's newest pages carry no markup | **Closed.** It lasted; a Phenom page is read from its page state, and dated by the first day it was posted | — | ADR-0021 addendum of 2026-10-02 |
-| "Needs a look" is large | Calibrated: 298 to 196 in the Bucharest intent, 275 to 134 in the remote one, each list showing an employer's best three. What is left is mostly an aggregator's postings with no description — no level, no stack to read — and, for the remote intent, office postings that say nothing of remote work | Cross-source linking for the first; the second is unknown by rule (invariant 4) | ADR-0018 addendum of 2026-10-02 |
+| "Needs a look" is large | Calibrated: 298 to 196 in the Bucharest intent, 275 to 134 in the remote one. Linking and the remote intent yielding Bucharest to the other took it from 215 to 177 and from 149 to 90 (run 7's archive). What is left is mostly aggregators' postings with no twin and no description — no level, no stack to read — and remote-looking postings outside Bucharest that say nothing of remote work | Following an aggregator's link for the first; the second is unknown by rule (invariant 4) | ADR-0018 addendum of 2026-10-02, ADR-0004 addendum of 2026-10-05 |
 | Presence events and the delta kinds | **Closed** but for the targeted checks of incomplete sources (ADR-0005 rule 3), which still never reach `GONE` | Targeted checks: when an incomplete source's closed postings crowd a report | ADR-0005 and ADR-0016 addenda of 2026-10-02 |
 | Scheduled runs | Moved to the scope table: settled, waiting for the deployment | The deployment | ADR-0006 addendum of 2026-10-02 |
 | A query at the cap | Endava's SmartRecruiters listing answers exactly a hundred, the cap, so it counts as truncated; splitting the board by city would make each query whole | When Endava's postings go missing from reports | ADR-0013 addendum of 2026-09-30 |
-| Dates of aggregators | peviitor.ro gives no publication date and no description, so its postings sit under "date unknown" and are seldom scored well; most duplicate company sources | Cross-source linking | ADR-0024 |
+| Dates of aggregators | A copy linked to the employer's posting is dated, described and scored by it now. peviitor.ro's copies without a twin still have no date and no description, so they sit under "date unknown" | Following an aggregator's link (below) | ADR-0024 |
 | Dictionaries outlive their bodies | A host's dictionary is kept after every body compressed against it is pruned or has moved to a newer dictionary | When dictionaries are a noticeable part of the archive | ADR-0003 addendum of 2026-10-01 |
 | The closed vocabularies' package | They live in `radar.interpretation`, which makes interpretation's writer take ids as numbers to avoid a package cycle | When a fourth package needs the vocabularies | ADR-0011 addendum of 2026-10-01 |
 | Native access in production | zstd-jni needs `--enable-native-access=ALL-UNNAMED`; the build and the tests pass it, the production image must too | The deployment work | ADR-0019 addendum of 2026-10-01 |
@@ -148,7 +148,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 | Close languages and other scripts | Czech and Slovak are often too close to tell, and text in Greek, Cyrillic or Arabic script names no language; both stay unknown, and their places usually put them out of scope anyway | If such postings reach a report's matches | ADR-0018 addendum of 2026-10-02 |
 | The market gate's posting language | `market-gate.yml` asks for English postings, and the written language is now derived; nothing computes market slices yet | The market analytics | ADR-0017 |
 | Stack skills beyond the JVM | The dictionary gained the other stacks' languages and main frameworks, enough to tell a stack apart; the market's skill frequencies will want many more | The market analytics | ADR-0010, ADR-0017 |
-| Duplicates in the changes section | The first run with events (run 6) listed seventeen changed or gone vacancies for the Bucharest intent, most of them an aggregator's copy of a posting that changed there, beside the employer's own posting | Cross-source linking, which shows a group once | ADR-0004, ADR-0024 |
+| Duplicates in the changes section | **Closed.** Most were not duplicates but a date that moved: hipo.ro stamps a page with the day it serves it. A read that only moves the date forward, or reorders places, is no change now, and a group's changes are its leading posting's | — | ADR-0016 addendum of 2026-10-05 |
 | The gone threshold and hand-started runs | Three complete listings without a posting end it, whenever they happen; three runs in an hour can end a posting in an hour. Complete listings make that rare to be wrong | The schedule, which makes the count three working days | ADR-0005 |
 
 ## Open threads from the hidden Workday posting
@@ -156,3 +156,17 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
 | A hidden posting keeps a listing partial | Workday's search can count a posting it does not show, a record holding only `bulletFields`; the listing is then partial, so none of that tenant's postings can reach `GONE` while the record stays. Seen twice in 124 archived pages, so far each in a single run | A Workday board reading `partial_truncated` in Coverage for a week of runs, or the targeted checks of incomplete sources, which answer it | ADR-0022 addendum of 2026-10-05, ADR-0005 rule 3 |
+
+## Open threads from linking
+
+Postponed with the owner's say on 5 October, as the next steps after linking; each is worth doing, and here is what is
+known of it.
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Continuation links | Case 2 of ADR-0004: a position closed and published again under a new identifier on the same board. The key is there; the rule would link a posting that went to one that appeared on the same board with the same key within a few days, and age the group from the first | When a re-published posting reaches a digest as new | ADR-0004 |
+| Targeted checks of copies without a twin | A copy linked to the employer's posting goes with it; one without a twin, on a listing that is never evidence of absence (peviitor.ro, hipo.ro), stays until the freshness window drops it. Reading the copy's own page — a 404, or a page saying the posting is closed — would end it (ADR-0005 rule 3) | When undated or stale copies crowd a report | ADR-0005, ADR-0024 |
+| Following an aggregator's link | peviitor.ro points at 59 hosts, the employers' own pages among them, many carrying schema.org JobPosting. Reading the page a copy links would give a copy without a twin its description and date, and would be its targeted check too. It needs a policy for hosts no board declares — robots.txt and limits per host, honest identification — and its own ADR | The next package on sources | ADR-0013, ADR-0021, ADR-0024 |
+| Undoing a wrong link | Only by deleting the `posting_link` row; the next linking regroups. A recorded "not one position" — an annotation or a list in the configuration — would keep a wrong likeness from being made again | The first wrong link found. One likeness is doubtful: a manager's role an employer lists as (Hybrid) and a remote board as (Remote) | ADR-0004 addendum of 2026-10-05 |
+| A group's score | The vacancy's score is its leading posting's, so an arrangement filled from a copy decides the section but earns no bonus the profile gives for it | When a filled value visibly misranks a vacancy | ADR-0004 addendum of 2026-10-05, ADR-0010 |
+| An aggregator's on-site | Boards of many employers state "on-site" by default: it fills no group's unknown, but a copy without a twin is read as stated, and a "Java Developer - Full Remote" is placed as an office one | Calibrating the attribute rules: a title that says remote outweighs the field, or the field is no evidence on these boards | ADR-0018, ADR-0024 addendum of 2026-10-05 |

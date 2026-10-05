@@ -27,6 +27,10 @@ public final class CommittedRules {
         return read("rules/skill-dictionary.yml", SkillDictionary.class);
     }
 
+    public static NormalisationRules normalisation() {
+        return read("rules/normalisation.yml", NormalisationRules.class);
+    }
+
     private static <T> T read(String location, Class<T> type) {
         try (InputStream in = CommittedRules.class.getClassLoader().getResourceAsStream(location)) {
             return YAML.readValue(in, type);

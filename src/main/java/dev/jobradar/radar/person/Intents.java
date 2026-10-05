@@ -37,14 +37,23 @@ public class Intents {
 
     public List<Intent> all() {
         String sql = """
-                SELECT id, name, criteria::text AS criteria, profile_version_id, freshness_days, source_selection,
-                       last_reviewed_run_id
-                FROM person.intent
-                ORDER BY name""";
+                SELECT i.id, i.name, i.criteria::text AS criteria, i.profile_version_id, i.freshness_days,
+                       i.source_selection, i.last_reviewed_run_id,
+                       y.name AS yields_to, y.criteria::text AS yields_to_criteria
+                FROM person.intent i
+                LEFT JOIN person.intent y ON y.id = i.yields_to_intent_id
+                ORDER BY i.name""";
         return jdbc.sql(sql)
                 .query((row, n) -> {
                     long reviewed = row.getLong("last_reviewed_run_id");
                     Optional<RunId> lastReviewed = row.wasNull() ? Optional.empty() : Optional.of(new RunId(reviewed));
+                    String yieldsTo = row.getString("yields_to");
+                    Optional<Yield> yielding = yieldsTo == null
+                            ? Optional.empty()
+                            : Optional.of(new Yield(
+                                    yieldsTo,
+                                    CRITERIA.readValue(row.getString("yields_to_criteria"), IntentFile.Criteria.class)
+                                            .cities()));
                     return new Intent(
                             row.getLong("id"),
                             row.getString("name"),
@@ -53,7 +62,8 @@ public class Intents {
                             row.getInt("freshness_days"),
                             SourceSelection.valueOf(
                                     row.getString("source_selection").toUpperCase(Locale.ROOT)),
-                            lastReviewed);
+                            lastReviewed,
+                            yielding);
                 })
                 .list();
     }
@@ -84,6 +94,7 @@ public class Intents {
      * One search as stored.
      *
      * @param lastReviewed the run up to which the owner has seen what the intent found; empty before the first report
+     * @param yieldsTo the intent of the same person that has priority over this one in its cities
      */
     public record Intent(
             long id,
@@ -92,5 +103,30 @@ public class Intents {
             RuleSetVersionId profile,
             int freshnessDays,
             SourceSelection sourceSelection,
-            Optional<RunId> lastReviewed) {}
+            Optional<RunId> lastReviewed,
+            Optional<Yield> yieldsTo) {
+
+        /** An intent that yields to none. */
+        public Intent(
+                long id,
+                String name,
+                IntentFile.Criteria criteria,
+                RuleSetVersionId profile,
+                int freshnessDays,
+                SourceSelection sourceSelection,
+                Optional<RunId> lastReviewed) {
+            this(id, name, criteria, profile, freshnessDays, sourceSelection, lastReviewed, Optional.empty());
+        }
+    }
+
+    /**
+     * The intent another yields to, and the cities in which it has priority: a vacancy there that is not stated remote
+     * is that intent's alone (ADR-0015 addendum of 2026-10-05).
+     */
+    public record Yield(String intent, List<String> cities) {
+
+        public Yield {
+            cities = List.copyOf(cities);
+        }
+    }
 }

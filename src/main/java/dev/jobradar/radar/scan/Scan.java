@@ -11,6 +11,7 @@ import dev.jobradar.radar.adapter.Adapters;
 import dev.jobradar.radar.adapter.BoardAdapter;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.Boards;
+import dev.jobradar.radar.posting.Linking;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ public class Scan {
     private final RulesInForce rules;
     private final SnapshotStore snapshots;
     private final ArchiveRetention retention;
+    private final Linking linking;
 
     public Scan(
             Runs runs,
@@ -63,7 +65,8 @@ public class Scan {
             Clock clock,
             RulesInForce rules,
             SnapshotStore snapshots,
-            ArchiveRetention retention) {
+            ArchiveRetention retention,
+            Linking linking) {
         this.runs = runs;
         this.selection = selection;
         this.boards = boards;
@@ -75,6 +78,7 @@ public class Scan {
         this.rules = rules;
         this.snapshots = snapshots;
         this.retention = retention;
+        this.linking = linking;
     }
 
     /** Polls every board the intents need, once, and closes the run with a status derived from its attempts. */
@@ -93,6 +97,7 @@ public class Scan {
             List<SourceOutcome> outcomes = eachBoard(selected, (board, adapter) -> sources.scan(board, adapter, run));
             RunStatus status = runs.finish(run);
             LOG.info("Run {} finished: {}", run.value(), status);
+            link();
             int pruned = retention.prune();
             LOG.info("Retention removed {} archived bodies past the window", pruned);
             return new Result(Optional.of(run), outcomes);
@@ -105,8 +110,23 @@ public class Scan {
         return locked(() -> {
             compact();
             List<SourceOutcome> outcomes = eachBoard(boards.active(), sources::replay);
+            link();
             return new Result(Optional.empty(), outcomes);
         });
+    }
+
+    // One position seen in several sources is linked once every board has been read, since a link joins postings of
+    // two boards (ADR-0004 addendum of 2026-10-05). Its own transaction: what the boards showed is committed already.
+    private void link() {
+        RulesInForce.Rules inForce = rules.current();
+        Linking.Linked linked = linking.link(inForce.normaliser(), inForce.normalisation(), inForce.attributes());
+        LOG.info(
+                "Linked {} posting(s) by address and {} by likeness; {} similarity key(s) changed, {} posting(s)"
+                        + " regrouped",
+                linked.byAddress(),
+                linked.bySimilarity(),
+                linked.rekeyed(),
+                linked.regrouped());
     }
 
     // Bodies archived before compression existed are brought under it, a batch per transaction; after the first

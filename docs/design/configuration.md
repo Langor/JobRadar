@@ -10,6 +10,7 @@ application starts. This page says where the files are, what they hold and what 
 | `rules/skill-dictionary.yml` | classpath, `src/main/resources` | yes | canonical skills, aliases, parents, categories | a `dictionary` rule set version |
 | `rules/market-gate.yml` | classpath | yes | which vacancies a market slice counts | a `market_gate` rule set version |
 | `rules/attributes.yml` | classpath | yes | the words and provider values each derived attribute is read from: places, regions, levels, role families and stacks, work arrangements, employment types, languages | an `attribute_precedence` rule set version, registered when a run starts |
+| `rules/normalisation.yml` | classpath | yes | the legal forms an employer's name may end with and the known noise of titles, by which one position is recognised in several sources (ADR-0004 addendum of 2026-10-05) | a `normalisation` rule set version, registered when a run starts |
 | `scoring-profile.yml` | the configuration directory | **no** | named scoring profiles | one `scoring_profile` version per profile |
 | `companies.yml` | the configuration directory | **no** | companies, boards and their scope, boards of many employers, sources examined | `radar.company`, `radar.board`, `radar.board_scope`, `harvest.source` |
 | `intents.yml` | the configuration directory | **no** | the owner and their intents | `person.person`, `person.intent` |
@@ -47,6 +48,7 @@ companies:
     sector: bank
     flags: [bank-screening]      # informational, no weight in any score
     careers: open                # closed: the company has no careers page any more
+    also-known-as: [Example Bank Romania S.A.]   # names on boards of many employers; whole names, legal form aside
     boards:
       - key: sitemap:careers.example.org
         kind: sitemap            # ats_feed, schema_org, rss, embedded_json, css, sitemap
@@ -83,7 +85,9 @@ unknown attribute is kept and flagged (invariant 4), and status is never scored 
 
 A person, by a key they choose, the channels they are reached on, and their intents: name, the profile they rank by,
 freshness in days, how they select boards, criteria — countries, cities, work arrangements, countries a remote vacancy
-must be open to, employment types, role families, languages — and subscriptions. A person has one channel of each kind
+must be open to, employment types, role families, languages — the intent it yields to, and subscriptions. `yields-to`
+names another intent with priority in its cities: a vacancy there that is not stated remote is shown by that intent only
+(ADR-0015 addendum of 2026-10-05); the intent named must exist, name cities, and not yield back. A person has one channel of each kind
 (`telegram`, `email`); a Telegram channel's address is the id of the chat the bot writes to. A subscription names a
 channel by kind and gives the digest's two thresholds, `min-score` and `max-age-days` (ADR-0016 point 5). An address is
 not an identity: changing it moves the subscriptions to the new channel with what they last delivered (ADR-0015 and its
@@ -93,7 +97,8 @@ addendum of 2026-10-02). The bot's token is not in any file: it is the deploymen
 
 1. **Read and check everything before writing anything.** Each file is read into its records, and then checked
    against the others: profiles against the dictionary, intents against the profiles, boards against the adapters'
-   catalogue and against the boards already stored. Every problem is reported together, as file, line, column,
+   catalogue and against the boards already stored, the names companies go by against each other under the
+   normalisation rules. Every problem is reported together, as file, line, column,
    the path of the entry, and the reason:
 
    ```

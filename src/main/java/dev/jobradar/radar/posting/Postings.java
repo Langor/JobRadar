@@ -198,12 +198,32 @@ public class Postings {
                 .orElse(given);
         Map<String, Object> item = parsedItem(content);
         String fingerprint = fingerprint(item, content.description());
+        // A read that says what the latest version says, with a later date or none, or its places in another order,
+        // is not a change: some boards stamp every page with the day it was served, one lists a posting's cities in
+        // a new order each time, and a version per run would fill the archive and the changes section with nothing.
+        // A date that appears, or an earlier one, is news and makes a version.
         String sql = """
                 INSERT INTO radar.posting_content (posting_id, fingerprint, snapshot_id, observed_at, title, city_raw,
                                                    country, url, published_at, published_at_provenance,
                                                    description, employer_name, parsed_item)
-                VALUES (:posting, :fingerprint, :snapshot, :observedAt, :title, :cityRaw, :country, :url,
-                        :publishedAt, :provenance, :description, :employer, CAST(:parsedItem AS jsonb))
+                SELECT :posting, :fingerprint, :snapshot, :observedAt, :title, :cityRaw, :country, :url,
+                       :publishedAt, :provenance, :description, :employer, CAST(:parsedItem AS jsonb)
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM (SELECT description, published_at, parsed_item FROM radar.posting_content
+                          WHERE posting_id = :posting
+                          ORDER BY observed_at DESC, id DESC
+                          LIMIT 1) AS latest
+                    WHERE latest.description IS NOT DISTINCT FROM :description
+                      AND latest.parsed_item - 'published_at' - 'published_from' - 'locations'
+                          = CAST(:parsedItem AS jsonb) - 'published_at' - 'published_from' - 'locations'
+                      AND (SELECT array_agg(place ORDER BY place)
+                           FROM jsonb_array_elements_text(latest.parsed_item -> 'locations') AS place)
+                          IS NOT DISTINCT FROM
+                          (SELECT array_agg(place ORDER BY place)
+                           FROM jsonb_array_elements_text(CAST(:parsedItem AS jsonb) -> 'locations') AS place)
+                      AND (CAST(:publishedAt AS timestamptz) IS NULL
+                           OR latest.published_at <= CAST(:publishedAt AS timestamptz)))
                 ON CONFLICT (posting_id, fingerprint) DO NOTHING
                 RETURNING id""";
         return jdbc.sql(sql)

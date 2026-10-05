@@ -134,6 +134,50 @@ class PostingsTest {
     }
 
     @Test
+    void takesALaterDateOrNoneForTheSamePosting() {
+        PostingDraft draft = PostingDraft.titled("Java Developer").withDescription("Java and Spring.");
+        Instant published = READ.minusSeconds(5 * 86_400);
+        Postings.Recorded first = record("12", dated(draft, published), READ);
+
+        // One board stamps every page with the day it served it: the same posting, read again, is not a change.
+        Postings.Recorded redated = record("12", dated(draft, READ.plusSeconds(86_400)), READ.plusSeconds(86_400));
+        Postings.Recorded undated = record("12", draft, READ.plusSeconds(2 * 86_400));
+
+        assertThat(redated.addedContent()).isEmpty();
+        assertThat(redated.changed()).isFalse();
+        assertThat(undated.addedContent()).isEmpty();
+        assertThat(postings.content(postings.latestContent(first.id()).orElseThrow())
+                        .publishedAt())
+                .contains(published);
+    }
+
+    @Test
+    void takesADateThatAppearsOrMovesBackAsNews() {
+        PostingDraft draft = PostingDraft.titled("Java Developer").withDescription("Java and Spring.");
+        record("13", draft, READ);
+
+        Postings.Recorded dated = record("13", dated(draft, READ.minusSeconds(86_400)), READ.plusSeconds(60));
+        Postings.Recorded earlier = record("13", dated(draft, READ.minusSeconds(3 * 86_400)), READ.plusSeconds(120));
+
+        assertThat(dated.addedContent()).isPresent();
+        assertThat(earlier.addedContent()).isPresent();
+    }
+
+    @Test
+    void takesItsPlacesInAnotherOrderForTheSamePosting() {
+        PostingDraft draft = PostingDraft.titled("Java Developer").withLocations(List.of("Bucharest", "Cluj-Napoca"));
+        record("14", draft, READ);
+
+        Postings.Recorded reordered =
+                record("14", draft.withLocations(List.of("Cluj-Napoca", "Bucharest")), READ.plusSeconds(60));
+        Postings.Recorded moved =
+                record("14", draft.withLocations(List.of("Cluj-Napoca", "Bucharest", "Iasi")), READ.plusSeconds(120));
+
+        assertThat(reordered.addedContent()).isEmpty();
+        assertThat(moved.addedContent()).as("a place more is a change").isPresent();
+    }
+
+    @Test
     void recordsTheLastmodAPageWasReadUnder() {
         Instant lastmod = Instant.parse("2026-09-29T00:00:00Z");
         SeenPosting seen = new SeenPosting(
@@ -142,5 +186,14 @@ class PostingsTest {
         postings.record(board, run, List.of(seen));
 
         assertThat(postings.known(board).get("11").indexLastmod()).contains(lastmod);
+    }
+
+    private Postings.Recorded record(String externalId, PostingDraft draft, Instant at) {
+        return postings.record(board, run, List.of(SeenPosting.read(externalId, draft, snapshot, at)))
+                .getFirst();
+    }
+
+    private static PostingDraft dated(PostingDraft draft, Instant published) {
+        return draft.withPublished(new PostingDraft.Publication(published, PostingDraft.DateSource.MARKUP));
     }
 }

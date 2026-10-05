@@ -6,10 +6,10 @@ skill-frequency analytics. One modular monolith, one deployable.
 
 **Status: the pipeline runs end to end, started by hand: boards selected by the intents' scope, collected through an
 adapter for every configured provider, parsed from a compressed and bounded archive, recorded as postings with
-presence and its events, interpreted, scored, written as a Markdown report grouped by employer, and delivered as a
-digest to Telegram. Not built yet: scheduled runs (the time is settled, the host is not), the targeted checks of
-incomplete sources, email delivery, search, market analytics, the web interface.** Twenty-five decisions are
-recorded in
+presence and its events, interpreted, scored, linked across sources into vacancy groups, written as a Markdown report
+grouped by employer, and delivered as a digest to Telegram. Not built yet: scheduled runs (the time is settled, the host
+is not), continuation links, the targeted checks of incomplete sources, email delivery, search, market analytics, the
+web interface.** Twenty-five decisions are recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
 
@@ -20,7 +20,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022, 0024 |
 | Runs, the report, attribute rules | 0006, 0016, 0018, and their addenda of 2026-10-01 and 2026-10-02 |
 | Snapshot archive, re-parsing | 0003 |
-| Vacancy identity, grouping, continuation links | 0004 |
+| Vacancy identity, cross-source links, vacancy groups, continuation links | 0004 and its addendum of 2026-10-05, 0024 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
 | Run orchestration, transactions, partial failure | 0006 |
 | Search index, projections, notification queue | 0007, 0017 |
@@ -28,8 +28,8 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Scoring, exclusions, derived attributes | 0010, 0018 |
 | Module boundaries and dependency rules | 0011 |
 | Test strategy, fixtures | 0012 |
-| People, intents, subscriptions, delta, delivery | 0015, 0016, 0025 |
-| The digest, the notification queue, Telegram | 0007, 0016, 0025, and their addenda of 2026-10-02 |
+| People, intents, an intent's priority, subscriptions, delta, delivery | 0015, 0016, 0025, and the addenda of 2026-10-05 |
+| The digest, the notification queue, Telegram | 0007, 0016, 0025, and their addenda of 2026-10-02 and 2026-10-05 |
 | Platform versions, dependencies | 0019 |
 | Deployment, memory budget | 0020 |
 | Persistence, SQL, which package writes each table | 0023 |
@@ -108,7 +108,7 @@ Worth knowing before the first change:
   Checkstyle's line limit fails instead.
 - All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`, V6
   shaping all three for the configuration import, V7 the first report, V8 the presence events, V9 one subscription per
-  intent and channel). Migrations go in
+  intent and channel, V10 the names a company goes by and the intent one yields to). Migrations go in
   `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
   schema-qualified, or `ForeignKeyDirectionTest` fails.
 - Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
@@ -135,7 +135,8 @@ Worth knowing before the first change:
   outside `radar.adapter`, comments included. Rephrase; do not weaken the scan.
 - **The application imports its configuration on start** and stops if a file is missing or invalid:
   `companies.yml`, `scoring-profile.yml` and `intents.yml` from the working directory (or
-  `JOBRADAR_CONFIG_DIR`), the skill dictionary and market gate from `src/main/resources/rules/`. Start from
+  `JOBRADAR_CONFIG_DIR`), the skill dictionary, market gate and normalisation rules from `src/main/resources/rules/`.
+  Start from
   the `*.example.yml` files in the root; the real ones are private and ignored. The test suite switches the
   import off in `src/test/resources/config/application.yaml`, one setting every test shares, and tests it by
   building `ConfigurationImport` with a temporary directory.
@@ -189,6 +190,23 @@ Worth knowing before the first change:
   reads back as UTF-8 whole and leaves anything else alone.
 - The reports directory keeps the latest fourteen reports (`jobradar.report.keep`); retention touches only files named
   the way `Reports` names them.
+- **One position in several sources is one vacancy group** (ADR-0004 addendum of 2026-10-05). `radar.posting.Linking`
+  runs once every board of a run or rebuild is read: it writes each posting's similarity key under
+  `rules/normalisation.yml`, records `cross_source` links — by an address that holds another board's identifier, or by a
+  likeness only where each of two boards has exactly one posting with the key — and regroups. A link is a fact that
+  outlives rule changes; a group never holds two postings of one board. The decisions are in `CrossSourceLinks`, which
+  is pure and tested without a database. Employer names match whole, without legal forms, against a company's name and
+  its `also-known-as`, never by a word of them.
+- **The report and the digest read vacancies, not postings.** `ReportData` assembles each group in `VacancyGroups`: the
+  employer's own posting leads and gives the score; a copy may fill an unknown arrangement, place, employment type or
+  role family, never a level, a stack or a language, and an aggregator's "on-site" fills nothing, being its default. A
+  digest notification keyed by one posting blocks every other posting of the vacancy for that subscription.
+- **A read that only moves a posting's date forward, or reorders its places, adds no content version**; the comparison
+  with the latest version is in the insert itself, and the stored fingerprints are as they were. A posting is dated by
+  the earliest date any version stated: some boards stamp each page with the day they serve it.
+- An intent's `yields-to` leaves the vacancies in the other intent's cities, unless stated remote, to that intent; it is
+  placement (`IntentReport.place`), so the report and the digest agree.
+- `yield` is a restricted identifier in Java: a method or variable of that name does not compile.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
   `docs/design/deferred.md`. Check them before starting a package that touches the same area.
 

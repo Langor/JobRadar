@@ -81,6 +81,8 @@ class PersonErasureTest {
     private void everythingOf(PersonRows people, long person, long profile, Market first, Market second) {
         long bucharest = people.intent(person, profile, first.run());
         long remote = people.intent(person, profile, null);
+        // Intents of one person reference each other; erasure removes both in one statement.
+        people.yieldsTo(remote, bucharest);
         people.intentBoard(bucharest, first.board());
         people.intentBoard(remote, second.board());
         long email = people.channel(person);

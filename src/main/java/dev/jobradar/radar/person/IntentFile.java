@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -35,6 +36,35 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
                     throw new IllegalArgumentException("Intent " + intent.name() + " delivers to "
                             + lower(subscription.channel()) + ", which is not a channel of the person");
                 }
+            }
+        }
+        Map<String, IntentEntry> byName =
+                intents.stream().collect(Collectors.toMap(IntentEntry::name, intent -> intent));
+        for (IntentEntry intent : intents) {
+            requireYieldsToACity(intent, byName);
+        }
+    }
+
+    // An intent yields what lies in the cities of another, so that one must exist and name cities; and two intents
+    // yielding to each other, however far round, would each leave the other's vacancies to the other and show none.
+    private static void requireYieldsToACity(IntentEntry intent, Map<String, IntentEntry> byName) {
+        if (intent.yieldsTo() == null) {
+            return;
+        }
+        IntentEntry to = byName.get(intent.yieldsTo());
+        if (to == null) {
+            throw new IllegalArgumentException(
+                    "Intent " + intent.name() + " yields to " + intent.yieldsTo() + ", which the file does not define");
+        }
+        if (to.criteria().cities().isEmpty()) {
+            throw new IllegalArgumentException("Intent " + intent.name() + " yields to " + to.name()
+                    + ", which names no cities: an intent yields the vacancies in the cities of the one it names");
+        }
+        Set<String> seen = new HashSet<>(List.of(intent.name()));
+        for (IntentEntry next = to; next != null; next = next.yieldsTo() == null ? null : byName.get(next.yieldsTo())) {
+            if (!seen.add(next.name())) {
+                throw new IllegalArgumentException("Intent " + intent.name() + " yields to " + to.name()
+                        + ", which yields back to it: each would leave the other's vacancies to the other");
             }
         }
     }
@@ -107,6 +137,8 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
      *
      * @param profile the name of a profile in the scoring profile file; the intent follows that profile's latest
      *     version
+     * @param yieldsTo another intent of the person that has priority: a vacancy in one of its cities that is not
+     *     stated remote is that intent's, not this one's (ADR-0015 addendum of 2026-10-05)
      */
     public record IntentEntry(
             String name,
@@ -114,7 +146,8 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
             int freshnessDays,
             SourceSelection sourceSelection,
             Criteria criteria,
-            List<SubscriptionEntry> subscriptions) {
+            List<SubscriptionEntry> subscriptions,
+            String yieldsTo) {
 
         public IntentEntry {
             Names.requireKey("An intent name", name);
@@ -133,6 +166,23 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
                     throw new IllegalArgumentException("Intent " + name + " subscribes one channel twice");
                 }
             }
+            if (yieldsTo != null) {
+                Names.requireKey("The intent " + name + " yields to", yieldsTo);
+                if (yieldsTo.equals(name)) {
+                    throw new IllegalArgumentException("Intent " + name + " cannot yield to itself");
+                }
+            }
+        }
+
+        /** An intent that yields to none. */
+        public IntentEntry(
+                String name,
+                String profile,
+                int freshnessDays,
+                SourceSelection sourceSelection,
+                Criteria criteria,
+                List<SubscriptionEntry> subscriptions) {
+            this(name, profile, freshnessDays, sourceSelection, criteria, subscriptions, null);
         }
 
         /** An intent that delivers nowhere. */

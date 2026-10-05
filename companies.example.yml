@@ -16,6 +16,9 @@ companies:
     careers-url: https://careers.ing.com
     sector: bank
     flags: [bank-screening]          # informational, no weight in any score
+    # The names its vacancies carry on boards of many employers, as written there: a legal entity is not the brand, and
+    # only the owner knows which of them this board speaks for. Compared without case, diacritics and legal forms.
+    also-known-as: [ING HUBS B.V. AMSTERDAM - SUCURSALA BUCURESTI, ING Trust SRL]
     boards:
       - key: sitemap:careers.ing.com
         kind: sitemap                # a complete listing; posting pages carry schema.org JobPosting
@@ -42,6 +45,7 @@ companies:
     country: RO
     careers-url: https://www.endava.com/careers
     sector: outsourcing
+    also-known-as: [Endava Romania]
     boards:
       - key: smartrecruiters:endava
         kind: ats_feed

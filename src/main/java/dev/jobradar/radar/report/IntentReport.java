@@ -225,6 +225,17 @@ record IntentReport(
                 .map(arrangement -> arrangement.name().toLowerCase(Locale.ROOT))
                 .toList();
         String arrangement = vacancy.attribute("work_arrangement");
+        // A vacancy in a city of the intent this one yields to is that intent's, unless it is stated remote: it is
+        // shown there, so leaving it out here loses nothing, whatever its arrangement turns out to be (invariant 4).
+        if (intent.yieldsTo().isPresent() && !arrangement.equals("remote")) {
+            Intents.Yield yielded = intent.yieldsTo().get();
+            Optional<String> city = vacancy.values("city").stream()
+                    .filter(yielded.cities()::contains)
+                    .findFirst();
+            if (city.isPresent()) {
+                return Place.outside("in " + city.get() + ", left to " + yielded.intent());
+            }
+        }
         List<String> countries = vacancy.values("country");
         List<String> scope = vacancy.values("remote_scope");
         boolean remoteWanted = wantedArrangements.contains(lower(WorkArrangement.REMOTE));

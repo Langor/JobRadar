@@ -1,0 +1,30 @@
+# The normalisation rules (ADR-0004 and its addendum of 2026-10-05): how one position is recognised when several
+# sources show it. Generic and committed; registered as a normalisation rule set, so a similarity key names the version
+# it was computed under (ADR-0008).
+#
+# Only known noise is removed, never arbitrary bracketed text: "Senior Java Developer (Java 21, GCP)" and "Senior Java
+# Developer (MongoDB, GCP)" stay two titles. A name or a title is first folded — lower case, diacritics dropped — then
+# the patterns below are removed from it, and then full stops and apostrophes are dropped and every other character
+# that is not a letter, a digit, # or + becomes a space, so "C#" and "C++" stay apart.
+
+employer:
+  # Legal forms that end an employer's name, as they read once folded: "ENDAVA ROMANIA S.R.L." is "endava romania".
+  # Which brand or entity a company's board speaks for is the owner's to list (also-known-as in companies.yml).
+  legal-forms: [srl, sa, bv, nv, gmbh, ag, ltd, limited, inc, llc, plc, sas, sarl, spa, sro, sp z o o]
+
+title:
+  # Regular expressions over the folded title, removed wherever they match until none does.
+  noise:
+    # The genders a posting addresses: (m/f/d), (m/w/d), (f/m/x), (h/f) and the like.
+    - '\((?:[mfwhdx])(?:\s*/\s*[mfwhdx])+\)'
+    - '\((?:they/she/he|she/he/they|all genders|all humans)\)'
+    # The arrangement, which the attributes read and the sources state differently: (Remote, RO), - Remote, | Hybrid.
+    - '\((?:remote|hybrid|on-?site)(?:\s*,\s*[a-z ]+)?\)'
+    - '\s[-|–]\s*(?:fully\s+)?(?:remote|hybrid|on-?site)(?:\s*,\s*[a-z ]+)?$'
+    # A board's own reference: "Job Ref. (X94X7WW3)".
+    - 'job ref\.?\s*\([^)]*\)'
+    # A Romanian place an employer's board appends: "- Bucuresti, Bucuresti, Romania", "- Bucharest".
+    - '\s[-|–]\s*[^-|–]*,\s*romania$'
+    - '\s[-|–]\s*(?:bucuresti|bucharest|romania)$'
+    # The department one employer's board appends to every title.
+    - '\s[-|–]\s*it \(information technology\)$'

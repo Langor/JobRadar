@@ -43,6 +43,13 @@ class PersonRows {
                 .single();
     }
 
+    void yieldsTo(long intent, long to) {
+        jdbc.sql("UPDATE person.intent SET yields_to_intent_id = :to WHERE id = :intent")
+                .param("to", to)
+                .param("intent", intent)
+                .update();
+    }
+
     void intentBoard(long intent, long board) {
         String sql = """
                 INSERT INTO person.intent_board (intent_id, board_id, mode)

@@ -35,6 +35,9 @@ intents:
   - name: remote-europe
     profile: remote-europe
     freshness-days: 30
+    # The intent with priority in its cities: a vacancy in Cluj-Napoca that is not stated remote is city-hybrid's, and
+    # this one does not show it, even while its arrangement is unknown.
+    yields-to: city-hybrid
     criteria:
       work-arrangements: [remote]
       remote-open-to: [RO]
