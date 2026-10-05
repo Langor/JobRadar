@@ -32,7 +32,9 @@ import org.springframework.stereotype.Component;
 /**
  * A run: the boards the intents need, each collected, parsed and applied on its own virtual thread (ADR-0006).
  * Boards run side by side; the host limiter keeps each host to its own pace, so parallelism is across hosts, never
- * against one. A run is not a transaction, and one failing board is an outcome in it, not the end of it.
+ * against one. A run is not a transaction, and one failing board is an outcome in it, not the end of it. Once the
+ * boards are read, the links of copies are followed to their own pages (ADR-0026), and then what is one position is
+ * linked.
  */
 @Component
 public class Scan {
@@ -53,6 +55,7 @@ public class Scan {
     private final SnapshotStore snapshots;
     private final ArchiveRetention retention;
     private final Linking linking;
+    private final Following following;
 
     public Scan(
             Runs runs,
@@ -66,7 +69,8 @@ public class Scan {
             RulesInForce rules,
             SnapshotStore snapshots,
             ArchiveRetention retention,
-            Linking linking) {
+            Linking linking,
+            Following following) {
         this.runs = runs;
         this.selection = selection;
         this.boards = boards;
@@ -79,6 +83,7 @@ public class Scan {
         this.snapshots = snapshots;
         this.retention = retention;
         this.linking = linking;
+        this.following = following;
     }
 
     /** Polls every board the intents need, once, and closes the run with a status derived from its attempts. */
@@ -97,6 +102,14 @@ public class Scan {
             List<SourceOutcome> outcomes = eachBoard(selected, (board, adapter) -> sources.scan(board, adapter, run));
             RunStatus status = runs.finish(run);
             LOG.info("Run {} finished: {}", run.value(), status);
+            // After the run's status, which is the boards': a page a link led to is not a board that failed.
+            FollowedHost.Tally followed = following.follow(run);
+            LOG.info(
+                    "Followed {} page(s): {} described a copy, {} ended one, {} unanswered",
+                    followed.pages(),
+                    followed.described(),
+                    followed.ended(),
+                    followed.refused());
             link();
             int pruned = retention.prune();
             LOG.info("Retention removed {} archived bodies past the window", pruned);
@@ -110,6 +123,7 @@ public class Scan {
         return locked(() -> {
             compact();
             List<SourceOutcome> outcomes = eachBoard(boards.active(), sources::replay);
+            LOG.info("Pages followed before described {} copies again", following.replay());
             link();
             return new Result(Optional.empty(), outcomes);
         });

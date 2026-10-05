@@ -4,11 +4,9 @@ import dev.jobradar.harvest.fetch.ConditionalValidators;
 import dev.jobradar.harvest.fetch.ExchangeLog;
 import dev.jobradar.harvest.fetch.FetchContext;
 import dev.jobradar.harvest.fetch.FetchRequest;
-import dev.jobradar.harvest.fetch.FetchResult;
 import dev.jobradar.harvest.fetch.FetchTimeouts;
 import dev.jobradar.harvest.fetch.Fetcher;
 import dev.jobradar.harvest.fetch.HttpMethod;
-import dev.jobradar.harvest.run.AttemptOutcome;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.Scope;
 import dev.jobradar.radar.posting.Postings;
@@ -16,7 +14,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -126,21 +123,6 @@ public class BoardRequests {
     }
 
     private Fetched send(FetchRequest request) {
-        FetchResult result = fetcher.fetch(request, context);
-        return switch (result) {
-            case FetchResult.Archived archived ->
-                new Fetched.Received(archive.body(archived.snapshot(), request.url()), false);
-            case FetchResult.NotModified notModified ->
-                new Fetched.Received(archive.body(notModified.previousSnapshot(), request.url()), true);
-            case FetchResult.NotFound notFound -> new Fetched.Absent(notFound.httpStatus());
-            case FetchResult.BlockedByRobots blocked ->
-                new Fetched.Refused(AttemptOutcome.BLOCKED_BY_ROBOTS, "robots.txt disallows " + request.url());
-            case FetchResult.Failed failed ->
-                new Fetched.Refused(
-                        AttemptOutcome.TRANSIENT_ERROR,
-                        failed.kind().name().toLowerCase(Locale.ROOT) + ": " + failed.detail());
-            case FetchResult.Skipped skipped ->
-                new Fetched.Refused(AttemptOutcome.SKIPPED, "the host failed too often in this run");
-        };
+        return Fetched.of(fetcher.fetch(request, context), request.url(), archive);
     }
 }

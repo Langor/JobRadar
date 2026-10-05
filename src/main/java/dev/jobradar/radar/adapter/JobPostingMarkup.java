@@ -45,8 +45,11 @@ public final class JobPostingMarkup {
         return marked(posting, address);
     }
 
-    /** A posting read from markup, with what identifies it on its site when the markup says. */
-    public record Marked(PostingDraft draft, Optional<String> identifier) {}
+    /**
+     * A posting read from markup, with what identifies it on its site and the moment it is valid through, when the
+     * markup says.
+     */
+    public record Marked(PostingDraft draft, Optional<String> identifier, Optional<Instant> validThrough) {}
 
     private static Optional<JsonNode> jsonLd(Document page) {
         for (Element script : page.select("script[type=application/ld+json]")) {
@@ -188,7 +191,8 @@ public final class JobPostingMarkup {
                 PostingField.REMOTE_SCOPE, applicantLocations(posting.path("applicantLocationRequirements")));
         draft = draft.withField(PostingField.DEPARTMENT, joined(posting.path("occupationalCategory")));
         Optional<String> identifier = identifier(posting.path("identifier"));
-        return new Marked(draft, identifier);
+        draft = draft.withField(PostingField.IDENTIFIER, identifier.orElse(null));
+        return new Marked(draft, identifier, Json.text(posting, "validThrough").flatMap(Dates::parse));
     }
 
     private static Optional<String> organisation(JsonNode node) {

@@ -42,6 +42,30 @@ class SourceRegistryTest {
     }
 
     @Test
+    void registersTheHostOfAFollowedPageOnceAsASourceOfItsOwn() {
+        SourceId source = registry.registerFollowed(
+                URI.create("https://Careers.Employer.example.org/jobs/42?ref=board"),
+                new HostPolicy(Duration.ofSeconds(1), 1));
+        String version = rowVersion(source);
+
+        SourceId again = registry.registerFollowed(
+                URI.create("https://careers.employer.example.org/jobs/43"), new HostPolicy(Duration.ZERO, 4));
+
+        assertThat(again).isEqualTo(source);
+        assertThat(rowVersion(source))
+                .as("a host registered before is left as it is")
+                .isEqualTo(version);
+        assertThat(rowOf(source))
+                .containsEntry("key", "page:careers.employer.example.org")
+                .containsEntry("host", "careers.employer.example.org")
+                .containsEntry("base_url", "https://careers.employer.example.org/")
+                .containsEntry("politeness_delay_ms", 1000)
+                .containsEntry("state", "active")
+                .containsEntry("origin", "followed");
+        assertThat(registry.followed()).contains(source);
+    }
+
+    @Test
     void writesNothingWhenTheSameDeclarationIsRegisteredAgain() {
         SourceDeclaration declaration =
                 active("sitemap:careers.example.org", "https://careers.example.org/sitemap.xml");

@@ -77,6 +77,12 @@ class PeviitorAdapter extends PagedJsonAdapter {
                                 .orElse(null));
     }
 
+    // Its entries are the employers' and other boards' postings in brief: the page each links to says the rest.
+    @Override
+    protected boolean summarisesAPage() {
+        return true;
+    }
+
     @Override
     protected Listing whole(List<SeenPosting> postings) {
         return Listing.structurallyPartial(postings);

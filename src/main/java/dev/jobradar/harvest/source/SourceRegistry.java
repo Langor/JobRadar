@@ -1,8 +1,10 @@
 package dev.jobradar.harvest.source;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +16,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class SourceRegistry {
+
+    /** The key prefix of a source registered by following a link to its host. */
+    public static final String FOLLOWED = "page:";
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -62,6 +67,39 @@ public class SourceRegistry {
                 .optional();
         return written.orElseGet(() ->
                 new SourceRegistration(idOf(declaration.key()).orElseThrow(), SourceRegistration.Change.UNCHANGED));
+    }
+
+    /**
+     * The source that stands for the host of a page reached by following a link, registered on first use: {@code
+     * page:} and the host. Its robots.txt verdict, health and attempts are its own, never those of whatever led to the
+     * page. A source of that key already registered is left as it is.
+     */
+    public SourceId registerFollowed(URI page, HostPolicy politeness) {
+        Host host = Host.of(page);
+        String key = FOLLOWED + host.name();
+        String insert = """
+                INSERT INTO harvest.source (key, host, base_url, politeness_delay_ms, max_concurrency, state, origin)
+                VALUES (:key, :host, :baseUrl, :delayMs, :maxConcurrency, 'active', 'followed')
+                ON CONFLICT (key) DO NOTHING""";
+        jdbc.sql(insert)
+                .param("key", key)
+                .param("host", host.name())
+                .param("baseUrl", page.getScheme().toLowerCase(Locale.ROOT) + "://" + host.name() + "/")
+                .param("delayMs", Math.toIntExact(politeness.delay().toMillis()))
+                .param("maxConcurrency", politeness.maxConcurrency())
+                .update();
+        return idOf(key).orElseThrow();
+    }
+
+    /** The sources registered by following links, by key. */
+    public List<SourceId> followed() {
+        return jdbc
+                .sql("SELECT id FROM harvest.source WHERE origin = 'followed' ORDER BY key")
+                .query(Long.class)
+                .list()
+                .stream()
+                .map(SourceId::new)
+                .toList();
     }
 
     /** The source registered under this key, if any. */

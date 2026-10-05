@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Bounds the archive (ADR-0003 addendum of 2026-10-01). A body is kept while it is the latest answer to its request —
  * what the next conditional request and the next re-parse need — or while any page referred to it within the window;
  * after that only its metadata and hash stay. The archive then holds one copy of what is live plus the recent past,
- * instead of every version ever received.
+ * instead of every version ever received. A page of a host reached by following a link is kept for the window only
+ * (ADR-0003 addendum of 2026-10-05): what it said is in the posting it described, and the latest answer to each such
+ * address would otherwise be kept for every posting ever followed.
  */
 @Component
 public class ArchiveRetention {
@@ -40,7 +42,8 @@ public class ArchiveRetention {
                     SELECT DISTINCT ON (a.source_id, p.method, p.url, p.request_body) p.snapshot_id
                     FROM harvest.fetch_page p
                     JOIN harvest.fetch_attempt a ON a.id = p.fetch_attempt_id
-                    WHERE p.snapshot_id IS NOT NULL
+                    JOIN harvest.source s ON s.id = a.source_id
+                    WHERE p.snapshot_id IS NOT NULL AND s.origin = 'declared'
                     ORDER BY a.source_id, p.method, p.url, p.request_body, p.received_at DESC)
                 UPDATE harvest.snapshot s SET body = NULL, pruned_at = :now
                 WHERE s.body IS NOT NULL

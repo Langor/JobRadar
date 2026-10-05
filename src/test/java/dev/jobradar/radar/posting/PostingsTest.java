@@ -113,6 +113,72 @@ class PostingsTest {
     }
 
     @Test
+    void letsASummaryStandInUntilAPageDescribesThePosting() {
+        PostingDraft summary = PostingDraft.titled("Java Developer");
+        postings.record(board, run, List.of(SeenPosting.provisional("15", summary, snapshot, READ)));
+
+        Postings.Recorded renamed = postings.record(
+                        board,
+                        run,
+                        List.of(SeenPosting.provisional(
+                                "15", PostingDraft.titled("Senior Java Developer"), snapshot, READ.plusSeconds(60))))
+                .getFirst();
+
+        // Nothing better is known of it: the listing's word is the posting's until a page says more (ADR-0026).
+        assertThat(renamed.addedContent()).isPresent();
+    }
+
+    @Test
+    void keepsTheIdentifierAPageStatesWithThePostingNotItsContent() {
+        PostingDraft draft = PostingDraft.titled("Java Developer").withDescription("Java and Spring.");
+        Postings.Recorded first = record("16", draft, READ);
+
+        Postings.Recorded identified =
+                record("16", draft.withField(PostingField.IDENTIFIER, "REQ-10117860"), READ.plusSeconds(60));
+
+        assertThat(identified.addedContent())
+                .as("an identifier is not something the posting says: no new version")
+                .isEmpty();
+        assertThat(jdbc.sql("SELECT stated_identifier FROM radar.posting WHERE id = :id")
+                        .param("id", first.id().value())
+                        .query(String.class)
+                        .single())
+                .isEqualTo("REQ-10117860");
+    }
+
+    @Test
+    void findsTheCopiesWhosePageIsWorthReading() {
+        RadarRows rows = new RadarRows(jdbc);
+        BoardId aggregator = rows.board(URI.create("https://aggregator.example.org/"), "feedvendor")
+                .board();
+        jdbc.sql("UPDATE radar.board SET declares_complete = false WHERE id = :id")
+                .param("id", aggregator.value())
+                .update();
+        PostingDraft linked = PostingDraft.titled("Java Developer")
+                .withUrl(URI.create("https://careers.employer.example.org/jobs/42"))
+                .withField(PostingField.WORKPLACE, "on-site");
+        PostingId copy = postings.record(aggregator, run, List.of(SeenPosting.provisional("c", linked, snapshot, READ)))
+                .getFirst()
+                .id();
+        PostingId unlinked = postings.record(
+                        aggregator,
+                        run,
+                        List.of(SeenPosting.provisional("u", PostingDraft.titled("Kotlin Developer"), snapshot, READ)))
+                .getFirst()
+                .id();
+        PostingId whole = record("17", linked, READ).id();
+
+        List<Postings.Copy> copies = postings.copies(List.of(copy, unlinked, whole));
+
+        assertThat(copies)
+                .as("a complete board's own posting is evidence enough; one without a link cannot be followed")
+                .containsExactly(new Postings.Copy(
+                        copy, aggregator, "c", URI.create("https://careers.employer.example.org/jobs/42"), false));
+        assertThat(postings.latestDraft(copy))
+                .hasValueSatisfying(latest -> assertThat(latest.draft()).isEqualTo(linked));
+    }
+
+    @Test
     void leavesAListedPostingThatWasNeverReadForLater() {
         List<Postings.Recorded> recorded =
                 postings.record(board, run, List.of(SeenPosting.listed("9", snapshot, READ, Optional.empty())));

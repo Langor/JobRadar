@@ -101,3 +101,19 @@ The table starts with the first run after it; recomputing it from the journal st
 The "not confirmed for N days" label of rule 7 is read from `last_confirmed_at` by the report, after three days. The
 targeted checks of rule 3 are still to come: incomplete sources simply never reach `GONE`, which the digest does not
 miss, since it is built on what appeared.
+
+## Addendum, 2026-10-05: targeted checks, as built
+
+Rule 3 is built (ADR-0026), and differs from its wording in two ways.
+
+**A check is not triggered by a posting leaving its feed.** The incomplete listings that matter — an aggregator's, a
+board's latest postings — keep listing a closed posting for weeks, so leaving the feed is rarely what happens. Instead
+the copies a report would show, with no twin, on a listing that is never evidence, have their own page checked every
+three days at most, within a run's caps.
+
+**The check is judged by a generic reader, not by the provider's adapter.** The page a copy names is usually not the
+provider's at all but the employer's own site or another board, so what decides is what any page can say: a 404 or 410,
+schema.org markup with `validThrough` already past, a redirect to the site's home or search, words saying the posting is
+closed. The first two end the posting at once; the other two only when the check before found a sign too. An unanswered
+check proves nothing, as rule 1 asks. Every check is kept in `radar.posting_check`, and a posting a check ended does not
+come back by a listing that is no evidence; a complete one still brings it back (rule 6).
