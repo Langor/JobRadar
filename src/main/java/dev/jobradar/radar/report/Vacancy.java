@@ -10,15 +10,22 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * One active posting as the report sees it: its latest content, its effective attributes under the rules in force,
- * its scores by profile version, and its flags.
+ * One vacancy as the report sees it: a vacancy group, shown through its leading posting — the employer's own, else the
+ * best described (ADR-0004 addendum of 2026-10-05) — with that posting's latest content, effective attributes under the
+ * rules in force, scores by profile version and flags; what it does not know, the group's other postings may.
  *
+ * @param posting the leading posting, whose content and score the vacancy shows
  * @param employer the company of its board, or the employer the posting names on a board of many employers
+ * @param published the earliest publication date the employer's own postings state, else any of the group's
+ * @param firstSeen when the group's first posting was first seen; from it a vacancy is new or not
  * @param attributes effective values by attribute column; several for a multi-valued one
  * @param scores by profile version; absent when the posting was not scored under the versions in force
  * @param lastConfirmed when a listing last showed it, from which "not confirmed for N days" is read (ADR-0005 rule 7)
- * @param goneAt when it disappeared, for a posting the report shows only as gone
- * @param changes what happened to it after the run the report reads changes from
+ * @param goneAt when it disappeared, for a vacancy the report shows only as gone
+ * @param changes what happened to its leading posting after the run the report reads changes from
+ * @param postings every posting of the group, the leading one first
+ * @param alsoOn the group's other postings, where they are listed
+ * @param filledFrom attributes the leading posting left unknown and another posting of the group stated, with where
  */
 record Vacancy(
         PostingId posting,
@@ -36,7 +43,10 @@ record Vacancy(
         List<String> flags,
         Instant lastConfirmed,
         Optional<Instant> goneAt,
-        List<Change> changes) {
+        List<Change> changes,
+        List<PostingId> postings,
+        List<Elsewhere> alsoOn,
+        Map<String, String> filledFrom) {
 
     Vacancy {
         Objects.requireNonNull(posting, "posting");
@@ -49,6 +59,62 @@ record Vacancy(
         Objects.requireNonNull(lastConfirmed, "lastConfirmed");
         Objects.requireNonNull(goneAt, "goneAt");
         changes = List.copyOf(changes);
+        postings = List.copyOf(postings);
+        alsoOn = List.copyOf(alsoOn);
+        filledFrom = Map.copyOf(filledFrom);
+    }
+
+    /** A vacancy seen in one posting only. */
+    Vacancy(
+            PostingId posting,
+            String title,
+            Optional<String> url,
+            Optional<String> employer,
+            String board,
+            List<String> locations,
+            Optional<Instant> published,
+            Instant firstSeen,
+            RunId firstSeenRun,
+            Map<String, List<String>> attributes,
+            Map<String, String> unknownBecause,
+            Map<RuleSetVersionId, Scored> scores,
+            List<String> flags,
+            Instant lastConfirmed,
+            Optional<Instant> goneAt,
+            List<Change> changes) {
+        this(
+                posting,
+                title,
+                url,
+                employer,
+                board,
+                locations,
+                published,
+                firstSeen,
+                firstSeenRun,
+                attributes,
+                unknownBecause,
+                scores,
+                flags,
+                lastConfirmed,
+                goneAt,
+                changes,
+                List.of(posting),
+                List.of(),
+                Map.of());
+    }
+
+    /**
+     * Another posting of the vacancy, as the report points to it.
+     *
+     * @param source where it is listed, such as {@code hipo.ro}
+     */
+    record Elsewhere(String source, Optional<String> url) {
+
+        Elsewhere {
+            Objects.requireNonNull(source, "source");
+            Objects.requireNonNull(url, "url");
+        }
     }
 
     /** The changes of the given kind after a run. */

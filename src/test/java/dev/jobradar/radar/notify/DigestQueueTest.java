@@ -198,7 +198,9 @@ class DigestQueueTest {
                 Optional.of(NOW.minus(Duration.ofDays(2))),
                 run,
                 List.of(),
-                Optional.empty());
+                Optional.empty(),
+                List.of(posting),
+                List.of());
     }
 
     private long insert(String sql, Map<String, Object> params) {

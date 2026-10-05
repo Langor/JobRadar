@@ -17,9 +17,9 @@ import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Reads what a report shows: every active posting, as interpreted and scored under the rule versions in force, with
- * the changes recorded for it after a given run; and the postings that disappeared after that run, so the report can
- * say which of the ones it would have shown are gone.
+ * Reads what a report shows: every vacancy with an active posting, assembled from the postings of its group, as
+ * interpreted and scored under the rule versions in force, with the changes recorded after a given run; and the
+ * vacancies that went after that run, so the report can say which of the ones it would have shown are gone.
  */
 @Component
 class ReportData {
@@ -35,11 +35,22 @@ class ReportData {
     }
 
     /**
+     * Every vacancy the report can show, one per vacancy group: the active ones, and those gone after the given run.
+     *
      * @param changesAfter the run after which changes are read and disappearances shown; none reads no changes
      */
     List<Vacancy> vacancies(RuleSetVersionId dictionary, RuleSetVersionId attributes, Optional<RunId> changesAfter) {
-        // A posting is as old as the earliest date it ever stated: a board that re-indexes moves the date forward,
-        // and age counts from the first publication (ADR-0004).
+        long after = changesAfter.map(RunId::value).orElse(Long.MAX_VALUE);
+        return VacancyGroups.assemble(members(dictionary, attributes, after)).stream()
+                .filter(vacancy -> vacancy.goneAt().isEmpty() || vacancy.changedAfter(new RunId(after), "disappeared"))
+                .toList();
+    }
+
+    // Every posting of each group that has an active posting or one that went after the run. A posting is as old as
+    // the earliest date it ever stated: a board that re-indexes moves the date forward, and age counts from the first
+    // publication (ADR-0004). The employer a board of many employers names is shown as the company it belongs to,
+    // as the linking found it under the rules in force (the similarity key starts with that company's key).
+    private List<VacancyGroups.Member> members(RuleSetVersionId dictionary, RuleSetVersionId attributes, long after) {
         String sql = """
                 WITH latest AS (
                     SELECT DISTINCT ON (posting_id) *
@@ -48,23 +59,31 @@ class ReportData {
                 earliest AS (
                     SELECT posting_id, min(published_at) AS published_at
                     FROM radar.posting_content
-                    GROUP BY posting_id)
-                SELECT p.id AS posting_id, l.id AS content_id, l.title, l.url, l.city_raw, e.published_at,
-                       coalesce(co.display_name, l.employer_name) AS employer, s.key AS board,
+                    GROUP BY posting_id),
+                shown AS (
+                    SELECT DISTINCT p.vacancy_group_id
+                    FROM radar.posting p
+                    WHERE p.presence_state = 'active'
+                       OR EXISTS (SELECT 1 FROM radar.presence_event e
+                                  JOIN harvest.fetch_attempt a ON a.id = e.fetch_attempt_id
+                                  WHERE e.posting_id = p.id AND e.kind = 'disappeared' AND a.run_id > :after))
+                SELECT p.id AS posting_id, p.vacancy_group_id, p.presence_state, l.id AS content_id, l.title, l.url,
+                       l.city_raw, e.published_at, coalesce(length(l.description), 0) AS described,
+                       coalesce(co.display_name, named.display_name, l.employer_name) AS employer,
+                       b.company_id IS NOT NULL AS of_company, b.declares_complete, s.key AS board, s.host,
                        r.started_at AS first_seen, p.first_observed_run_id, p.last_confirmed_at, p.gone_at
                 FROM radar.posting p
+                JOIN shown g ON g.vacancy_group_id = p.vacancy_group_id
                 JOIN latest l ON l.posting_id = p.id
                 JOIN earliest e ON e.posting_id = p.id
                 JOIN radar.board b ON b.id = p.board_id
                 JOIN harvest.source s ON s.id = b.harvest_source_id
                 LEFT JOIN radar.company co ON co.id = b.company_id
+                LEFT JOIN radar.company named
+                       ON p.similarity_key LIKE 'company:%'
+                      AND named.canonical_key = split_part(substring(p.similarity_key FROM 9), '|', 1)
                 JOIN harvest.run r ON r.id = p.first_observed_run_id
-                WHERE p.presence_state = 'active'
-                   OR EXISTS (SELECT 1 FROM radar.presence_event e
-                              JOIN harvest.fetch_attempt a ON a.id = e.fetch_attempt_id
-                              WHERE e.posting_id = p.id AND e.kind = 'disappeared' AND a.run_id > :after
-                                AND p.presence_state = 'gone')""";
-        long after = changesAfter.map(RunId::value).orElse(Long.MAX_VALUE);
+                ORDER BY p.id""";
         Map<Long, Map<String, List<String>>> attributesOf = attributes(attributes);
         Map<Long, Map<String, String>> unknownOf = unknownReasons(attributes);
         Map<Long, Map<RuleSetVersionId, Vacancy.Scored>> scoresOf = scores(dictionary, attributes);
@@ -76,7 +95,7 @@ class ReportData {
                     long content = row.getLong("content_id");
                     long posting = row.getLong("posting_id");
                     String cityRaw = row.getString("city_raw");
-                    return new Vacancy(
+                    Vacancy alone = new Vacancy(
                             new PostingId(posting),
                             row.getString("title"),
                             Optional.ofNullable(row.getString("url")),
@@ -96,8 +115,21 @@ class ReportData {
                             Optional.ofNullable(row.getObject("gone_at", OffsetDateTime.class))
                                     .map(OffsetDateTime::toInstant),
                             changesOf.getOrDefault(posting, List.of()));
+                    return new VacancyGroups.Member(
+                            alone,
+                            row.getLong("vacancy_group_id"),
+                            row.getBoolean("of_company"),
+                            row.getBoolean("declares_complete"),
+                            row.getInt("described"),
+                            row.getString("presence_state").equals("active"),
+                            source(row.getString("host")));
                 })
                 .list();
+    }
+
+    // A host as the report names a source: example.org, not www.example.org or api.example.org.
+    static String source(String host) {
+        return host.replaceFirst("^(www|api|jobs|careers)\\.", "");
     }
 
     // What happened to each posting after the run, in the order it happened (ADR-0016 point 3).

@@ -3,6 +3,7 @@ package dev.jobradar.radar.report;
 import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.person.Intents;
+import dev.jobradar.radar.posting.PostingId;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,7 +69,12 @@ public class Findings {
                         vacancy.changes().stream()
                                 .filter(change -> change.kind().equals("reappeared"))
                                 .map(Vacancy.Change::run)
-                                .reduce((first, last) -> last)));
+                                .reduce((first, last) -> last),
+                        vacancy.postings().stream().map(PostingId::value).toList(),
+                        vacancy.alsoOn().stream()
+                                .map(Vacancy.Elsewhere::source)
+                                .distinct()
+                                .toList()));
             }
             found.sort((a, b) -> Integer.compare(b.score(), a.score()));
             byIntent.put(intent.id(), List.copyOf(found));
@@ -86,9 +92,13 @@ public class Findings {
     /**
      * One shown vacancy, as much of it as a message says.
      *
+     * @param posting the posting the vacancy is shown through
      * @param where its place and arrangement, as the report writes them
      * @param unknown for one that needs a look, what is not known about it
      * @param reappeared the last run in which it came back after being gone, after the run changes are read from
+     * @param postings every posting of the vacancy, the one it is shown through first: one of them delivered before
+     *     is the vacancy delivered before
+     * @param alsoOn where the vacancy's other postings are listed
      */
     public record Finding(
             long posting,
@@ -101,12 +111,16 @@ public class Findings {
             Optional<Instant> published,
             RunId firstSeenRun,
             List<String> unknown,
-            Optional<RunId> reappeared) {
+            Optional<RunId> reappeared,
+            List<Long> postings,
+            List<String> alsoOn) {
 
         public Finding {
             Objects.requireNonNull(section, "section");
             Objects.requireNonNull(title, "title");
             unknown = List.copyOf(unknown);
+            postings = List.copyOf(postings);
+            alsoOn = List.copyOf(alsoOn);
         }
     }
 }

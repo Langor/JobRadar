@@ -87,6 +87,8 @@ class DigestSelectionTest {
                 published,
                 new RunId(firstSeenRun),
                 section == Findings.Section.LOOK ? List.of("level unknown (nothing in the posting says)") : List.of(),
-                reappeared);
+                reappeared,
+                List.of(posting),
+                List.of());
     }
 }

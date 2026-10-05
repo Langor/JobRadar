@@ -147,6 +147,49 @@ class IntentReportTest {
     }
 
     @Test
+    void leavesAVacancyInTheCitiesOfTheIntentItYieldsToUnlessItIsRemote() {
+        Intents.Intent yielding = new Intents.Intent(
+                3,
+                "remote-home",
+                REMOTE.criteria(),
+                PROFILE,
+                30,
+                SourceSelection.BY_SCOPE,
+                Optional.empty(),
+                Optional.of(new Intents.Yield("city-office", List.of("bucharest"))));
+        Map<String, String> office = Map.of(
+                "city",
+                "bucharest",
+                "country",
+                "RO",
+                "work_arrangement",
+                "unknown",
+                "seniority",
+                "senior",
+                "role_family",
+                "backend",
+                "role_stack",
+                "jvm");
+        Map<String, String> remote = new HashMap<>(office);
+        remote.put("work_arrangement", "remote");
+        remote.put("remote_scope", "RO");
+        Map<String, String> cluj = new HashMap<>(office);
+        cluj.put("city", "cluj-napoca");
+        Vacancy inBucharest = vacancy("Senior Java Developer", 25, office);
+        Vacancy remoteFromBucharest = vacancy("Senior Java Developer", 25, remote);
+        Vacancy inCluj = vacancy("Senior Java Developer", 25, cluj);
+
+        IntentReport report = IntentReport.of(yielding, List.of(inBucharest, remoteFromBucharest, inCluj), NOW);
+        IntentReport city = IntentReport.of(CITY, List.of(inBucharest), NOW);
+
+        assertThat(report.outOfScope()).containsEntry("in bucharest, left to city-office", 1);
+        assertThat(report.matches()).extracting(placed -> placed.vacancy()).containsExactly(remoteFromBucharest);
+        // Only the cities the other intent names: Cluj with its arrangement unknown is still looked at here.
+        assertThat(report.look()).extracting(placed -> placed.vacancy()).containsExactly(inCluj);
+        assertThat(city.matches()).extracting(placed -> placed.vacancy()).containsExactly(inBucharest);
+    }
+
+    @Test
     void keepsARemotePostingOpenToItsCountryAndCountsTheRest() {
         Vacancy open = vacancy(
                 "Senior Java Developer",

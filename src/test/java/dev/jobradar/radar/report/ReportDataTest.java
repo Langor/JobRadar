@@ -8,7 +8,13 @@ import dev.jobradar.harvest.archive.SnapshotStore;
 import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.harvest.source.Host;
 import dev.jobradar.radar.company.BoardId;
+import dev.jobradar.radar.interpretation.CommittedRules;
+import dev.jobradar.radar.interpretation.NormalisationRules;
+import dev.jobradar.radar.interpretation.Normaliser;
+import dev.jobradar.radar.interpretation.RuleSetKind;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
+import dev.jobradar.radar.interpretation.RuleSets;
+import dev.jobradar.radar.posting.Linking;
 import dev.jobradar.radar.posting.PostingDraft;
 import dev.jobradar.radar.posting.PostingId;
 import dev.jobradar.radar.posting.Postings;
@@ -46,6 +52,12 @@ class ReportDataTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private Linking linking;
+
+    @Autowired
+    private RuleSets ruleSets;
+
     private BoardId board;
     private RunId run;
     private SnapshotId snapshot;
@@ -77,8 +89,42 @@ class ReportDataTest {
         assertThat(vacancy.published()).contains(first);
     }
 
+    @Test
+    void showsOnePositionSeenInTwoSourcesOnceUnderItsEmployer() {
+        RadarRows rows = new RadarRows(jdbc);
+        BoardId employer = rows.companyBoard(
+                        URI.create("https://jobs.employer.example.org/"), "Endava", "ENDAVA ROMANIA SRL")
+                .board();
+        PostingDraft own = PostingDraft.titled("Senior Java Developer").withDescription("Java, Spring and Kafka.");
+        PostingDraft copy = PostingDraft.titled("Senior Java Developer (m/f/d)").withEmployer("ENDAVA ROMANIA S.R.L.");
+        PostingDraft alone = PostingDraft.titled("Java Technical Lead").withEmployer("Endava Romania SRL");
+        PostingId original = record(employer, "1", own, READ);
+        PostingId copied = record(board, "2", copy, READ);
+        PostingId other = record(board, "3", alone, READ);
+        NormalisationRules rules = CommittedRules.normalisation();
+        linking.link(
+                new Normaliser(rules),
+                ruleSets.register(RuleSetKind.NORMALISATION, rules).version(),
+                NONE);
+
+        List<Vacancy> vacancies = data.vacancies(NONE, NONE, Optional.empty()).stream()
+                .filter(vacancy -> List.of(original, copied, other).contains(vacancy.posting()))
+                .toList();
+
+        assertThat(vacancies).hasSize(2);
+        Vacancy linked = only(original);
+        assertThat(linked.postings()).containsExactly(original, copied);
+        assertThat(linked.alsoOn()).extracting(Vacancy.Elsewhere::source).containsExactly("boards.example.org");
+        // The aggregator's own name for the employer, read as the company it goes by.
+        assertThat(only(other).employer()).contains("Endava");
+    }
+
     private PostingId record(PostingDraft draft, Instant at) {
-        return postings.record(board, run, List.of(SeenPosting.read("42", draft, snapshot, at)))
+        return record(board, "42", draft, at);
+    }
+
+    private PostingId record(BoardId on, String externalId, PostingDraft draft, Instant at) {
+        return postings.record(on, run, List.of(SeenPosting.read(externalId, draft, snapshot, at)))
                 .getFirst()
                 .id();
     }
