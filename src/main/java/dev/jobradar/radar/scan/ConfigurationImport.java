@@ -2,6 +2,8 @@ package dev.jobradar.radar.scan;
 
 import dev.jobradar.radar.company.CompanyFile;
 import dev.jobradar.radar.company.CompanyImport;
+import dev.jobradar.radar.interpretation.NormalisationRules;
+import dev.jobradar.radar.interpretation.Normaliser;
 import dev.jobradar.radar.interpretation.RuleSetKind;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.interpretation.RuleSets;
@@ -66,6 +68,8 @@ public class ConfigurationImport {
         SkillDictionary dictionary =
                 readInto(problems, () -> ConfigurationFiles.readResource(DICTIONARY, SkillDictionary.class));
         MarketGate gate = readInto(problems, () -> ConfigurationFiles.readResource(MARKET_GATE, MarketGate.class));
+        NormalisationRules normalisation = readInto(
+                problems, () -> ConfigurationFiles.readResource(RulesInForce.NORMALISATION, NormalisationRules.class));
         ScoringProfileFile profiles = readInto(
                 problems,
                 () -> ConfigurationFiles.read(
@@ -82,6 +86,7 @@ public class ConfigurationImport {
         }
         problems.addAll(prefixed(PROFILES, ScoringProfiles.problems(profiles, dictionary)));
         problems.addAll(prefixed(COMPANIES, companyImport.problems(companies)));
+        problems.addAll(prefixed(COMPANIES, CompanyImport.nameProblems(companies, new Normaliser(normalisation))));
         problems.addAll(prefixed(
                 INTENTS,
                 IntentImport.problems(

@@ -48,6 +48,9 @@ class IntentImportTest {
     private RuleSets ruleSets;
 
     @Autowired
+    private Intents intents;
+
+    @Autowired
     private JdbcClient jdbc;
 
     private Map<String, RuleSetVersionId> profiles;
@@ -108,6 +111,68 @@ class IntentImportTest {
         IntentImport.Summary summary = intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
 
         assertThat(summary.intentsNotInFile()).containsExactly("remote-romania");
+    }
+
+    @Test
+    void importsTheIntentOneYieldsToWhereverTheFileDefinesIt() {
+        // The intent yielded to comes later in the file.
+        IntentFile file = file(remote("bucharest-onsite"), intent("bucharest-onsite", 21));
+
+        IntentImport.Summary first = intentImport.importFile(file, profiles);
+        String before = rowVersions();
+        IntentImport.Summary again = intentImport.importFile(file, profiles);
+
+        assertThat(first.inserted()).isEqualTo(2);
+        assertThat(intents.all().stream()
+                        .filter(intent -> intent.name().equals("remote-romania"))
+                        .findFirst()
+                        .orElseThrow()
+                        .yieldsTo())
+                .contains(new Intents.Yield("bucharest-onsite", List.of("bucharest")));
+        assertThat(again.unchanged()).isEqualTo(2);
+        assertThat(rowVersions()).isEqualTo(before);
+    }
+
+    @Test
+    void endsAYieldingTheFileNoLongerStates() {
+        intentImport.importFile(file(remote("bucharest-onsite"), intent("bucharest-onsite", 21)), profiles);
+
+        IntentImport.Summary summary =
+                intentImport.importFile(file(remote(null), intent("bucharest-onsite", 21)), profiles);
+
+        assertThat(summary.updated()).isEqualTo(1);
+        assertThat(intents.all())
+                .allSatisfy(intent -> assertThat(intent.yieldsTo()).isEmpty());
+    }
+
+    @Test
+    void refusesToYieldToAnIntentTheFileDoesNotDefine() {
+        assertThatThrownBy(() -> file(remote("bucharest-onsite")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("which the file does not define");
+    }
+
+    @Test
+    void refusesToYieldToAnIntentWithoutCities() {
+        Criteria anywhere = new Criteria(List.of("RO"), null, null, null, null, null, null);
+
+        assertThatThrownBy(() -> file(
+                        remote("everywhere"),
+                        new IntentEntry("everywhere", "onsite", 21, SourceSelection.BY_SCOPE, anywhere)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("which names no cities");
+    }
+
+    @Test
+    void refusesTwoIntentsThatYieldToEachOther() {
+        IntentEntry bucharest = new IntentEntry(
+                "bucharest-onsite", "onsite", 21, SourceSelection.BY_SCOPE, BUCHAREST, List.of(), "other");
+        IntentEntry other = new IntentEntry(
+                "other", "onsite", 21, SourceSelection.BY_SCOPE, BUCHAREST, List.of(), "bucharest-onsite");
+
+        assertThatThrownBy(() -> file(bucharest, other))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("yields back to it");
     }
 
     @Test
@@ -216,6 +281,11 @@ class IntentImportTest {
 
     private static IntentEntry intent(String name, int freshnessDays) {
         return new IntentEntry(name, "onsite", freshnessDays, SourceSelection.BY_SCOPE, BUCHAREST);
+    }
+
+    private static IntentEntry remote(String yieldsTo) {
+        Criteria remote = new Criteria(null, null, List.of(WorkArrangement.REMOTE), List.of("RO"), null, null, null);
+        return new IntentEntry("remote-romania", "onsite", 30, SourceSelection.BY_SCOPE, remote, List.of(), yieldsTo);
     }
 
     private RuleSetVersionId profile(String content) {

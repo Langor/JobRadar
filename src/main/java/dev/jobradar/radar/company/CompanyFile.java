@@ -149,6 +149,9 @@ public record CompanyFile(
      *
      * @param country where the employing entity that is tracked sits, as an ISO 3166 alpha-2 code
      * @param flags informational marks with no weight in any score, such as bank-screening (ADR-0010)
+     * @param alsoKnownAs the names the employer goes by on boards of many employers — a legal entity, a brand, an
+     *     entity whose postings its board lists — as they are written there; how they are compared is the
+     *     normalisation rules' (ADR-0004 addendum of 2026-10-05)
      */
     public record CompanyEntry(
             String key,
@@ -159,7 +162,8 @@ public record CompanyFile(
             List<String> flags,
             Careers careers,
             List<BoardEntry> boards,
-            List<SourceEntry> sources) {
+            List<SourceEntry> sources,
+            List<String> alsoKnownAs) {
 
         public CompanyEntry {
             Names.requireKey("A company key", key);
@@ -181,6 +185,20 @@ public record CompanyFile(
             careers = careers == null ? Careers.OPEN : careers;
             boards = boards == null ? List.of() : List.copyOf(boards);
             sources = sources == null ? List.of() : List.copyOf(sources);
+            alsoKnownAs = List.copyOf(Names.asSet(
+                    alsoKnownAs,
+                    alias -> {
+                        if (alias.isBlank()) {
+                            throw new IllegalArgumentException("A name company " + key + " goes by is empty");
+                        }
+                        return alias.strip();
+                    },
+                    String::compareTo));
+        }
+
+        /** Every name the employer goes by: the one it is shown under, then the others. */
+        public List<String> names() {
+            return Stream.concat(Stream.of(name), alsoKnownAs.stream()).toList();
         }
     }
 

@@ -9,6 +9,8 @@ import dev.jobradar.radar.company.CompanyFile.BoardEntry;
 import dev.jobradar.radar.company.CompanyFile.Careers;
 import dev.jobradar.radar.company.CompanyFile.CompanyEntry;
 import dev.jobradar.radar.company.CompanyFile.SourceEntry;
+import dev.jobradar.radar.interpretation.CommittedRules;
+import dev.jobradar.radar.interpretation.Normaliser;
 import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.HarvestRows;
 import java.net.URI;
@@ -80,6 +82,42 @@ class CompanyImportTest {
     }
 
     @Test
+    void keepsTheNamesACompanyGoesByAsWritten() {
+        companyImport.importFile(file(bank("Example Bank", "https://careers.bank.example.org/", ROMANIA)));
+
+        assertThat(jdbc.sql("SELECT also_known_as FROM radar.company WHERE canonical_key = 'example-bank'")
+                        .query((row, n) ->
+                                List.of((String[]) row.getArray("also_known_as").getArray()))
+                        .single())
+                .containsExactly("EXAMPLE BANK ROMANIA S.A.", "Example Bank Services");
+    }
+
+    @Test
+    void refusesANameTwoCompaniesGoBy() {
+        Normaliser normaliser = new Normaliser(CommittedRules.normalisation());
+        CompanyEntry bank = bank("Example Bank", "https://careers.bank.example.org/", ROMANIA);
+        CompanyEntry other = new CompanyEntry(
+                "other-bank",
+                "Other Bank",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of("Example Bank Romania S.R.L."));
+        CompanyFile both = new CompanyFile(null, List.of(bank, other), null, null);
+
+        // Compared as the linking compares them: without the legal form, the two names are one.
+        assertThat(CompanyImport.nameProblems(both, normaliser))
+                .singleElement()
+                .asString()
+                .contains("example-bank and other-bank");
+        assertThat(CompanyImport.nameProblems(file(bank), normaliser)).isEmpty();
+    }
+
+    @Test
     void changesNoRowWhenTheSameFileIsImportedAgain() {
         CompanyFile file = file(
                 bank("Example Bank", "https://careers.bank.example.org/", ROMANIA), jobBoard(ROMANIA), blockedSource());
@@ -147,6 +185,7 @@ class CompanyImportTest {
                 null,
                 null,
                 List.of(feed("greenhouse:examplebank", "greenhouse", "example-bank-ro", null)),
+                null,
                 null));
 
         assertThat(companyImport.problems(renamedTenant))
@@ -168,6 +207,7 @@ class CompanyImportTest {
                 null,
                 null,
                 List.of(feed("greenhouse:examplebank", "greenhouse", "examplebank", null)),
+                null,
                 null));
 
         assertThat(companyImport.problems(moved))
@@ -265,11 +305,13 @@ class CompanyImportTest {
                 List.of("bank-screening"),
                 Careers.OPEN,
                 List.of(feed),
-                List.of(unconnected));
+                List.of(unconnected),
+                List.of("EXAMPLE BANK ROMANIA S.A.", "Example Bank Services"));
     }
 
     private static CompanyEntry company(BoardEntry board) {
-        return new CompanyEntry("example-bank", "Example Bank", "RO", null, null, null, null, List.of(board), null);
+        return new CompanyEntry(
+                "example-bank", "Example Bank", "RO", null, null, null, null, List.of(board), null, null);
     }
 
     private static BoardEntry feed(String key, String provider, String slug, Boolean complete) {
