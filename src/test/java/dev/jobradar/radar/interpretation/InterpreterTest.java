@@ -135,6 +135,37 @@ class InterpreterTest {
     }
 
     @Test
+    void readsNoArrangementFromAHybridThatIsNotOne() {
+        // "Hybrid cloud" says nothing of where the work is done; "hybrid or remote" offers both, and so decides
+        // nothing.
+        assertThat(read("Principal Architect", "Agile or hybrid delivery models, and a hybrid cloud.")
+                        .effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("unknown");
+        assertThat(read("Senior Software Engineer", "We offer hybrid or remote work, up to two hours from GMT+2.")
+                        .effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("unknown");
+        assertThat(read("Senior Software Engineer", "A hybrid role, three days in the office.")
+                        .effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("hybrid");
+    }
+
+    @Test
+    void takesARemoteBoardsFieldAtItsWord() {
+        PostingText remote = new PostingText(
+                "Frontend Engineer",
+                "Interviews are conducted via virtual meetings and onsite.",
+                List.of(),
+                Optional.empty(),
+                Map.of("workplace", "remote"),
+                Optional.empty(),
+                true);
+
+        // Only a board's default, "on-site", comes after the posting's words; a remote board vouches for "remote".
+        assertThat(INTERPRETER.interpret(remote).effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("remote");
+    }
+
+    @Test
     void opensARemotePostingToTheCountriesOfItsRegion() {
         Interpretation interpretation =
                 read("Java Developer", "", List.of("Remote - EMEA"), Map.of("workplace", "remote"));

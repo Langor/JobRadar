@@ -143,8 +143,19 @@ The order is data in the attribute rules (`work-arrangements.precedence`), so ch
 every arrangement is derived again:
 
 - on an employer's own board: title, field, description — the employer's field is its own word;
-- on a board of many employers: title, description, field — the description there is the posting's, or the page its link
-  leads to (ADR-0026), and the board's field comes last, used only when nothing else speaks.
+- on a board of many employers whose field says its default, "on-site": title, description, field — the description
+  there is the posting's, or the page its link leads to (ADR-0026), and the default comes last, used only when nothing
+  else speaks. A board of many employers whose field says anything else — a remote board's "remote" — is taken at its
+  word in the employer's order: the owner's rule of 30 September was that an aggregator's value counts except its
+  default "on-site", and the first rebuild showed why. With the description first there, a remote board's copies read
+  "Virtual Onsite" interviews, "on-site locations" with lunches and "hybrid events" as their arrangement.
+
+The same rebuild showed the description's bare "hybrid" reading "hybrid cloud", "Apigee Hybrid" and "hybrid delivery
+models". The word stays, since "Hybrid way of working" and "flexibel, hybrid, mobil" are the real thing as often, and the
+rules gain `not-arrangements`: phrases read as if absent. "Hybrid or remote" offers both and so decides nothing. Against
+the rules of package 7, on the archive of run 7: 33 copies whose aggregator said "on-site" read hybrid or remote from
+their title or description, 34 employers' postings titled remote are remote, and 17 hybrids read from a cloud are
+unknown.
 
 Inside a vacancy group nothing changes: an aggregator's "on-site" still fills no unknown of the employer's own posting
 (ADR-0004 addendum of 2026-10-05), where the employer has said nothing and the default says even less.

@@ -49,6 +49,7 @@ public class Interpreter {
     private final Map<RoleStack, Pattern> stacks = new EnumMap<>(RoleStack.class);
     private final Map<WorkArrangement, Pattern> arrangementWords = new EnumMap<>(WorkArrangement.class);
     private final Map<WorkArrangement, Pattern> arrangementPhrases = new EnumMap<>(WorkArrangement.class);
+    private final Optional<Pattern> notArrangements;
     private final Map<EmploymentType, Pattern> employmentPhrases = new EnumMap<>(EmploymentType.class);
     private final Map<String, String> languageByName = new HashMap<>();
     private final Pattern languageNames;
@@ -84,6 +85,8 @@ public class Interpreter {
         rules.workArrangements()
                 .descriptionPhrases()
                 .forEach(words -> arrangementPhrases.put(words.arrangement(), Text.anyOf(words.words())));
+        List<String> notArrangement = rules.workArrangements().notArrangements();
+        notArrangements = notArrangement.isEmpty() ? Optional.empty() : Optional.of(Text.anyOf(notArrangement));
         rules.employmentTypes()
                 .phrases()
                 .forEach(words -> employmentPhrases.put(words.type(), Text.anyOf(words.words())));
@@ -271,7 +274,11 @@ public class Interpreter {
                                 true,
                                 Map.of("in", "title or location", "found", words.getValue()),
                                 false)));
-        single(arrangementPhrases, description)
+        // "Hybrid cloud" says nothing of where the work is done.
+        String spoken = notArrangements
+                .map(phrases -> phrases.matcher(description).replaceAll(" "))
+                .orElse(description);
+        single(arrangementPhrases, spoken)
                 .ifPresent(phrase -> found.put(
                         AttributeRules.ArrangementSource.DESCRIPTION,
                         new Derived(
@@ -284,7 +291,11 @@ public class Interpreter {
         AttributeRules.ArrangementPrecedence precedence =
                 rules.workArrangements().precedence();
         List<Derived> candidates = new ArrayList<>();
-        (posting.ofManyEmployers() ? precedence.manyEmployers() : precedence.employer())
+        boolean boardsDefault = posting.ofManyEmployers()
+                && Optional.ofNullable(found.get(AttributeRules.ArrangementSource.FIELD))
+                        .filter(field -> field.value().equals(lower(precedence.manyEmployersDefault())))
+                        .isPresent();
+        (boardsDefault ? precedence.manyEmployers() : precedence.employer())
                 .forEach(source -> Optional.ofNullable(found.get(source)).ifPresent(candidates::add));
         Derived effective = settle(Attribute.WORK_ARRANGEMENT, candidates, derived);
         return WorkArrangement.valueOf(effective.value().toUpperCase(Locale.ROOT));

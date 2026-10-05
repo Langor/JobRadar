@@ -280,17 +280,23 @@ work-arrangements:
     - { arrangement: remote, words: [remote, work from home, wfh] }
     - { arrangement: hybrid, words: [hybrid] }
     - { arrangement: onsite, words: [on-site, onsite, on site] }
-  # In the description: weaker, low confidence.
+  # In the description: weaker, low confidence. "Hybrid or remote" offers both, so it is read as both, and so as
+  # neither.
   description-phrases:
-    - { arrangement: remote, words: [fully remote, 100% remote, remote-first, remote first, work remotely, remote position, remote role, remote job] }
+    - { arrangement: remote, words: [fully remote, 100% remote, remote-first, remote first, work remotely, remote position, remote role, remote job, hybrid or remote, remote or hybrid] }
     - { arrangement: hybrid, words: [hybrid, hybrid work, hybrid model, hybrid working, days in the office, days from the office] }
     - { arrangement: onsite, words: [on-site, onsite, office-based, office based, from our office, in the office five days, 5 days in the office] }
+  # Phrases of a description that use the words of an arrangement for something else, read as if absent.
+  not-arrangements: [hybrid cloud, hybrid clouds, hybrid delivery, hybrid operating model, hybrid analytics, hybrid infrastructure, hybrid integration, hybrid architecture, hybrid app, hybrid apps, hybrid mobile, apigee hybrid, on-site installation, on-site installations, on-site support, on-site deployment, on-site deployments]
   # Which wins, first to last (ADR-0018 addendum of 2026-10-05). A title says the arrangement of this posting; an
   # employer's field is its own word; a board of many employers states "on-site" for postings that say nothing, so
   # there its field is the last word, after the description — the employer's page, when its link was followed.
+  # A board of many employers that states more than its default — a remote board's "remote" — is taken at its word, as
+  # an employer is.
   precedence:
     employer: [title, field, description]
     many-employers: [title, description, field]
+    many-employers-default: onsite
 
 employment-types:
   provider-values:
