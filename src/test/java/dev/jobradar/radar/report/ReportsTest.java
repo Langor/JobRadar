@@ -16,9 +16,13 @@ class ReportsTest {
         for (String name : new String[] {
             "2026-09-30-1902-rebuild.md",
             "2026-10-01-0111-run-4.md",
+            "2026-10-01-0111-run-4.html",
             "2026-10-01-0139-run-5.md",
+            "2026-10-01-0139-run-5.html",
             "2026-10-02-2220-rebuild.md",
-            "notes.md"
+            "2026-10-02-2220-rebuild.html",
+            "notes.md",
+            "notes.html"
         }) {
             Files.writeString(directory.resolve(name), "report");
         }
@@ -27,7 +31,14 @@ class ReportsTest {
 
         try (Stream<Path> left = Files.list(directory)) {
             assertThat(left.map(path -> path.getFileName().toString()))
-                    .containsExactlyInAnyOrder("2026-10-01-0139-run-5.md", "2026-10-02-2220-rebuild.md", "notes.md");
+                    .as("a report's two files go together")
+                    .containsExactlyInAnyOrder(
+                            "2026-10-01-0139-run-5.md",
+                            "2026-10-01-0139-run-5.html",
+                            "2026-10-02-2220-rebuild.md",
+                            "2026-10-02-2220-rebuild.html",
+                            "notes.md",
+                            "notes.html");
         }
     }
 }

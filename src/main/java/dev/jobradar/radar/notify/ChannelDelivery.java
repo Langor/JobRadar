@@ -1,13 +1,18 @@
 package dev.jobradar.radar.notify;
 
 import dev.jobradar.radar.person.IntentImport;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,12 +24,14 @@ import tools.jackson.databind.json.JsonMapper;
  * Sends one channel what is due for it, as one transaction (ADR-0007): the due notifications are claimed with
  * {@code FOR UPDATE SKIP LOCKED}, so no second sender takes them while the message goes; on success they are sent and
  * each subscription's delivery watermark moves to the run it delivered (ADR-0016 rule 1); on failure each waits
- * longer before the next attempt, and gives up after a few. Delivery is at least once: a message sent whose commit
- * then fails is sent again.
+ * longer before the next attempt, and gives up after a few. A digest with vacancies in it is followed by the files of
+ * the run's report. Delivery is at least once: a message sent whose commit then fails is sent again, and so is every
+ * message of a digest whose report file failed to go.
  */
 @Component
 public class ChannelDelivery {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ChannelDelivery.class);
     static final int ATTEMPTS = 5;
     private static final Duration FIRST_WAIT = Duration.ofMinutes(15);
     private static final Duration LONGEST_WAIT = Duration.ofHours(24);
@@ -92,6 +99,13 @@ public class ChannelDelivery {
             for (String part : message.parts()) {
                 telegram.send(channel.address(), part, message.silent());
             }
+            // The full report follows a digest with something in it, once a chat however many intents it serves; an
+            // empty digest leaves it in the reports directory.
+            if (!message.silent()) {
+                for (Path file : report(runs)) {
+                    telegram.sendDocument(channel.address(), file, true);
+                }
+            }
         } catch (TelegramBotApi.DeliveryFailure failure) {
             claimed.forEach(notification -> failed(notification, failure, now));
             return new Outcome(0, claimed.size());
@@ -111,6 +125,22 @@ public class ChannelDelivery {
                 .update());
         people.reached(channel.id());
         return new Outcome(claimed.size(), 0);
+    }
+
+    // The latest run's report. A file retention has removed since — the delivery is that late — is left out.
+    private static List<Path> report(List<Notes.RunNote> runs) {
+        List<Path> files = runs.stream()
+                .filter(run -> !run.report().isEmpty())
+                .max(Comparator.comparingLong(Notes.RunNote::run))
+                .map(run -> run.report().stream().map(Path::of).toList())
+                .orElse(List.of());
+        List<Path> present = files.stream().filter(Files::isRegularFile).toList();
+        if (present.size() < files.size()) {
+            LOG.warn(
+                    "{} report file(s) of the digest are gone from the reports directory",
+                    files.size() - present.size());
+        }
+        return present;
     }
 
     // The wait doubles with each failure, from a quarter of an hour to a day, unless the API said how long to wait.

@@ -51,8 +51,7 @@ class ScanStartup implements ApplicationRunner {
                     case OFF -> true;
                     case RUN -> {
                         Scan.Result result = scan.run();
-                        report.write(result, true);
-                        yield digest.queueAndDeliver(result);
+                        yield digest.queueAndDeliver(result, report.write(result, true));
                     }
                     case REBUILD -> {
                         report.write(scan.rebuild(), false);

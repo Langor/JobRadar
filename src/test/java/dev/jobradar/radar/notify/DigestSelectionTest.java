@@ -33,12 +33,12 @@ class DigestSelectionTest {
     }
 
     @Test
-    void deliversAMaybeLikeAMatch() {
-        Findings.Finding maybe = finding(5, Findings.Section.LOOK, 30, days(1), 11, Optional.empty());
+    void leavesOneThatNeedsALookToTheReport() {
+        Findings.Finding look = finding(5, Findings.Section.LOOK, 30, days(1), 11, Optional.empty());
 
-        assertThat(DigestSelection.select(List.of(maybe), 20, 7, DELIVERED_AT_RUN_10, NOW))
-                .singleElement()
-                .satisfies(chosen -> assertThat(chosen.finding().section()).isEqualTo(Findings.Section.LOOK));
+        // The digest is the matches (ADR-0016 addendum of 2026-10-05), however well the other one scores.
+        assertThat(DigestSelection.select(List.of(look), 20, 7, DELIVERED_AT_RUN_10, NOW))
+                .isEmpty();
     }
 
     @Test

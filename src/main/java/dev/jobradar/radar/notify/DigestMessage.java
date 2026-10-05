@@ -16,10 +16,9 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * One digest as the text of a Telegram message (ADR-0016): the run it follows, then per intent its counts and, folded
- * into quotes the reader expands, its new matches and the ones worth a look, an employer's best three of each, and how
- * many new ones have no date. Formatted in the HTML subset the Bot API accepts and cut between quotes when it outgrows
- * one message.
+ * One digest as the text of a Telegram message (ADR-0016): the run it follows, then per intent its count and, folded
+ * into a quote the reader expands, its new matches, an employer's best three, and how many new ones have no date.
+ * Formatted in the HTML subset the Bot API accepts and cut between quotes when it outgrows one message.
  */
 final class DigestMessage {
 
@@ -69,7 +68,12 @@ final class DigestMessage {
                     .toList();
             blocks.addAll(intent(intent.getKey(), mine, undated.getOrDefault(intent.getKey(), 0)));
         }
-        return new Rendered(pack(blocks), vacancies.isEmpty());
+        return new Rendered(pack(blocks), vacancies.stream().noneMatch(DigestMessage::shown));
+    }
+
+    /** Whether a queued vacancy is shown: a match. */
+    static boolean shown(Notes.VacancyNote note) {
+        return note.section().equals("match");
     }
 
     private static String header(Optional<Notes.RunNote> run) {
@@ -83,21 +87,13 @@ final class DigestMessage {
         return "<b>JobRadar</b> · run " + note.run() + " · " + when + "\n" + read + failed;
     }
 
+    // Matches only: the vacancies that need a look are the report's, and one queued as such before is not shown.
     private static List<String> intent(String name, List<Notes.VacancyNote> notes, int undated) {
         List<Notes.VacancyNote> matches =
-                notes.stream().filter(note -> note.section().equals("match")).toList();
-        List<Notes.VacancyNote> maybe =
-                notes.stream().filter(note -> note.section().equals("look")).toList();
+                notes.stream().filter(DigestMessage::shown).toList();
         List<String> blocks = new ArrayList<>();
-        String count = matches.isEmpty() && maybe.isEmpty()
-                ? "nothing new"
-                : matches.size() + " new" + (maybe.isEmpty() ? "" : ", " + maybe.size() + " maybe");
-        blocks.add("\n<b>" + escape(name) + "</b> · " + count);
+        blocks.add("\n<b>" + escape(name) + "</b> · " + (matches.isEmpty() ? "nothing new" : matches.size() + " new"));
         blocks.addAll(quoted(section(matches)));
-        if (!maybe.isEmpty()) {
-            blocks.add("<b>Maybe</b>");
-            blocks.addAll(quoted(section(maybe)));
-        }
         if (undated > 0) {
             blocks.add("<i>+" + undated + " new without a date, see the report</i>");
         }

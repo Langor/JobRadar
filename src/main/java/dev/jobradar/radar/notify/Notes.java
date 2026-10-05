@@ -18,7 +18,8 @@ final class Notes {
     /**
      * One vacancy to deliver.
      *
-     * @param section {@code match}, or {@code look} for one with an attribute unknown, delivered as "maybe"
+     * @param section {@code match}; a digest queued before the vacancies that need a look were left to the report
+     *     may hold {@code look}, which is not shown
      * @param published the day of its real publication, ISO
      * @param event {@code appeared} or {@code crossed} (ADR-0016 point 5)
      * @param alsoOn where the vacancy's other postings are listed; absent from what was queued before linking
@@ -52,11 +53,22 @@ final class Notes {
      *
      * @param failed the boards the run could not read
      * @param undated new vacancies without a publication date, said as a number and left to the report
+     * @param report where the run's report files are, as absolute paths; absent from what was queued before they were
+     *     sent
      */
-    record RunNote(String kind, String intent, long run, String at, int boards, List<String> failed, int undated) {
+    record RunNote(
+            String kind,
+            String intent,
+            long run,
+            String at,
+            int boards,
+            List<String> failed,
+            int undated,
+            List<String> report) {
 
         RunNote {
             failed = failed == null ? List.of() : List.copyOf(failed);
+            report = report == null ? List.of() : List.copyOf(report);
         }
     }
 }

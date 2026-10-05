@@ -8,13 +8,13 @@ import org.junit.jupiter.api.Test;
 
 class DigestMessageTest {
 
-    private static final Notes.RunNote BUCHAREST_RUN =
-            new Notes.RunNote(Notes.RUN, "bucharest", 12, "2026-10-02T08:04:00Z", 53, List.of("sitemap:example"), 2);
-    private static final Notes.RunNote REMOTE_RUN =
-            new Notes.RunNote(Notes.RUN, "remote", 12, "2026-10-02T08:04:00Z", 53, List.of("sitemap:example"), 0);
+    private static final Notes.RunNote BUCHAREST_RUN = new Notes.RunNote(
+            Notes.RUN, "bucharest", 12, "2026-10-02T08:04:00Z", 53, List.of("sitemap:example"), 2, List.of());
+    private static final Notes.RunNote REMOTE_RUN = new Notes.RunNote(
+            Notes.RUN, "remote", 12, "2026-10-02T08:04:00Z", 53, List.of("sitemap:example"), 0, List.of());
 
     @Test
-    void opensWithTheRunAndListsEachIntentsFindsAndMaybes() {
+    void opensWithTheRunAndListsEachIntentsMatches() {
         List<Notes.VacancyNote> notes = List.of(
                 vacancy(1, "bucharest", "match", 46, "Inetum", "Senior Java <Backend> & Cloud"),
                 vacancy(2, "bucharest", "look", 43, "ING Hubs Romania", "Senior Full-Stack Engineer"));
@@ -27,14 +27,13 @@ class DigestMessageTest {
                 .satisfies(text -> assertThat(text)
                         .startsWith("<b>JobRadar</b> · run 12 · 2 Oct 11:04\n"
                                 + "52 of 53 boards read · failed: sitemap:example")
-                        .contains("<b>bucharest</b> · 1 new, 1 maybe\n<blockquote expandable>46 <a href=")
+                        .contains("<b>bucharest</b> · 1 new\n<blockquote expandable>46 <a href=")
                         .contains(
                                 "46 <a href=\"https://boards.example.org/1\">Senior Java &lt;Backend&gt; &amp; Cloud</a>")
-                        .contains("<b>Maybe</b>\n<blockquote expandable>43 <a href=\"https://boards.example.org/2\">"
-                                + "Senior Full-Stack Engineer</a> · level unknown\n"
-                                + "ING Hubs Romania · Bucharest, hybrid · 30 Sep</blockquote>")
                         .contains("<i>+2 new without a date, see the report</i>")
                         .contains("<b>remote</b> · nothing new"));
+        // One that needs a look, queued before they were left to the report, is not shown (ADR-0016 addendum).
+        assertThat(rendered.parts().getFirst()).doesNotContain("Maybe", "Senior Full-Stack Engineer");
     }
 
     @Test

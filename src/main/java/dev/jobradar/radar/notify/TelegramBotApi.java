@@ -1,14 +1,19 @@
 package dev.jobradar.radar.notify;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -19,9 +24,10 @@ import tools.jackson.databind.ObjectWriter;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The one class outside harvesting that reaches the network (ADR-0025): it posts a message to a chat through the
- * Telegram Bot API. The host is configuration, never data; the bot's token comes from the environment only, travels in
- * the request path the API prescribes, and is never written anywhere — not to a log, an exception or the database.
+ * The one class outside harvesting that reaches the network (ADR-0025): it posts a message, or a report's file, to a
+ * chat through the Telegram Bot API. The host is configuration, never data; the bot's token comes from the environment
+ * only, travels in the request path the API prescribes, and is never written anywhere — not to a log, an exception or
+ * the database.
  */
 @Component
 public class TelegramBotApi {
@@ -67,18 +73,73 @@ public class TelegramBotApi {
      * @throws DeliveryFailure when the API refuses or cannot be reached; it says when to try again if the API did
      */
     public void send(String chat, String html, boolean silent) {
-        String bot = token.orElseThrow(() -> new DeliveryFailure("No bot token is configured", Optional.empty()));
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("chat_id", chat);
         message.put("text", html);
         message.put("parse_mode", "HTML");
         message.put("disable_notification", silent);
         message.put("link_preview_options", Map.of("is_disabled", true));
+        post("sendMessage", "application/json", json.writeValueAsString(message).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Sends a file to a chat, as a document the reader saves or opens.
+     *
+     * @param silent delivered without a sound
+     * @throws DeliveryFailure when the file cannot be read, or the API refuses or cannot be reached
+     */
+    public void sendDocument(String chat, Path file, boolean silent) {
+        byte[] content;
+        try {
+            content = Files.readAllBytes(file);
+        } catch (IOException e) {
+            throw new DeliveryFailure(
+                    "The file " + file.getFileName() + " could not be read: "
+                            + e.getClass().getSimpleName(),
+                    Optional.empty());
+        }
+        // A boundary that cannot occur in the parts: a random one, checked against the file it wraps.
+        String boundary;
+        do {
+            boundary = "jobradar-" + UUID.randomUUID();
+        } while (new String(content, StandardCharsets.ISO_8859_1).contains(boundary));
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        field(body, boundary, "chat_id", chat);
+        field(body, boundary, "disable_notification", Boolean.toString(silent));
+        String name = String.valueOf(file.getFileName()).replace("\"", "");
+        write(
+                body,
+                "--" + boundary + "\r\nContent-Disposition: form-data; name=\"document\"; filename=\"" + name
+                        + "\"\r\nContent-Type: " + mediaType(name) + "\r\n\r\n");
+        body.writeBytes(content);
+        write(body, "\r\n--" + boundary + "--\r\n");
+        post("sendDocument", "multipart/form-data; boundary=" + boundary, body.toByteArray());
+    }
+
+    private static void field(ByteArrayOutputStream body, String boundary, String name, String value) {
+        write(
+                body,
+                "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n");
+    }
+
+    private static void write(ByteArrayOutputStream body, String text) {
+        body.writeBytes(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String mediaType(String name) {
+        if (name.endsWith(".html")) {
+            return "text/html; charset=utf-8";
+        }
+        return name.endsWith(".md") ? "text/markdown; charset=utf-8" : "application/octet-stream";
+    }
+
+    private void post(String method, String contentType, byte[] body) {
+        String bot = token.orElseThrow(() -> new DeliveryFailure("No bot token is configured", Optional.empty()));
         // Concatenated, not resolved: the colon in the token would read as a scheme.
-        HttpRequest request = HttpRequest.newBuilder(URI.create(base + "bot" + bot + "/sendMessage"))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(base + "bot" + bot + "/" + method))
                 .timeout(ANSWER)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(message)))
+                .header("Content-Type", contentType)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body))
                 .build();
         HttpResponse<String> response;
         try {

@@ -1,7 +1,6 @@
 package dev.jobradar.radar.scan;
 
 import dev.jobradar.radar.report.Reports;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,7 +26,7 @@ public class RunReport {
     /**
      * @param review whether the report marks what it shows as reviewed; only a report after a run does (ADR-0016)
      */
-    public Path write(Scan.Result result, boolean review) {
+    public Reports.Written write(Scan.Result result, boolean review) {
         RulesInForce.Rules inForce = rules.current();
         List<Reports.BoardOutcome> boards = result.outcomes().stream()
                 .sorted(Comparator.comparing(outcome -> outcome.board().key()))
@@ -51,9 +50,9 @@ public class RunReport {
             notes.add(
                     failed + " board(s) could not be read in this run; their postings are as last seen. See Coverage.");
         }
-        Path file = reports.write(
+        Reports.Written written = reports.write(
                 new Reports.Request(result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review));
-        LOG.info("Report written to {}", file.toAbsolutePath());
-        return file;
+        LOG.info("Report written to {}", written.markdown().toAbsolutePath());
+        return written;
     }
 }

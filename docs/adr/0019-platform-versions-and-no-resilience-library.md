@@ -125,3 +125,13 @@ YAML 1.2 is itself a small gain here: `no` and `on` stay strings, so a country c
 zstd-jni loads a native library, bundled for Windows and Linux. Java 25 permits that only with native access enabled,
 and warns now and will refuse later without it, so the application and the test JVM run with
 `--enable-native-access=ALL-UNNAMED`; the production image needs the same flag.
+
+## Addendum, 2026-10-05: commonmark-java renders the report's HTML copy
+
+| Component | Version | Why, and the evidence |
+|---|---|---|
+| commonmark-java, with its GFM tables extension | 0.30.0 | The report goes to Telegram as Markdown and as HTML (ADR-0016 addendum of 2026-10-05), and the HTML is the Markdown rendered, so the two cannot differ. A CommonMark parser with tables is not something to write by hand. Pure Java, no transitive dependencies; the latest release on Maven Central (August 2026) |
+
+The report is Markdown with a few tags of its own — folded sections, anchors — and with titles and employer names as
+boards wrote them. The renderer passes raw markup only when it is nothing but those tags; anything else, a `<script>` in a
+posting's title included, is written as text, and a link that is not to a web page is dropped.

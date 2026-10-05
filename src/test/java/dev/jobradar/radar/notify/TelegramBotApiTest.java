@@ -1,7 +1,9 @@
 package dev.jobradar.radar.notify;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -11,9 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The delivery client against WireMock on the loopback interface: tests never reach the Bot API (ADR-0025). */
@@ -39,6 +45,21 @@ class TelegramBotApiTest {
         API.verify(postRequestedFor(urlEqualTo("/bot" + TOKEN + "/sendMessage")).withRequestBody(equalToJson("""
                         {"chat_id": "42", "text": "<b>JobRadar</b> · run 7", "parse_mode": "HTML",
                          "disable_notification": true, "link_preview_options": {"is_disabled": true}}""")));
+    }
+
+    @Test
+    void sendsAFileAsADocumentToTheChat(@TempDir Path directory) throws IOException {
+        Path report = Files.writeString(directory.resolve("2026-10-05-1400-run-8.html"), "<p>Bucureşti</p>");
+        API.stubFor(post(urlEqualTo("/bot" + TOKEN + "/sendDocument")).willReturn(okJson("{\"ok\":true}")));
+
+        api(TOKEN).sendDocument("42", report, true);
+
+        API.verify(postRequestedFor(urlEqualTo("/bot" + TOKEN + "/sendDocument"))
+                .withHeader("Content-Type", matching("multipart/form-data; boundary=jobradar-.+"))
+                .withRequestBody(containing("name=\"chat_id\"\r\n\r\n42\r\n"))
+                .withRequestBody(containing("name=\"disable_notification\"\r\n\r\ntrue\r\n"))
+                .withRequestBody(containing("name=\"document\"; filename=\"2026-10-05-1400-run-8.html\"\r\n"
+                        + "Content-Type: text/html; charset=utf-8\r\n\r\n<p>Bucureşti</p>\r\n")));
     }
 
     @Test
