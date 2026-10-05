@@ -135,10 +135,12 @@ public class Scan {
         RulesInForce.Rules inForce = rules.current();
         Linking.Linked linked = linking.link(inForce.normaliser(), inForce.normalisation(), inForce.attributes());
         LOG.info(
-                "Linked {} posting(s) by address and {} by likeness; {} similarity key(s) changed, {} posting(s)"
-                        + " regrouped",
+                "Linked {} posting(s) by address, {} by identifier and {} by likeness, {} as continuing another;"
+                        + " {} similarity key(s) changed, {} posting(s) regrouped",
                 linked.byAddress(),
+                linked.byIdentifier(),
                 linked.bySimilarity(),
+                linked.continued(),
                 linked.rekeyed(),
                 linked.regrouped());
     }

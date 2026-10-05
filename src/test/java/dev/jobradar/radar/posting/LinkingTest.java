@@ -139,7 +139,56 @@ class LinkingTest {
 
         Linking.Linked again = linking.link(normaliser, normalisation, NO_ATTRIBUTES);
 
-        assertThat(again).isEqualTo(new Linking.Linked(0, 0, 0, 0));
+        assertThat(again).isEqualTo(new Linking.Linked(0, 0, 0, 0, 0, 0));
+    }
+
+    @Test
+    void linksACopyByTheIdentifierTheEmployersPageStates() {
+        PostingId original = record(
+                employer,
+                "careers.example.com/en/job/bucharest/senior-java-developer/3121/45356778048",
+                PostingDraft.titled("Senior Java Developer").withField(PostingField.IDENTIFIER, "REQ-10117860"));
+        PostingId copy = record(
+                aggregator,
+                "https://tenant.ats.example.net/en-US/SITE/job/Senior-Java-Developer_REQ-10117860",
+                PostingDraft.titled("Java Engineer, Senior")
+                        .withUrl(URI.create(
+                                "https://tenant.ats.example.net/en-US/SITE/job/Senior-Java-Developer_REQ-10117860"))
+                        .withEmployer("ENDAVA ROMANIA SRL"));
+
+        Linking.Linked linked = linking.link(normaliser, normalisation, NO_ATTRIBUTES);
+
+        // Another host, another title: the requisition the employer's page states is the evidence.
+        assertThat(linked.byIdentifier()).isEqualTo(1);
+        assertThat(link(copy, original)).containsEntry("by", "identifier");
+        assertThat(group(copy)).isEqualTo(group(original));
+    }
+
+    @Test
+    void groupsAPostingPublishedAgainWithTheOneItReplaced() {
+        PostingId left = record(employer, "1", PostingDraft.titled("Senior Java Developer"));
+        jdbc.sql("""
+                        UPDATE radar.posting SET missing_streak = 1, last_confirmed_at = '2026-10-01T09:00:00Z'
+                        WHERE id = :id""").param("id", left.value()).update();
+        RunId later = new RadarRows(jdbc).run();
+        jdbc.sql("UPDATE harvest.run SET started_at = '2026-10-03T09:00:00Z' WHERE id = :id")
+                .param("id", later.value())
+                .update();
+        PostingId again = postings.record(
+                        employer,
+                        later,
+                        List.of(SeenPosting.read("2", PostingDraft.titled("Senior Java Developer"), snapshot, READ)))
+                .getFirst()
+                .id();
+
+        Linking.Linked linked = linking.link(normaliser, normalisation, NO_ATTRIBUTES);
+
+        // ADR-0004 case 2: the board's own two postings, one gone from its listing, are one vacancy.
+        assertThat(linked.continued()).isEqualTo(1);
+        assertThat(group(again)).isEqualTo(group(left));
+        assertThat(count("SELECT count(*) FROM radar.posting_link WHERE kind = 'continuation' AND from_posting_id = "
+                        + again.value() + " AND to_posting_id = " + left.value()))
+                .isEqualTo(1);
     }
 
     @Test

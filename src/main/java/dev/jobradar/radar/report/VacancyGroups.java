@@ -149,7 +149,9 @@ final class VacancyGroups {
                 goneAt,
                 leading.changes(),
                 ordered.stream().map(member -> member.posting().posting()).toList(),
+                // A posting its board published before, which this one continues, is not "elsewhere".
                 ordered.subList(1, ordered.size()).stream()
+                        .filter(member -> !member.source().equals(lead.source()))
                         .map(member -> new Vacancy.Elsewhere(
                                 member.source(), member.posting().url()))
                         .toList(),
