@@ -99,5 +99,17 @@ Negative, accepted:
   possible and left until it is worth it.
 - A sign of closing can be wrong twice in a row, and a 200 page that says nothing keeps a closed copy until the window
   drops it. Both err on keeping a vacancy, as invariant 3 does.
-- A run takes longer and the archive holds more: estimated two to four minutes and 60–90 MB over the window, measured on
-  the first real run below.
+- A run takes longer and the archive holds more: estimated two to four minutes and 60–90 MB over the window. Measured
+  below, both were far less.
+
+## Measured on the first run (run 8, 6 October 2026)
+
+- **211 pages on 49 hosts, in 27 seconds**: hosts side by side, the busiest (hipo.ro) at 80 pages. The whole run took
+  six and a half minutes, as before.
+- **96 described, 77 present, 23 expired, 8 absent, 6 moved away, 2 unanswered.** 47 copies were described for the first
+  time; 31 ended. The 23 expired were all one employer's SmartRecruiters postings, posted together on 14 July with one
+  `validThrough` for all of them: a batch taken down, and older than the freshness window in any case.
+- **611 KB for 196 bodies**, about 3 KB a page compressed: a run's pages are a few hundred kilobytes, so the window
+  holds megabytes, not the 60–90 MB estimated.
+- The report, against the rules of package 7 on the day before: in the Bucharest intent 49 matches (39), 149 to look at
+  (177), 43 without a date (88); in the remote intent 29 matches (27), 99 to look at (90), 17 without a date (30).
