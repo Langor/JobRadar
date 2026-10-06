@@ -16,6 +16,7 @@ import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.RadarRows;
 import java.net.URI;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -32,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 class PresenceTest {
 
     private static final Instant READ = Instant.parse("2026-09-30T12:00:00Z");
+    private static final URI PAGE = URI.create("https://employer.example.org/jobs/42");
 
     @Autowired
     private Presence presence;
@@ -147,6 +149,76 @@ class PresenceTest {
         presence.observe(board.board(), attempt(), READ.plusSeconds(7200), rewritten, true);
 
         assertThat(events(stays)).containsExactly("appeared with content", "changed with content");
+    }
+
+    @Test
+    void endsAPostingItsOwnPageAnswersAbsent() {
+        boolean ended = presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(3600), PageVerdict.ABSENT);
+
+        assertThat(ended).isTrue();
+        assertThat(state(leaves)).isEqualTo("gone");
+        assertThat(events(leaves)).containsExactly("appeared with content", "disappeared");
+        assertThat(verdicts(leaves)).containsExactly("absent");
+    }
+
+    @Test
+    void endsAPostingOnASignOfClosingOnlyWhenTheCheckBeforeFoundOneToo() {
+        boolean once = presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(3600), PageVerdict.MOVED_AWAY);
+        assertThat(once).as("a redirect to the home page is a sign, not proof").isFalse();
+        assertThat(state(leaves)).isEqualTo("active");
+
+        boolean twice = presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(7200), PageVerdict.CLOSED_TEXT);
+
+        assertThat(twice).isTrue();
+        assertThat(state(leaves)).isEqualTo("gone");
+    }
+
+    @Test
+    void neitherEndsNorConfirmsAPostingOnAnUnansweredCheck() {
+        presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(3600), PageVerdict.MOVED_AWAY);
+        presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(7200), PageVerdict.REFUSED);
+        presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(9000), PageVerdict.MOVED_AWAY);
+
+        // The refusal between the two signs broke the run of them: invariant 3, an error says nothing.
+        assertThat(state(leaves)).isEqualTo("active");
+        assertThat(presence.lastChecked(List.of(leaves, stays)))
+                .containsOnlyKeys(leaves)
+                .containsValue(READ.plusSeconds(9000));
+    }
+
+    @Test
+    void confirmsAPostingItsOwnPageDescribes() {
+        AttemptId check = attempt();
+        presence.checked(stays, check, PAGE, READ.plusSeconds(3600), PageVerdict.DESCRIBED);
+
+        assertThat(jdbc.sql("SELECT last_confirmed_at = :at FROM radar.posting WHERE id = :id")
+                        .param("at", OffsetDateTime.parse("2026-09-30T13:00:00Z"))
+                        .param("id", stays.value())
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+        assertThat(presence.describedAt(stays, READ.plusSeconds(3600))).isTrue();
+        assertThat(presence.checks(check)).containsExactly(new Presence.Check(stays, PAGE));
+    }
+
+    @Test
+    void keepsAPostingItsPageEndedGoneWhateverAnIncompleteListingSays() {
+        presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(3600), PageVerdict.ABSENT);
+
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays, leaves), false);
+        assertThat(state(leaves))
+                .as("an aggregator lists closed postings for weeks (ADR-0026)")
+                .isEqualTo("gone");
+
+        presence.observe(board.board(), attempt(), READ.plusSeconds(9000), seen(stays, leaves), true);
+        assertThat(state(leaves)).as("a complete listing is evidence").isEqualTo("active");
+    }
+
+    private List<String> verdicts(PostingId posting) {
+        return jdbc.sql("SELECT verdict FROM radar.posting_check WHERE posting_id = :id ORDER BY id")
+                .param("id", posting.value())
+                .query(String.class)
+                .list();
     }
 
     private List<Postings.Recorded> record(PostingDraft... drafts) {

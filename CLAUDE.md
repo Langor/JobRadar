@@ -6,10 +6,10 @@ skill-frequency analytics. One modular monolith, one deployable.
 
 **Status: the pipeline runs end to end, started by hand: boards selected by the intents' scope, collected through an
 adapter for every configured provider, parsed from a compressed and bounded archive, recorded as postings with
-presence and its events, interpreted, scored, linked across sources into vacancy groups, written as a Markdown report
-grouped by employer, and delivered as a digest to Telegram. Not built yet: scheduled runs (the time is settled, the host
-is not), continuation links, the targeted checks of incomplete sources, email delivery, search, market analytics, the
-web interface.** Twenty-five decisions are recorded in
+presence and its events, interpreted, scored, the links of copies followed to their own pages and checked there, linked
+across sources into vacancy groups, written as a Markdown report with its HTML copy, and delivered as a digest to
+Telegram with the report attached. Not built yet: scheduled runs and the deployment (waiting for the VPS; the owner asks
+for it), email delivery, search, market analytics, the web interface.** Twenty-six decisions are recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
 
@@ -17,10 +17,11 @@ the specification. This file exists so a fresh session does not have to rediscov
 
 | Area | ADRs |
 |---|---|
-| Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022, 0024 |
+| Source adapters, providers, access policy, source registry | 0002, 0013, 0014, 0021, 0022, 0024, 0026 |
+| Following a copy's link to its own page, targeted checks, followed hosts | 0026, 0005 and their addenda of 2026-10-05 |
 | Runs, the report, attribute rules | 0006, 0016, 0018, and their addenda of 2026-10-01 and 2026-10-02 |
 | Snapshot archive, re-parsing | 0003 |
-| Vacancy identity, cross-source links, vacancy groups, continuation links | 0004 and its addendum of 2026-10-05, 0024 |
+| Vacancy identity, cross-source links, vacancy groups, continuation links | 0004 and its addenda of 2026-10-05, 0024 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
 | Run orchestration, transactions, partial failure | 0006 |
 | Search index, projections, notification queue | 0007, 0017 |
@@ -108,7 +109,8 @@ Worth knowing before the first change:
   Checkstyle's line limit fails instead.
 - All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`, V6
   shaping all three for the configuration import, V7 the first report, V8 the presence events, V9 one subscription per
-  intent and channel, V10 the names a company goes by and the intent one yields to). Migrations go in
+  intent and channel, V10 the names a company goes by and the intent one yields to, V11 followed sources, stated
+  identifiers and targeted checks). Migrations go in
   `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
   schema-qualified, or `ForeignKeyDirectionTest` fails.
 - Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
@@ -207,6 +209,25 @@ Worth knowing before the first change:
 - An intent's `yields-to` leaves the vacancies in the other intent's cities, unless stated remote, to that intent; it is
   placement (`IntentReport.place`), so the report and the digest agree.
 - `yield` is a restricted identifier in Java: a method or variable of that name does not compile.
+- **Copies are followed to their own pages after the boards** (ADR-0026): `radar.scan.Following` picks the copies a
+  report shows with no twin on listings that are never evidence, reads each host as a source `page:<host>`
+  (`harvest.source.origin = followed`) under its robots.txt, and `FollowedHost` commits each host. Never follow from
+  inside a board's attempt: the fetcher records a robots verdict on the context's source. A page describes a copy only
+  when the copy has no description of its own or has one a page gave it; peviitor.ro's entries are provisional for that.
+  Every read is a row of `radar.posting_check`; a copy a check ended does not come back by an incomplete listing.
+- **An identifier a page states is the posting's, not its content's**: `PostingField.IDENTIFIER` is taken out of the
+  draft into `radar.posting.stated_identifier`, so its arrival never makes a version. Linking matches it whole, ten
+  characters at least, one posting per board.
+- **The arrangement's precedence is data** (`work-arrangements.precedence` in `attributes.yml`): title, field,
+  description on an employer's board, and on a board of many employers whose field says anything but its default;
+  title, description, field where it says the default, "on-site". `not-arrangements` lists phrases such as "hybrid
+  cloud" that are read as if absent.
+- **The report is written twice**, Markdown and its HTML (commonmark-java), and both go to Telegram as documents after a
+  digest with vacancies. The HTML passes only the report's own tags (`<details>`, `<summary>`, anchors); a board's
+  markup in a title is text. Keep the report's raw HTML to those tags, or extend `HtmlReport.OWN_MARKUP`.
+- **The digest is the matches**: vacancies that need a look stay in the report and are not queued.
+- PowerShell `Replace` on a Java file must replace whole comment paragraphs: replacing part of a Javadoc line has joined
+  lines past Checkstyle's limit more than once.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
   `docs/design/deferred.md`. Check them before starting a package that touches the same area.
 

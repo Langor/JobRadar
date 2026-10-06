@@ -6,6 +6,8 @@ import dev.jobradar.radar.posting.CrossSourceLinks.Candidate;
 import dev.jobradar.radar.posting.CrossSourceLinks.Evidence;
 import dev.jobradar.radar.posting.CrossSourceLinks.Link;
 import dev.jobradar.radar.posting.CrossSourceLinks.Recorded;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -112,6 +114,112 @@ class CrossSourceLinksTest {
         List<Link> links = CrossSourceLinks.find(List.of(first, second, copy), List.of());
 
         assertThat(links).extracting(Link::to).containsExactly(10L);
+    }
+
+    @Test
+    void linksByAnIdentifierOnlyWhereOneBoardHasOnePostingHoldingIt() {
+        Candidate careers = company(10, "careers-page-1", "https://careers.bank.example.org/job/1")
+                .withEmployer("company:bank", "REQ-10121972");
+        Candidate one = aggregator(20, "https://bank.ats.example.net/job/Java-Engineer_REQ-10121972")
+                .withEmployer("company:bank", null);
+        // Two postings of one board hold it: the ATS lists a posting once per city, "-1" the second.
+        Candidate first = new Candidate(
+                        30,
+                        JOB_BOARD,
+                        true,
+                        "ats/Java_REQ-10121972",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Set.of(),
+                        true)
+                .withEmployer("company:bank", null);
+        Candidate second = new Candidate(
+                        31,
+                        JOB_BOARD,
+                        true,
+                        "ats/Java_REQ-10121972-1",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Set.of(),
+                        true)
+                .withEmployer("company:bank", null);
+        Candidate anotherEmployer = aggregator(40, "https://other.ats.example.net/job/Dev_REQ-10121972")
+                .withEmployer("company:other", null);
+
+        List<Link> links = CrossSourceLinks.find(List.of(careers, one, first, second, anotherEmployer), List.of());
+
+        assertThat(links).singleElement().satisfies(link -> {
+            assertThat(link.from()).isEqualTo(20);
+            assertThat(link.to()).isEqualTo(10);
+            assertThat(link.evidence()).isEqualTo(Evidence.IDENTIFIER);
+        });
+    }
+
+    @Test
+    void linksNoPostingsWhoseTitlesNameArrangementsThatContradict() {
+        String key = "company:crowdstrike|software engineering manager identity protection";
+        Candidate hybrid = alike(10, COMPANY, key, Set.of()).withTitleArrangement("hybrid");
+        Candidate remote = alike(20, AGGREGATOR, key, Set.of()).withTitleArrangement("remote");
+        Candidate silent = alike(30, JOB_BOARD, key, Set.of());
+
+        // Two positions posted apart; a third title naming neither could be a copy of either, so it joins none.
+        assertThat(CrossSourceLinks.find(List.of(hybrid, remote, silent), List.of()))
+                .isEmpty();
+        assertThat(CrossSourceLinks.find(List.of(hybrid, silent), List.of())).hasSize(1);
+    }
+
+    @Test
+    void continuesAPostingItsBoardPublishedAgainWithinTheWindow() {
+        String key = "company:endava|senior java developer";
+        Instant lastSeen = Instant.parse("2026-10-01T09:00:00Z");
+        Candidate left = alike(10, COMPANY, key, Set.of())
+                .withListing(new CrossSourceLinks.Listed(true, Instant.parse("2026-09-01T09:00:00Z"), lastSeen));
+        Candidate again = alike(11, COMPANY, key, Set.of())
+                .withListing(new CrossSourceLinks.Listed(false, lastSeen.plus(Duration.ofDays(2)), lastSeen));
+        Candidate tooLate = alike(12, COMPANY, "company:endava|java developer", Set.of())
+                .withListing(new CrossSourceLinks.Listed(true, lastSeen.minus(Duration.ofDays(60)), lastSeen));
+        Candidate muchLater = alike(13, COMPANY, "company:endava|java developer", Set.of())
+                .withListing(new CrossSourceLinks.Listed(false, lastSeen.plus(Duration.ofDays(20)), lastSeen));
+
+        List<Link> links = CrossSourceLinks.find(List.of(left, again, tooLate, muchLater), List.of());
+
+        assertThat(links).singleElement().satisfies(link -> {
+            assertThat(link.from()).isEqualTo(11);
+            assertThat(link.to()).isEqualTo(10);
+            assertThat(link.evidence()).isEqualTo(Evidence.CONTINUATION);
+        });
+    }
+
+    @Test
+    void separatesAContinuationWhenTheEarlierPostingComesBack() {
+        Map<Long, Long> current = Map.of(10L, 100L, 11L, 100L);
+        List<Recorded> continued = List.of(new Recorded(11, 10, true));
+
+        assertThat(CrossSourceLinks.groups(current, continued, Set.of(11L)).get(10L))
+                .isEqualTo(100L);
+        assertThat(CrossSourceLinks.groups(current, continued, Set.of(11L)).get(11L))
+                .isEqualTo(100L);
+        // Both listed again: the board shows two positions.
+        assertThat(CrossSourceLinks.groups(current, continued, Set.of(10L, 11L)).get(11L))
+                .isNegative();
+    }
+
+    @Test
+    void joinsTwoCopiesOfOneAggregatorOnStrongEvidenceOnly() {
+        // The aggregator lists one position twice: once by the employer's careers site, once by its ATS.
+        Candidate careers = company(
+                        10,
+                        "careers.bank.example.org/job/45356778048",
+                        "https://careers.bank.example.org/job/45356778048")
+                .withEmployer("company:bank", "REQ-10117860");
+        Candidate bySite = aggregator(20, "https://careers.bank.example.org/job/45356778048")
+                .withEmployer("company:bank", null);
+        Candidate byAts = aggregator(21, "https://bank.ats.example.net/job/Senior-Java-Developer_REQ-10117860")
+                .withEmployer("company:bank", null);
+
+        assertThat(CrossSourceLinks.find(List.of(careers, bySite, byAts), List.of()))
+                .extracting(Link::from)
+                .containsExactlyInAnyOrder(20L, 21L);
     }
 
     @Test

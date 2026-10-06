@@ -6,9 +6,11 @@ import static dev.jobradar.migration.MarketRows.NOON;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jobradar.migration.MarketRows.Market;
+import dev.jobradar.radar.presence.PageVerdict;
 import dev.jobradar.testing.DatabaseTest;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,27 @@ class RadarSchemaTest {
     @BeforeEach
     void rows() {
         rows = new MarketRows(jdbc);
+    }
+
+    @Test
+    void acceptsEveryVerdictACheckCanReachAndNoOther() {
+        Market market = rows.market();
+        for (PageVerdict verdict : PageVerdict.values()) {
+            insertCheck(market.posting(), rows.fetchAttempt(market.run(), rows.source()), verdict.name());
+        }
+
+        assertViolates(
+                "posting_check_verdict_check",
+                () -> insertCheck(market.posting(), rows.fetchAttempt(market.run(), rows.source()), "closed"));
+    }
+
+    @Test
+    void refusesABlankStatedIdentifier() {
+        Market market = rows.market();
+
+        assertViolates(
+                "posting_stated_identifier_not_blank",
+                () -> updatePosting(market.posting(), "stated_identifier = ''", Map.of()));
     }
 
     @Test
@@ -428,6 +451,18 @@ class RadarSchemaTest {
             statement = statement.param("at", NOON);
         }
         statement.update();
+    }
+
+    private void insertCheck(long posting, long attempt, String verdict) {
+        String sql = """
+                INSERT INTO radar.posting_check (posting_id, fetch_attempt_id, url, checked_at, verdict)
+                VALUES (:posting, :attempt, 'https://employer.example.org/jobs/42', :at, :verdict)""";
+        jdbc.sql(sql)
+                .param("posting", posting)
+                .param("attempt", attempt)
+                .param("at", NOON)
+                .param("verdict", verdict.toLowerCase(Locale.ROOT))
+                .update();
     }
 
     private void insertLink(long from, long to) {

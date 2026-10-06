@@ -60,3 +60,11 @@ Negative, accepted:
   know of the exception; CLAUDE.md and modules.md say it where the invariant is stated.
 - Two classes build an HTTP client with their own timeouts. They share nothing, by design: one is tuned for many
   polite reads, the other for a few posts.
+
+## Addendum, 2026-10-05: a document beside the message
+
+`TelegramBotApi` gains `sendDocument`: a local file posted as `multipart/form-data` to the same API under the same
+token, written by hand on the JDK client rather than through a library, since a form of three parts is a few lines. It
+carries the run's report after a digest (ADR-0016 addendum of 2026-10-05). Everything point 3 says of the token holds
+for it, and a file that cannot be read is a delivery failure that names the file and the kind of error only. It is the
+same class, so invariant 1's exception is unchanged.

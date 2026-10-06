@@ -83,6 +83,16 @@ writes the presence events in the same commit. After the report, `RunDigest` has
 subscription's digest — placed by `radar.report.Findings`, the report's own rules — and `Deliveries` sends each
 channel what is due, one transaction per channel in `ChannelDelivery`, through `TelegramBotApi`.
 
+As built in package 8: after the boards, and after the run's status is settled, `radar.scan.Following` follows the links
+of copies to their own pages (ADR-0026): it asks `radar.report.Findings` which copies a report would show with no twin,
+`radar.posting.Postings` which of them are on listings that are never evidence, and `radar.presence.Presence` when each
+was last checked; registers each host as a source of its own through `harvest.source.SourceRegistry`; reads the pages
+through `radar.adapter.PostingPages`, hosts side by side; and applies each host in its own commit, `FollowedHost`:
+what a page described goes into its copy through `Postings` and `Understanding`, and every read is a check `Presence`
+records. A rebuild has `Following.replay` read the followed attempts again from the archive. Linking then matches the
+identifiers pages state and records continuations, and the report's coverage names the followed hosts and the boards
+copies point to, which `radar.adapter` recognises from their addresses through `Providers.boardAt`.
+
 ## Who writes each table
 
 Each table has one writing package; others ask it (ADR-0023). Where a package computes a projection
@@ -100,7 +110,7 @@ cached in another package's table, it writes those columns only, and they are li
 | `radar.rule_set_version` | `radar.interpretation` — one registration mechanism for every kind (ADR-0008); scoring and market already depend on interpretation | — |
 | `radar.company`, `radar.board`, `radar.board_scope` | `radar.company`; discovery records its proposals through it | — |
 | `radar.vacancy_group`, `radar.posting`, `radar.posting_link`, `radar.posting_content` | `radar.posting` | `posting.presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at`: `radar.presence` |
-| `radar.observation`, `radar.presence_event` | `radar.presence` | — |
+| `radar.observation`, `radar.presence_event`, `radar.posting_check` | `radar.presence` | — |
 | `radar.attribute`, `radar.skill_mention`, `radar.posting_flag` | `radar.interpretation` | — |
 | `radar.score`, `radar.score_term` | `radar.scoring` | — |
 | `radar.market_snapshot` | `radar.market` | — |

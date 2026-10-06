@@ -3,6 +3,7 @@ package dev.jobradar.radar.scan;
 import dev.jobradar.radar.notify.Deliveries;
 import dev.jobradar.radar.notify.Digests;
 import dev.jobradar.radar.notify.RunSummary;
+import dev.jobradar.radar.report.Reports;
 import java.time.Clock;
 import java.util.List;
 import org.slf4j.Logger;
@@ -31,8 +32,12 @@ public class RunDigest {
         this.clock = clock;
     }
 
-    /** Queues the run's digest and delivers; whether everything due was delivered. */
-    public boolean queueAndDeliver(Scan.Result result) {
+    /**
+     * Queues the run's digest and delivers; whether everything due was delivered.
+     *
+     * @param report the run's report, whose files go with a digest that has vacancies in it
+     */
+    public boolean queueAndDeliver(Scan.Result result, Reports.Written report) {
         RulesInForce.Rules inForce = rules.current();
         List<String> failed = result.outcomes().stream()
                 .filter(outcome -> outcome.outcome()
@@ -43,7 +48,7 @@ public class RunDigest {
                 .toList();
         result.run().ifPresent(run -> {
             int queued = digests.prepare(
-                    new RunSummary(run, clock.instant(), result.outcomes().size(), failed),
+                    new RunSummary(run, clock.instant(), result.outcomes().size(), failed, report.files()),
                     inForce.dictionary(),
                     inForce.attributes());
             LOG.info("Run {} queued {} vacancy notification(s)", run.value(), queued);

@@ -29,6 +29,7 @@
         <jsoup.version>1.23.2</jsoup.version>
         <shedlock.version>7.10.1</shedlock.version>
         <zstd-jni.version>1.5.7-20</zstd-jni.version>
+        <commonmark.version>0.30.0</commonmark.version>
         <spotless-maven-plugin.version>3.10.2</spotless-maven-plugin.version>
         <palantir-java-format.version>2.98.0</palantir-java-format.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
@@ -98,6 +99,18 @@
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
             <version>${jsoup.version}</version>
+        </dependency>
+        <!-- The report's HTML copy, for reading it on a phone from Telegram: the Markdown rendered, tables included
+             (ADR-0019 addendum of 2026-10-05). -->
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark</artifactId>
+            <version>${commonmark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark-ext-gfm-tables</artifactId>
+            <version>${commonmark.version}</version>
         </dependency>
 
         <dependency>

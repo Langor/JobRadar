@@ -2,6 +2,8 @@ package dev.jobradar.radar.posting;
 
 import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.radar.company.BoardId;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -11,6 +13,8 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -94,8 +98,12 @@ public class Postings {
                     posting.externalId(),
                     new Known(id, posting.externalId(), posting.indexLastmod(), false, Optional.empty()));
             posting.indexLastmod().ifPresent(lastmod -> recordLastmod(id, lastmod));
+            posting.content()
+                    .map(content -> content.fields().get(PostingField.IDENTIFIER))
+                    .ifPresent(identifier -> recordIdentifier(id, identifier));
+            // A summary stands in for a page not read yet, and never replaces what a page described.
             Optional<ContentId> added = posting.content()
-                    .filter(content -> existing == null || !posting.provisional())
+                    .filter(content -> existing == null || !existing.described() || !posting.provisional())
                     .flatMap(content -> addContent(id, posting, content));
             // A posting listed before its page was read gets its description later: a fuller read, not a change.
             boolean completed = existing != null
@@ -150,6 +158,138 @@ public class Postings {
                 .single();
     }
 
+    /**
+     * Of these postings, the copies whose own page is worth reading (ADR-0026): active, on a board of many employers
+     * whose listing is never evidence of absence, with a link to follow.
+     */
+    public List<Copy> copies(Collection<PostingId> postings) {
+        String sql = """
+                WITH latest AS (
+                    SELECT DISTINCT ON (posting_id) posting_id, url
+                    FROM radar.posting_content
+                    WHERE posting_id = ANY (CAST(:ids AS bigint[]))
+                    ORDER BY posting_id, observed_at DESC, id DESC)
+                SELECT p.id, p.board_id, p.external_id, l.url,
+                       EXISTS (SELECT 1 FROM radar.posting_content c
+                               WHERE c.posting_id = p.id AND c.description IS NOT NULL) AS described
+                FROM radar.posting p
+                JOIN radar.board b ON b.id = p.board_id
+                JOIN latest l ON l.posting_id = p.id
+                WHERE p.presence_state = 'active' AND b.company_id IS NULL AND NOT b.declares_complete
+                  AND l.url IS NOT NULL
+                ORDER BY p.id""";
+        List<Copy> copies = new ArrayList<>();
+        jdbc.sql(sql)
+                .param("ids", postings.stream().map(PostingId::value).toArray(Long[]::new))
+                .query((row, n) -> new Read(
+                        row.getLong("id"),
+                        row.getLong("board_id"),
+                        row.getString("external_id"),
+                        row.getString("url"),
+                        row.getBoolean("described")))
+                .list()
+                .forEach(read -> toUri(read.url())
+                        .ifPresent(page -> copies.add(new Copy(
+                                new PostingId(read.id()),
+                                new BoardId(read.board()),
+                                read.externalId(),
+                                page,
+                                read.described()))));
+        return copies;
+    }
+
+    /** The latest content of a posting as a draft, for what its own page says to be added to it. */
+    public Optional<Latest> latestDraft(PostingId posting) {
+        String sql = """
+                SELECT title, url, city_raw, country, published_at, published_at_provenance, description,
+                       employer_name, parsed_item -> 'fields' AS fields, observed_at
+                FROM radar.posting_content
+                WHERE posting_id = :posting
+                ORDER BY observed_at DESC, id DESC
+                LIMIT 1""";
+        return jdbc.sql(sql)
+                .param("posting", posting.value())
+                .query((row, n) -> {
+                    String cityRaw = row.getString("city_raw");
+                    OffsetDateTime published = row.getObject("published_at", OffsetDateTime.class);
+                    String provenance = row.getString("published_at_provenance");
+                    String fields = row.getString("fields");
+                    return new LatestRow(
+                            row.getString("title"),
+                            Optional.ofNullable(row.getString("url")),
+                            cityRaw == null ? List.of() : List.of(cityRaw.split(" \\| ")),
+                            Optional.ofNullable(row.getString("country")),
+                            Optional.ofNullable(published).map(OffsetDateTime::toInstant),
+                            Optional.ofNullable(provenance),
+                            Optional.ofNullable(row.getString("description")),
+                            Optional.ofNullable(row.getString("employer_name")),
+                            fields == null
+                                    ? Map.<String, String>of()
+                                    : fieldsReader.<Map<String, String>>readValue(fields),
+                            row.getObject("observed_at", OffsetDateTime.class).toInstant());
+                })
+                .optional()
+                .map(row -> new Latest(draft(row), row.observedAt()));
+    }
+
+    private static PostingDraft draft(LatestRow row) {
+        Map<PostingField, String> fields = new EnumMap<>(PostingField.class);
+        row.fields().forEach((name, value) -> fields.put(PostingField.valueOf(name.toUpperCase(Locale.ROOT)), value));
+        // An estimated date is the report's, never a stated one; it does not travel into a new version.
+        Optional<PostingDraft.Publication> published = row.published()
+                .flatMap(at -> row.provenance()
+                        .filter(source -> !source.equals("estimated"))
+                        .map(source -> new PostingDraft.Publication(
+                                at, PostingDraft.DateSource.valueOf(source.toUpperCase(Locale.ROOT)))));
+        return new PostingDraft(
+                row.title(),
+                row.url().flatMap(Postings::toUri),
+                row.locations(),
+                row.country(),
+                published,
+                row.description(),
+                row.employer(),
+                fields);
+    }
+
+    private static Optional<URI> toUri(String text) {
+        try {
+            URI uri = new URI(text);
+            return uri.isAbsolute() && uri.getHost() != null ? Optional.of(uri) : Optional.empty();
+        } catch (URISyntaxException e) {
+            return Optional.empty();
+        }
+    }
+
+    private record Read(long id, long board, String externalId, String url, boolean described) {}
+
+    private record LatestRow(
+            String title,
+            Optional<String> url,
+            List<String> locations,
+            Optional<String> country,
+            Optional<Instant> published,
+            Optional<String> provenance,
+            Optional<String> description,
+            Optional<String> employer,
+            Map<String, String> fields,
+            Instant observedAt) {}
+
+    /**
+     * A posting's latest content as a draft.
+     *
+     * @param observedAt when the content was read, which tells a version a page described from one a listing gave
+     */
+    public record Latest(PostingDraft draft, Instant observedAt) {}
+
+    /**
+     * A copy whose own page is worth reading.
+     *
+     * @param page where its listing links it to
+     * @param described whether any version of it has a description: then its page is a check, and adds nothing
+     */
+    public record Copy(PostingId posting, BoardId board, String externalId, URI page, boolean described) {}
+
     private PostingId insert(BoardId board, RunId run, SeenPosting posting) {
         long group = jdbc.sql("INSERT INTO radar.vacancy_group (created_at) VALUES (:createdAt) RETURNING id")
                 .param("createdAt", OffsetDateTime.now(clock))
@@ -176,6 +316,16 @@ public class Postings {
                 WHERE id = :posting AND index_lastmod IS DISTINCT FROM :lastmod""";
         jdbc.sql(sql)
                 .param("lastmod", utc(lastmod))
+                .param("posting", posting.value())
+                .update();
+    }
+
+    private void recordIdentifier(PostingId posting, String identifier) {
+        String sql = """
+                UPDATE radar.posting SET stated_identifier = :identifier
+                WHERE id = :posting AND stated_identifier IS DISTINCT FROM :identifier""";
+        jdbc.sql(sql)
+                .param("identifier", identifier)
                 .param("posting", posting.value())
                 .update();
     }
@@ -265,7 +415,12 @@ public class Postings {
         });
         content.employer().ifPresent(employer -> item.put("employer", employer));
         Map<String, String> fields = new TreeMap<>();
-        content.fields().forEach((field, value) -> fields.put(field.name().toLowerCase(Locale.ROOT), value));
+        content.fields().forEach((field, value) -> {
+            // The identifier is the posting's, not something its content says (PostingField.IDENTIFIER).
+            if (field != PostingField.IDENTIFIER) {
+                fields.put(field.name().toLowerCase(Locale.ROOT), value);
+            }
+        });
         item.put("fields", fields);
         return item;
     }

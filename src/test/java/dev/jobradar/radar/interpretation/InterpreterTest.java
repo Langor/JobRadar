@@ -100,6 +100,72 @@ class InterpreterTest {
     }
 
     @Test
+    void takesAnArrangementTheTitleNamesBeforeAnyField() {
+        Interpretation employers = read("Java Developer (Remote)", "", List.of(), Map.of("workplace", "Hybrid"));
+
+        // ADR-0018 addendum of 2026-10-05: the title says what this posting is.
+        assertThat(employers.effective(Attribute.WORK_ARRANGEMENT)).isEqualTo("remote");
+    }
+
+    @Test
+    void takesTheFieldOfABoardOfManyEmployersLast() {
+        PostingText copy = new PostingText(
+                "Java Developer",
+                "A remote position with a team in Bucharest.",
+                List.of("Bucuresti"),
+                Optional.empty(),
+                Map.of("workplace", "on-site"),
+                Optional.empty(),
+                true);
+        PostingText silent = new PostingText(
+                "Java Developer",
+                "",
+                List.of("Bucuresti"),
+                Optional.empty(),
+                Map.of("workplace", "on-site"),
+                Optional.empty(),
+                true);
+
+        // An aggregator states on-site for postings that say nothing: its words come after the posting's own.
+        assertThat(INTERPRETER.interpret(copy).effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("remote");
+        assertThat(INTERPRETER.interpret(silent).effective(Attribute.WORK_ARRANGEMENT))
+                .as("still its word when nothing else speaks: unknown only when nothing does")
+                .isEqualTo("onsite");
+    }
+
+    @Test
+    void readsNoArrangementFromAHybridThatIsNotOne() {
+        // "Hybrid cloud" says nothing of where the work is done; "hybrid or remote" offers both, and so decides
+        // nothing.
+        assertThat(read("Principal Architect", "Agile or hybrid delivery models, and a hybrid cloud.")
+                        .effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("unknown");
+        assertThat(read("Senior Software Engineer", "We offer hybrid or remote work, up to two hours from GMT+2.")
+                        .effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("unknown");
+        assertThat(read("Senior Software Engineer", "A hybrid role, three days in the office.")
+                        .effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("hybrid");
+    }
+
+    @Test
+    void takesARemoteBoardsFieldAtItsWord() {
+        PostingText remote = new PostingText(
+                "Frontend Engineer",
+                "Interviews are conducted via virtual meetings and onsite.",
+                List.of(),
+                Optional.empty(),
+                Map.of("workplace", "remote"),
+                Optional.empty(),
+                true);
+
+        // Only a board's default, "on-site", comes after the posting's words; a remote board vouches for "remote".
+        assertThat(INTERPRETER.interpret(remote).effective(Attribute.WORK_ARRANGEMENT))
+                .isEqualTo("remote");
+    }
+
+    @Test
     void opensARemotePostingToTheCountriesOfItsRegion() {
         Interpretation interpretation =
                 read("Java Developer", "", List.of("Remote - EMEA"), Map.of("workplace", "remote"));

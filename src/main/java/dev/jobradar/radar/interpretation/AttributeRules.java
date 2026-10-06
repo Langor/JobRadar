@@ -182,16 +182,66 @@ public record AttributeRules(
         }
     }
 
+    /**
+     * The words and fields an arrangement is read from, and which of them wins.
+     *
+     * @param notArrangements phrases of a description that use an arrangement's words for something else, such as
+     *     "hybrid cloud", read as if absent
+     * @param precedence the order the evidence is taken in, first wins (ADR-0018 addendum of 2026-10-05)
+     */
     public record ArrangementRules(
             List<ArrangementValue> providerValues,
             List<ArrangementWords> placeWords,
-            List<ArrangementWords> descriptionPhrases) {
+            List<ArrangementWords> descriptionPhrases,
+            List<String> notArrangements,
+            ArrangementPrecedence precedence) {
 
         public ArrangementRules {
             providerValues = List.copyOf(providerValues);
             placeWords = List.copyOf(placeWords);
             descriptionPhrases = List.copyOf(descriptionPhrases);
+            notArrangements = List.copyOf(folded(notArrangements == null ? List.of() : notArrangements));
+            Objects.requireNonNull(precedence, "precedence");
         }
+    }
+
+    /**
+     * The order an arrangement's evidence is taken in: on an employer's own board, and on a board of many employers
+     * whose field says what such boards say by default, rather than the posting's word.
+     *
+     * @param manyEmployersDefault what a board of many employers states for a posting that says nothing; its field
+     *     saying anything else is taken in the employer's order
+     */
+    public record ArrangementPrecedence(
+            List<ArrangementSource> employer,
+            List<ArrangementSource> manyEmployers,
+            WorkArrangement manyEmployersDefault) {
+
+        public ArrangementPrecedence {
+            employer = List.copyOf(complete(employer, "employer"));
+            manyEmployers = List.copyOf(complete(manyEmployers, "many-employers"));
+            Objects.requireNonNull(manyEmployersDefault, "many-employers-default");
+        }
+
+        private static List<ArrangementSource> complete(List<ArrangementSource> order, String name) {
+            Objects.requireNonNull(order, name);
+            if (order.size() != ArrangementSource.values().length
+                    || !order.containsAll(List.of(ArrangementSource.values()))) {
+                throw new IllegalArgumentException(
+                        "The arrangement precedence " + name + " names title, field and description once each");
+            }
+            return order;
+        }
+    }
+
+    /** Where an arrangement is read from. */
+    public enum ArrangementSource {
+        /** The title, or a location, such as "Remote Romania". */
+        TITLE,
+        /** The field a provider structures. */
+        FIELD,
+        /** A phrase of the description. */
+        DESCRIPTION
     }
 
     public record ArrangementValue(String value, WorkArrangement arrangement) {

@@ -15,5 +15,10 @@ public enum PostingField {
     /** A department, team or category the provider files the posting under. */
     DEPARTMENT,
     /** Where a remote posting may be taken from, as the provider names it. */
-    REMOTE_SCOPE
+    REMOTE_SCOPE,
+    /**
+     * The identifier a posting's page states for it, such as a requisition number. Kept with the posting rather than
+     * in its content, for linking to read (ADR-0004 addendum of 2026-10-05); never a reason for a new content version.
+     */
+    IDENTIFIER
 }

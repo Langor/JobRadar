@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * A vacancy assembled from the postings of its group, which are all kept (invariant 8): the employer's own posting
@@ -149,9 +150,18 @@ final class VacancyGroups {
                 goneAt,
                 leading.changes(),
                 ordered.stream().map(member -> member.posting().posting()).toList(),
+                // A posting its board published before, which this one continues, is not "elsewhere"; a board that
+                // lists the position twice is named once.
                 ordered.subList(1, ordered.size()).stream()
-                        .map(member -> new Vacancy.Elsewhere(
-                                member.source(), member.posting().url()))
+                        .filter(member -> !member.source().equals(lead.source()))
+                        .collect(Collectors.toMap(
+                                Member::source,
+                                member -> new Vacancy.Elsewhere(
+                                        member.source(), member.posting().url()),
+                                (kept, repeated) -> kept,
+                                LinkedHashMap::new))
+                        .values()
+                        .stream()
                         .toList(),
                 filledFrom);
     }

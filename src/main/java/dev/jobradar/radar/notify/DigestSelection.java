@@ -9,10 +9,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Which of an intent's vacancies a subscription delivers (ADR-0016 points 2 to 5): a match or one that needs a look,
- * scoring at least the subscription's minimum, published — really published, never estimated — within its maximum
- * age. A vacancy that only came back after being gone is not a find. Whether it was delivered before is the queue's
- * to know, by its key; this says only what qualifies now and why.
+ * Which of an intent's vacancies a subscription delivers (ADR-0016 points 2 to 5): a match — the ones that need a look
+ * stay in the report (ADR-0016 addendum of 2026-10-05) — scoring at least the subscription's minimum, published —
+ * really published, never estimated — within its maximum age. A vacancy that only came back after being gone is not
+ * a find. Whether it was delivered before is the queue's to know, by its key; this says only what qualifies now and
+ * why.
  */
 final class DigestSelection {
 
@@ -35,7 +36,7 @@ final class DigestSelection {
         Instant oldest = now.minus(Duration.ofDays(maxAgeDays));
         List<Selected> selected = new ArrayList<>();
         for (Findings.Finding finding : findings) {
-            if (finding.section() == Findings.Section.UNDATED || finding.score() < minScore) {
+            if (finding.section() != Findings.Section.MATCH || finding.score() < minScore) {
                 continue;
             }
             if (finding.published().filter(date -> !date.isBefore(oldest)).isEmpty()) {

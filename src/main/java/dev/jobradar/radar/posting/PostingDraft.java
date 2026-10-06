@@ -115,6 +115,28 @@ public record PostingDraft(
         return new PostingDraft(title, url, locations, country, published, description, employer, more);
     }
 
+    /**
+     * This posting as a listing summarised it, with what its own page says added (ADR-0026). The page gives the
+     * description, the date, the employer as it names itself — a board's name for it can be wrong — and its fields,
+     * each over the listing's. The title stays the listing's, so the posting is still compared by what its board calls
+     * it, and so do the places, unless the listing named none.
+     */
+    public PostingDraft describedBy(PostingDraft page) {
+        Map<PostingField, String> merged = new EnumMap<>(PostingField.class);
+        merged.putAll(fields);
+        merged.putAll(page.fields());
+        boolean placesFromPage = locations.isEmpty();
+        return new PostingDraft(
+                title,
+                url,
+                placesFromPage ? page.locations() : locations,
+                placesFromPage ? page.country().or(() -> country) : country.or(page::country),
+                page.published().or(() -> published),
+                page.description().or(() -> description),
+                page.employer().or(() -> employer),
+                merged);
+    }
+
     /** A publication date and where it was read from; an estimated one is never an adapter's to give. */
     public record Publication(Instant at, DateSource source) {
 

@@ -45,6 +45,7 @@ final class TableWriters {
             Map.entry("radar.posting_content", new Writers("radar.posting")),
             Map.entry("radar.observation", new Writers("radar.presence")),
             Map.entry("radar.presence_event", new Writers("radar.presence")),
+            Map.entry("radar.posting_check", new Writers("radar.presence")),
             Map.entry("radar.attribute", new Writers("radar.interpretation")),
             Map.entry("radar.skill_mention", new Writers("radar.interpretation")),
             Map.entry("radar.posting_flag", new Writers("radar.interpretation")),

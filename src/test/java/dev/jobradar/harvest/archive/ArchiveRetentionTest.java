@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jobradar.harvest.run.AttemptId;
 import dev.jobradar.harvest.source.Host;
+import dev.jobradar.harvest.source.HostPolicy;
 import dev.jobradar.harvest.source.SourceId;
+import dev.jobradar.harvest.source.SourceRegistry;
 import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.HarvestRows;
 import java.net.URI;
@@ -59,6 +61,23 @@ class ArchiveRetentionTest {
         assertThat(snapshots.read(recent).body())
                 .as("a body within the window stays")
                 .isNotEmpty();
+    }
+
+    @Test
+    void keepsAPageOfAFollowedHostForTheWindowOnly() {
+        ArchiveRetention retention = new ArchiveRetention(jdbc, clock, Duration.ofDays(30));
+        SourceRegistry registry = new SourceRegistry(jdbc, clock);
+        SourceId followed = registry.registerFollowed(
+                URI.create("https://employer-" + UUID.randomUUID() + ".example.org/jobs/42"),
+                new HostPolicy(Duration.ofSeconds(1), 1));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        SnapshotId latest = store();
+        page(attempt(followed), 0, "https://employer.example.org/jobs/42", latest, now.minusDays(35));
+
+        retention.prune();
+
+        // What the page said is in the posting it described; the latest answer would otherwise be kept forever.
+        assertThatThrownBy(() -> snapshots.read(latest)).isInstanceOf(PrunedSnapshot.class);
     }
 
     @Test

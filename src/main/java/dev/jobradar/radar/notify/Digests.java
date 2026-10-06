@@ -90,7 +90,10 @@ public class Digests {
                     run.finishedAt().toString(),
                     run.boards(),
                     run.failed(),
-                    DigestSelection.undated(found, subscription.minScore(), subscription.lastDelivered()));
+                    DigestSelection.undated(found, subscription.minScore(), subscription.lastDelivered()),
+                    run.report().stream()
+                            .map(file -> file.toAbsolutePath().toString())
+                            .toList());
             enqueue(subscription.id(), "run:" + run.run().value(), json.writeValueAsString(line), now);
         }
         return queued;

@@ -6,6 +6,7 @@ import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.posting.CrossSourceLinks.Candidate;
 import dev.jobradar.radar.posting.CrossSourceLinks.Recorded;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,14 +56,21 @@ public class Linking {
     public Linked link(Normaliser normaliser, RuleSetVersionId normalisation, RuleSetVersionId attributes) {
         Employers.Names names = employers.named(normaliser);
         Map<Long, Set<String>> cities = cities(attributes);
+        Map<Long, String> titleArrangements = titleArrangements(attributes);
         List<Candidate> candidates = new ArrayList<>();
         Map<Long, Optional<String>> keys = new LinkedHashMap<>();
         Map<Long, Long> groups = new HashMap<>();
+        Set<Long> listed = new HashSet<>();
         for (Read posting : postings()) {
-            Optional<String> key = similarityKey(posting, names, normaliser);
+            Optional<String> employer = employer(posting, names);
+            Optional<String> key = similarityKey(employer, posting.title(), normaliser);
             keys.put(posting.id(), key);
             groups.put(posting.id(), posting.group());
-            candidates.add(new Candidate(
+            // Listed now: active, and shown by its board's latest complete listing if it has one.
+            if (posting.active() && !(posting.boardComplete() && posting.missing())) {
+                listed.add(posting.id());
+            }
+            Candidate candidate = new Candidate(
                     posting.id(),
                     posting.board(),
                     posting.company().isEmpty(),
@@ -70,7 +78,21 @@ public class Linking {
                     posting.url(),
                     key,
                     cities.getOrDefault(posting.content(), Set.of()),
-                    posting.active()));
+                    posting.active());
+            if (employer.isPresent()) {
+                candidate = candidate.withEmployer(
+                        employer.get(), posting.statedIdentifier().orElse(null));
+            }
+            String arrangement = titleArrangements.get(posting.content());
+            if (arrangement != null) {
+                candidate = candidate.withTitleArrangement(arrangement);
+            }
+            // Only a complete listing's absence says a posting left its board (invariant 3).
+            if (posting.boardComplete()) {
+                candidate = candidate.withListing(
+                        new CrossSourceLinks.Listed(posting.missing(), posting.firstSeen(), posting.lastConfirmed()));
+            }
+            candidates.add(candidate);
         }
         int rekeyed = storeKeys(keys, normalisation);
         List<Recorded> recorded = recorded();
@@ -80,29 +102,37 @@ public class Linking {
             record(link, normalisation, now);
         }
         List<Recorded> all = new ArrayList<>(recorded);
-        found.forEach(link -> all.add(new Recorded(link.from(), link.to())));
-        int regrouped = regroup(groups, CrossSourceLinks.groups(groups, all), now);
+        found.forEach(link -> all.add(
+                new Recorded(link.from(), link.to(), link.evidence() == CrossSourceLinks.Evidence.CONTINUATION)));
+        int regrouped = regroup(groups, CrossSourceLinks.groups(groups, all, listed), now);
         return new Linked(
                 count(found, CrossSourceLinks.Evidence.ADDRESS),
+                count(found, CrossSourceLinks.Evidence.IDENTIFIER),
                 count(found, CrossSourceLinks.Evidence.SIMILARITY),
+                count(found, CrossSourceLinks.Evidence.CONTINUATION),
                 rekeyed,
                 regrouped);
     }
 
     // The employer — the board's company, the company a name on a board of many employers belongs to, or that name
-    // itself — and the title, as the rules compare them.
-    private static Optional<String> similarityKey(Read posting, Employers.Names names, Normaliser normaliser) {
+    // itself — as the rules compare it.
+    private static Optional<String> employer(Read posting, Employers.Names names) {
         Optional<String> employer = posting.company().isPresent()
                 ? names.byId(posting.company().get()).map(company -> "company:" + company.key())
                 : posting.employer()
                         .map(name -> names.of(name)
                                 .map(company -> "company:" + company.key())
                                 .orElse("name:" + names.compared(name)));
-        String title = normaliser.title(posting.title());
-        if (employer.isEmpty() || employer.get().endsWith(":") || title.isEmpty()) {
+        return employer.filter(key -> !key.endsWith(":"));
+    }
+
+    // The employer and the title, as the rules compare them.
+    private static Optional<String> similarityKey(Optional<String> employer, String title, Normaliser normaliser) {
+        String normalised = normaliser.title(title);
+        if (employer.isEmpty() || normalised.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(employer.get() + "|" + title);
+        return Optional.of(employer.get() + "|" + normalised);
     }
 
     // Every posting with what its latest content says; a row is read whole before anything else is asked.
@@ -113,10 +143,12 @@ public class Linking {
                     FROM radar.posting_content
                     ORDER BY posting_id, observed_at DESC, id DESC)
                 SELECT p.id, p.board_id, p.external_id, p.vacancy_group_id, p.presence_state, b.company_id,
-                       l.id AS content_id, l.title, l.url, l.employer_name
+                       l.id AS content_id, l.title, l.url, l.employer_name, p.stated_identifier,
+                       b.declares_complete, p.missing_streak, p.last_confirmed_at, r.started_at AS first_seen
                 FROM radar.posting p
                 JOIN radar.board b ON b.id = p.board_id
                 JOIN latest l ON l.posting_id = p.id
+                JOIN harvest.run r ON r.id = p.first_observed_run_id
                 ORDER BY p.id""";
         return jdbc.sql(sql)
                 .query((row, n) -> {
@@ -133,7 +165,14 @@ public class Linking {
                             row.getLong("content_id"),
                             row.getString("title"),
                             Optional.ofNullable(row.getString("url")),
-                            Optional.ofNullable(row.getString("employer_name")));
+                            Optional.ofNullable(row.getString("employer_name")),
+                            Optional.ofNullable(row.getString("stated_identifier")),
+                            row.getBoolean("declares_complete"),
+                            row.getInt("missing_streak") > 0
+                                    || row.getString("presence_state").equals("gone"),
+                            row.getObject("first_seen", OffsetDateTime.class).toInstant(),
+                            row.getObject("last_confirmed_at", OffsetDateTime.class)
+                                    .toInstant());
                 })
                 .list();
     }
@@ -150,6 +189,20 @@ public class Linking {
                         .add(row.getString("value")))
                 .list();
         return cities;
+    }
+
+    // The arrangement each content version's title or location names, under the attribute rules in force.
+    private Map<Long, String> titleArrangements(RuleSetVersionId attributes) {
+        String sql = """
+                SELECT posting_content_id, value FROM radar.attribute
+                WHERE rules_version_id = :rules AND attribute = 'work_arrangement'
+                  AND evidence ->> 'in' = 'title or location'""";
+        Map<Long, String> arrangements = new HashMap<>();
+        jdbc.sql(sql)
+                .param("rules", attributes.value())
+                .query((row, n) -> arrangements.put(row.getLong("posting_content_id"), row.getString("value")))
+                .list();
+        return arrangements;
     }
 
     // Writes the keys that differ from the stored ones; a posting with no key has no rules version either.
@@ -172,8 +225,11 @@ public class Linking {
     }
 
     private List<Recorded> recorded() {
-        return jdbc.sql("SELECT from_posting_id, to_posting_id FROM radar.posting_link WHERE kind = 'cross_source'")
-                .query((row, n) -> new Recorded(row.getLong("from_posting_id"), row.getLong("to_posting_id")))
+        return jdbc.sql("SELECT from_posting_id, to_posting_id, kind FROM radar.posting_link")
+                .query((row, n) -> new Recorded(
+                        row.getLong("from_posting_id"),
+                        row.getLong("to_posting_id"),
+                        row.getString("kind").equals("continuation")))
                 .list();
     }
 
@@ -181,14 +237,18 @@ public class Linking {
         Map<String, Object> evidence = new LinkedHashMap<>();
         evidence.put("by", link.evidence().name().toLowerCase(Locale.ROOT));
         evidence.putAll(link.detail());
-        if (link.evidence() == CrossSourceLinks.Evidence.SIMILARITY) {
+        if (link.evidence() == CrossSourceLinks.Evidence.SIMILARITY
+                || link.evidence() == CrossSourceLinks.Evidence.CONTINUATION) {
             evidence.put("normalisation_version", normalisation.value());
         }
         String sql = """
                 INSERT INTO radar.posting_link (from_posting_id, to_posting_id, kind, evidence, created_at)
-                VALUES (:from, :to, 'cross_source', CAST(:evidence AS jsonb), :createdAt)
+                VALUES (:from, :to, :kind, CAST(:evidence AS jsonb), :createdAt)
                 ON CONFLICT (from_posting_id, to_posting_id, kind) DO NOTHING""";
         jdbc.sql(sql)
+                .param(
+                        "kind",
+                        link.evidence() == CrossSourceLinks.Evidence.CONTINUATION ? "continuation" : "cross_source")
                 .param("from", link.from())
                 .param("to", link.to())
                 .param("evidence", json.writeValueAsString(evidence))
@@ -253,15 +313,23 @@ public class Linking {
             long content,
             String title,
             Optional<String> url,
-            Optional<String> employer) {}
+            Optional<String> employer,
+            Optional<String> statedIdentifier,
+            boolean boardComplete,
+            boolean missing,
+            Instant firstSeen,
+            Instant lastConfirmed) {}
 
     /**
      * What one pass of linking did.
      *
      * @param byAddress links recorded because an address led from one posting to another
+     * @param byIdentifier links recorded because a page stated an identifier another posting holds
      * @param bySimilarity links recorded because two postings were alike on two boards that had one such each
+     * @param continued postings recorded as continuing one their board published before
      * @param rekeyed postings whose similarity key changed
      * @param regrouped postings moved to another vacancy group
      */
-    public record Linked(int byAddress, int bySimilarity, int rekeyed, int regrouped) {}
+    public record Linked(
+            int byAddress, int byIdentifier, int bySimilarity, int continued, int rekeyed, int regrouped) {}
 }

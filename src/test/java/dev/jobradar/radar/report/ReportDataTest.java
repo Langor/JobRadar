@@ -139,6 +139,35 @@ class ReportDataTest {
         assertThat(only(other).employer()).contains("Endava");
     }
 
+    @Test
+    void readsWhatFollowingDidOnEachHostAndWhereCopiesLink() {
+        RadarRows rows = new RadarRows(jdbc);
+        String link = "https://tenant.wd3.example-ats.com/en-US/Site/job/Bucharest/Java_REQ-1";
+        PostingId copy =
+                record(board, "copy", PostingDraft.titled("Java Developer").withUrl(URI.create(link)), READ);
+        RadarRows.Registered host =
+                rows.board(URI.create("https://employer-" + UUID.randomUUID() + ".example.org/"), "x");
+        jdbc.sql("""
+                        INSERT INTO radar.posting_check (posting_id, fetch_attempt_id, url, checked_at, verdict)
+                        VALUES (:posting, :attempt, :url, :at, 'described')""")
+                .param("posting", copy.value())
+                .param("attempt", rows.attempt(run, host.source()).value())
+                .param("url", link)
+                .param("at", OffsetDateTime.ofInstant(READ, ZoneOffset.UTC))
+                .update();
+
+        assertThat(data.followed(Optional.of(run))).singleElement().satisfies(followed -> {
+            assertThat(followed.pages()).isEqualTo(1);
+            assertThat(followed.described()).isEqualTo(1);
+            assertThat(followed.robots()).isEqualTo("unknown");
+        });
+        assertThat(data.followed(Optional.empty()))
+                .as("a rebuild shows the latest run that followed any")
+                .isNotEmpty();
+        assertThat(data.copyLinks()).contains(link);
+        assertThat(data.configuredBoards()).anyMatch(configured -> configured.startsWith("feedvendor:test-"));
+    }
+
     private PostingId record(PostingDraft draft, Instant at) {
         return record(board, "42", draft, at);
     }

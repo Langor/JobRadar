@@ -128,3 +128,18 @@ A line names where else the vacancy is listed: "also on hipo.ro".
 cities that are not stated remote (ADR-0015 addendum of 2026-10-05), in the report and the digest alike. Inside one
 message a vacancy two intents found was shown once already; the yielding also takes the Bucharest offices with an
 unknown arrangement out of the remote intent's "Needs a look".
+
+## Addendum, 2026-10-05: matches only, and the report follows the digest
+
+The owner read the first digests and settled two things. **The digest is the matches.** The vacancies that need a look
+stay a section of the report and leave the digest: a few new matches a day is the volume wanted, and an unknown level
+or arrangement is what the report is for. A vacancy that needs a look is no longer queued, so one that later becomes a
+match — its arrangement read from the page its copy links (ADR-0026) — is delivered then, as the first time.
+
+**The full report follows a digest that has vacancies in it**, as two documents in the same chat: the Markdown, and its
+HTML rendering, which a phone's browser opens with its tables intact. Once a chat however many of its subscriptions
+the digest gathers, silently, after the message. A digest with nothing new sends no files; the reports stay in the
+reports directory, which keeps the latest fourteen of each. The files are part of the delivery: one that fails to go
+leaves the digest queued, and the next attempt sends its message again (at least once, as before).
+
+No notice is sent when a delivered vacancy goes. The owner has applied by then, or never meant to.

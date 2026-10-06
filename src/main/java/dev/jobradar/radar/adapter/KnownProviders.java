@@ -2,10 +2,15 @@ package dev.jobradar.radar.adapter;
 
 import dev.jobradar.radar.company.ExtractionKind;
 import dev.jobradar.radar.company.Providers;
+import java.net.URI;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
@@ -73,6 +78,50 @@ class KnownProviders implements Providers {
     @Override
     public Set<String> known() {
         return new TreeSet<>(PROVIDERS.keySet());
+    }
+
+    // Where each provider puts a posting, and which part of the address names its board.
+    private record Address(String provider, Pattern host, Pattern path) {}
+
+    private static final List<Address> ADDRESSES = List.of(
+            // tenant.wd3.myworkdayjobs.com/en-US/SITE/job/...: the slug is the tenant and the site.
+            new Address(
+                    "workday",
+                    Pattern.compile("([a-z0-9-]+)\\.wd\\d+\\.myworkdayjobs\\.com"),
+                    Pattern.compile("^/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)/job/.+")),
+            new Address(
+                    "greenhouse",
+                    Pattern.compile("(?:job-boards|boards)(?:\\.eu)?\\.greenhouse\\.io"),
+                    Pattern.compile("^/([^/]+)/jobs/.+")),
+            new Address("lever", Pattern.compile("jobs(?:\\.eu)?\\.lever\\.co"), Pattern.compile("^/([^/]+)/.+")),
+            new Address("ashby", Pattern.compile("jobs\\.ashbyhq\\.com"), Pattern.compile("^/([^/]+)/.+")),
+            new Address("workable", Pattern.compile("apply\\.workable\\.com"), Pattern.compile("^/([^/]+)/j/.+")),
+            new Address(
+                    "smartrecruiters",
+                    Pattern.compile("(?:jobs|www|careers)\\.smartrecruiters\\.com"),
+                    Pattern.compile("^/([^/]+)/\\d+.*")),
+            new Address(
+                    "teamtailor", Pattern.compile("([a-z0-9-]+)\\.teamtailor\\.com"), Pattern.compile("^/jobs/.+")));
+
+    @Override
+    public Optional<BoardAt> boardAt(URI address) {
+        String host = Optional.ofNullable(address.getHost()).orElse("").toLowerCase(Locale.ROOT);
+        String path = Optional.ofNullable(address.getRawPath()).orElse("");
+        for (Address known : ADDRESSES) {
+            Matcher onHost = known.host().matcher(host);
+            Matcher onPath = known.path().matcher(path);
+            if (!onHost.matches() || !onPath.matches()) {
+                continue;
+            }
+            String slug =
+                    switch (known.provider()) {
+                        case "workday" -> onHost.group(1) + "/" + onPath.group(1);
+                        case "teamtailor" -> onHost.group(1);
+                        default -> onPath.group(1);
+                    };
+            return Optional.of(new BoardAt(known.provider(), slug));
+        }
+        return Optional.empty();
     }
 
     private static Entry feed(boolean complete) {

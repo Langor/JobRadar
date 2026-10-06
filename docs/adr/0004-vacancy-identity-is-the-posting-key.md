@@ -134,3 +134,34 @@ Rejected:
 
 Still not built: continuation links (case 2), and undoing a wrong link other than by deleting its row, after which the
 next run regroups (docs/design/deferred.md).
+
+## Addendum, 2026-10-05 (package 8): identifiers, titles that contradict, and continuations
+
+**An identifier a page states is evidence across hosts.** careers.ing.com's markup states each posting's requisition,
+`REQ-10117860`, and the same number is in every address of ING's Workday tenant and in the links peviitor.ro gives to
+it. The address rule could not see it: the hosts differ, and careers.ing.com's own identifier is another number. So a
+posting keeps the identifier its page states (`radar.posting.stated_identifier`, never part of a content version), and
+a posting of the same employer on another board whose address or identifier holds it whole is the same position — when
+the identifier is long enough to be unique (ten characters) and one board has exactly one posting holding it: an ATS
+that lists a requisition once per city, as `REQ-10121972` and `REQ-10121972-1`, links neither. This is also how a board
+of an employer would join another board of the same employer. ING's Workday tenant, added beside careers.ing.com, offers
+no country facet to narrow its search to Romania and was disabled; the requisitions careers.ing.com states are enough.
+The first rebuild found no such link at first, for a reason worth keeping: peviitor.ro lists one ING position twice —
+once by its careers site, once by its ATS — and the first copy was already in the careers posting's group, so "never
+two postings of one board" refused the second. On an address or an identifier, two copies on one board of many
+employers may now share a group; an employer's own board never repeats in one, and a likeness never joins a repeat.
+
+**Titles that name contradicting arrangements are not alike.** CrowdStrike's "(Hybrid, Bucharest)" on its own board and
+"(Remote, ROU)" on Himalayas were linked by likeness; an employer that posts one role in two arrangements posts two
+positions. Where the postings alike under one key name more than one arrangement in their titles, none of them is
+linked by likeness — a third title naming none could be a copy of either. The undoing of a wrong link by hand, and a
+recorded "not one position", wait for the first wrong link this rule does not catch.
+
+**Case 2 is built: a posting published again continues the one it replaces.** On a board whose listing is complete, a
+posting its latest complete listing went without, and one alike under the same key that first appeared after it was
+last listed, within fourteen days, are one vacancy — only where the key has exactly one of each on the board, and
+neither continues another already. The link is `continuation`, from the later to the earlier. It is the one exception to
+"a group never holds two postings of one board", and it holds only while one of the two is away: if the earlier comes
+back, the board lists both, and they are two positions again. The vacancy is as old as its first posting and is not
+delivered again (ADR-0016 addendum of 2026-10-05), and the report does not list the earlier posting as "also on" its
+own board. Boards whose listing is never evidence of absence have no continuations: they cannot say a posting left.

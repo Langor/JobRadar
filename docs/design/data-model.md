@@ -24,6 +24,7 @@ dependency rules (ADR-0011). Erasing a person deletes their rows in `person` and
 | `robots_state`, `robots_checked_at` | `allowed` / `blocked` / `unknown`: the latest verdict on the source's own requests. It does not change `state` |
 | `state` | `candidate` / `active` / `disabled` / `blocked_by_robots` / `closed` (ADR-0014). Declared by a person through the configuration; the fetcher never moves it (ADR-0014 addendum) |
 | `candidate_verdict` | why a candidate was not connected — the research log as data. A candidate must have one (`source_candidate_states_its_verdict`) |
+| `origin` | `declared` by the configuration, or `followed`: registered on first use for the host of a page a copy's link led to, keyed `page:<host>` (ADR-0026, V11). A followed source's bodies live out the archive's window and no longer (ADR-0003 addendum of 2026-10-05) |
 | `terms_of_use` | e.g. the mandatory followed backlink required by RemoteOK (ADR-0013) |
 | `last_success_at`, `consecutive_failures` | health across runs, deliberately not in library memory (ADR-0019); moved one step per attempt by the adapter's verdict, so a parse error counts and a skipped attempt does not |
 
@@ -143,10 +144,12 @@ counts at all.
 | `first_observed_run_id` | "new" is derived from this, never stored as a state (ADR-0005) |
 | `presence_state`, `missing_streak`, `last_confirmed_at`, `gone_at` | cached projection, recomputable. `presence_state` is `active` / `gone`, and `gone_at` is set exactly when it is `gone`. "Missing" is `missing_streak > 0`; staleness and "not confirmed for N days" are computed at read time (ADR-0005 rules 4 and 7). The streak is not tied to the state: the threshold lives in configuration, and a targeted check can end a posting at any streak |
 | `index_lastmod` | the `lastmod` a sitemap-indexed source reported; gates whether the posting page is fetched at all (ADR-0021) |
+| `stated_identifier` | the identifier the posting's own page states for it, such as a requisition number (V11). Kept with the posting, never in a content version, so its arrival changes nothing a posting says; linking matches it (ADR-0004 addendum of 2026-10-05) |
 
 **`radar.vacancy_group`** — `id`, `created_at`. The vacancy as the reader thinks of it: the postings joined by links,
 a projection recomputed by every linking, each set keeping the group its earliest posting had; a group left with no
-posting is removed. A group never holds two postings of one board. Its presented form leads with the employer's own
+posting is removed. A group never holds two postings of one board, but for a posting and the one of its board it
+continues, while one of them is away. Its presented form leads with the employer's own
 posting, else the best described, and takes from the others what that one leaves unknown, but never a level, a stack or
 a language (ADR-0004 addendum of 2026-10-05).
 
@@ -154,8 +157,10 @@ a language (ADR-0004 addendum of 2026-10-05).
 `cross_source`), `evidence`, `created_at`. A recorded fact rather than a consequence of current rules,
 so changing normalisation does not dissolve it (ADR-0008). `from` is the copy, `to` the posting it copies — the
 employer's own where one of the two is. Evidence is `{"by": "address", "url", "external_id"}`, the copy's link holding
-the other posting's identifier, or `{"by": "similarity", "key", "normalisation_version"}`, one posting with the key on
-each of two boards. Only `cross_source` links exist yet.
+the other posting's identifier; `{"by": "identifier", "identifier"}`, an identifier one posting's page states held whole
+by a posting of the same employer on another board; or `{"by": "similarity", "key", "normalisation_version"}`, one
+posting with the key on each of two boards. A `continuation` goes from a posting a board published again to the one it
+replaced, `{"by": "continuation", "key", "normalisation_version"}` (ADR-0004 addendum of 2026-10-05, package 8).
 
 **`radar.posting_content`** — one version per real change: `id`, `posting_id`, `fingerprint` (unique
 with `posting_id`), `snapshot_id`, `observed_at` (the snapshot's time, not processing time —
@@ -181,6 +186,13 @@ posting's own (`presence_event_content_is_its_postings`, over a `(id, posting_id
 or a disappearance names none (`presence_event_content_fits_its_kind`). Derivable from the journal and the content
 versions, it starts with the first run after V8 and only live attempts write it: a re-parse after an adapter changed
 adds versions that are not changes on the market (ADR-0005 addendum of 2026-10-02).
+
+**`radar.posting_check`** — every targeted check of a posting's own page (ADR-0005 rule 3, ADR-0026; V11): `id`,
+`posting_id`, `fetch_attempt_id` (unique together; the attempt of the followed host's source), `url`, `checked_at` (the
+answer's time), `verdict` (`described` / `present` / `absent` / `expired` / `moved_away` / `closed_text` / `refused`,
+mirrored by `radar.presence.PageVerdict`). `absent` and `expired` end a posting at once; `moved_away` and `closed_text`
+when the check before found a sign too; `refused` proves nothing. Read for the interval between checks and for the
+report's coverage of followed hosts. Written by `radar.presence`.
 
 **`radar.attribute`** — ADR-0018. Several rows per attribute are allowed, so conflicts stay visible:
 `posting_content_id`, `attribute` (`role_family` / `role_stack` / `seniority` / `work_arrangement` /

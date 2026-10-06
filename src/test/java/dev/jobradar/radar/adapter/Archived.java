@@ -54,6 +54,27 @@ public final class Archived {
         return answered(url, HttpMethod.GET, "", body.getBytes(StandardCharsets.UTF_8), contentType, 200);
     }
 
+    /** A GET sent on by a redirect, answered 200 at another address with a body given here. */
+    public static ArchivedExchange redirected(String url, String answeredBy, String body) {
+        URI address = URI.create(answeredBy);
+        RecordedPage page = new RecordedPage(
+                1,
+                address,
+                HttpMethod.GET,
+                new byte[0],
+                200,
+                Map.of("content-type", List.of("text/html; charset=utf-8")),
+                RECEIVED,
+                Optional.of(new SnapshotId(SNAPSHOTS.incrementAndGet())));
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        return new ArchivedExchange(
+                URI.create(url),
+                HttpMethod.GET,
+                new byte[0],
+                page,
+                answered -> new Body(bytes, answered.charset(), address));
+    }
+
     public static ArchivedExchange notFound(String url) {
         RecordedPage page = new RecordedPage(
                 0, URI.create(url), HttpMethod.GET, new byte[0], 404, Map.of(), RECEIVED, Optional.empty());

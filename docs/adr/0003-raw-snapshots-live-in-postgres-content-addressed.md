@@ -95,3 +95,11 @@ body is removed while the row, its hash, size and pages stay (`pruned_at`). The 
 is live plus a month, instead of every version ever received. The cost is stated rather than hidden: an attempt whose
 bodies are gone cannot be parsed again, and a re-parse skips it. Re-parsing after a broken adapter, the reason the
 archive exists, needs the recent past, which the window keeps.
+
+## Addendum, 2026-10-05: a followed page is kept for the window only
+
+A page read by following a copy's link to a host no board declares (ADR-0026) is archived as any page is, under the
+source registered for its host. Its body is kept for the thirty days, not as the latest answer to its request beyond
+them: what it said is in the content version of the copy it described, and the latest answer to every address ever
+followed would otherwise be kept for good — one page more for every copy a board of many employers ever listed. A
+re-parse past the window cannot read such a page again; the copy keeps what it was given.

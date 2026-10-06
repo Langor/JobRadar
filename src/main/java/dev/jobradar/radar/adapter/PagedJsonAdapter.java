@@ -117,7 +117,11 @@ public abstract class PagedJsonAdapter implements BoardAdapter {
             ArchivedExchange page = pageOf.get(entry.getKey());
             Optional<URI> detailAddress = detail(board, entry.getValue());
             if (detailAddress.isEmpty()) {
-                postings.add(SeenPosting.read(entry.getKey(), summary, page.requireSnapshot(), page.receivedAt()));
+                postings.add(
+                        summarisesAPage()
+                                ? SeenPosting.provisional(
+                                        entry.getKey(), summary, page.requireSnapshot(), page.receivedAt())
+                                : SeenPosting.read(entry.getKey(), summary, page.requireSnapshot(), page.receivedAt()));
                 continue;
             }
             ArchivedExchange detail = byRequest.get(detailAddress.get());
@@ -159,6 +163,14 @@ public abstract class PagedJsonAdapter implements BoardAdapter {
 
     protected PostingDraft described(PostingDraft summary, ArchivedExchange detail) {
         throw new UnsupportedOperationException("This listing carries its postings whole");
+    }
+
+    /**
+     * Whether an entry only summarises a posting whose page is elsewhere — on a site the listing links to, read by
+     * following the link (ADR-0026) — so the summary never replaces what that page described.
+     */
+    protected boolean summarisesAPage() {
+        return false;
     }
 
     /** A whole listing: complete for its query, unless the source republishes others and says it is not. */

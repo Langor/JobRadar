@@ -401,6 +401,51 @@ final class MarkdownReport {
                     + board.postings() + " | " + shown.getOrDefault(board.board(), 0) + " |");
         }
         line();
+        followed(report.followed());
+        proposals(report.proposals());
+    }
+
+    // The hosts the links of copies led to (ADR-0026), folded: there are dozens, and most read one page or two.
+    private void followed(List<Report.Followed> hosts) {
+        if (hosts.isEmpty()) {
+            return;
+        }
+        int pages = hosts.stream().mapToInt(Report.Followed::pages).sum();
+        int described = hosts.stream().mapToInt(Report.Followed::described).sum();
+        int closing = hosts.stream().mapToInt(Report.Followed::closing).sum();
+        line("### Pages the copies link to");
+        line();
+        line(pages + " pages on " + hosts.size() + " hosts: " + described + " described their copy, " + closing
+                + " said it is closed or may be.");
+        line();
+        line("<details><summary>Every host (" + hosts.size() + ")</summary>");
+        line();
+        line("| Host | Pages | Described | Closing | No answer | robots.txt |");
+        line("|---|--:|--:|--:|--:|---|");
+        for (Report.Followed host : hosts) {
+            line("| " + cell(host.host()) + " | " + host.pages() + " | " + host.described() + " | " + host.closing()
+                    + " | " + host.unanswered() + " | " + host.robots() + " |");
+        }
+        line();
+        line("</details>");
+        line();
+    }
+
+    private void proposals(List<Report.Proposal> proposals) {
+        if (proposals.isEmpty()) {
+            return;
+        }
+        line("### Boards the copies point to, not configured");
+        line();
+        line("An address names the board, so adding one is an entry in the company list, never a guess.");
+        line();
+        line("| ATS | Board | Copies | Example |");
+        line("|---|---|--:|---|");
+        for (Report.Proposal proposal : proposals) {
+            line("| " + proposal.provider() + " | " + cell(proposal.slug()) + " | " + proposal.copies() + " | ["
+                    + cell(proposal.slug()) + " ↗](" + proposal.example() + ") |");
+        }
+        line();
     }
 
     // Postings of one section with the same folded title and employer: marked, never merged (invariant 8).

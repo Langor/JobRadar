@@ -1,6 +1,7 @@
 package dev.jobradar.radar.notify;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -18,6 +19,9 @@ import dev.jobradar.radar.report.Findings;
 import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.MutableClock;
 import dev.jobradar.testing.RadarRows;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -29,6 +33,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +63,11 @@ class DigestQueueTest {
 
     @Autowired
     private IntentImport people;
+
+    private static final RuleSetVersionId ANY = new RuleSetVersionId(1);
+
+    @TempDir
+    Path reports;
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final MutableClock clock = new MutableClock(NOW);
@@ -195,6 +205,64 @@ class DigestQueueTest {
                 .isEmpty();
     }
 
+    @Test
+    void leavesTheOnesThatNeedALookToTheReport() {
+        Findings.Finding match = finding(1, 30);
+        Findings.Finding look = new Findings.Finding(
+                2,
+                Findings.Section.LOOK,
+                match.title(),
+                match.url(),
+                match.employer(),
+                match.where(),
+                30,
+                match.published(),
+                match.firstSeenRun(),
+                List.of("level unknown"),
+                Optional.empty(),
+                List.of(2L),
+                List.of());
+
+        int queued = digests(List.of(match, look)).prepare(summary(), ANY, ANY);
+
+        assertThat(queued).as("the digest is the matches (ADR-0016 addendum)").isEqualTo(1);
+    }
+
+    @Test
+    void sendsTheReportAfterADigestWithVacancies() throws IOException {
+        Path markdown = Files.writeString(reports.resolve("2026-10-05-1400-run-8.md"), "# JobRadar report");
+        Path html = Files.writeString(reports.resolve("2026-10-05-1400-run-8.html"), "<!doctype html>");
+        digests(List.of(finding(1, 30)))
+                .prepare(new RunSummary(run, NOW, 53, List.of(), List.of(markdown, html)), ANY, ANY);
+        API.stubFor(post(urlEqualTo("/bot" + TOKEN + "/sendMessage")).willReturn(okJson("{\"ok\":true}")));
+        API.stubFor(post(urlEqualTo("/bot" + TOKEN + "/sendDocument")).willReturn(okJson("{\"ok\":true}")));
+
+        ChannelDelivery.Outcome sent = delivery().deliver(new ChannelDelivery.Channel(channel, "42"));
+
+        assertThat(sent).isEqualTo(new ChannelDelivery.Outcome(2, 0));
+        // WireMock lists what it served newest first: the message went before both files.
+        assertThat(API.getAllServeEvents().reversed().stream()
+                        .map(event -> event.getRequest().getUrl().replace("/bot" + TOKEN + "/", ""))
+                        .toList())
+                .containsExactly("sendMessage", "sendDocument", "sendDocument");
+        API.verify(postRequestedFor(urlEqualTo("/bot" + TOKEN + "/sendDocument"))
+                .withRequestBody(containing("filename=\"2026-10-05-1400-run-8.md\"")));
+        API.verify(postRequestedFor(urlEqualTo("/bot" + TOKEN + "/sendDocument"))
+                .withRequestBody(containing("filename=\"2026-10-05-1400-run-8.html\"")));
+    }
+
+    @Test
+    void sendsNoReportAfterAnEmptyDigest() throws IOException {
+        Path markdown = Files.writeString(reports.resolve("2026-10-05-1400-run-8.md"), "# JobRadar report");
+        digests(List.of()).prepare(new RunSummary(run, NOW, 53, List.of(), List.of(markdown)), ANY, ANY);
+        API.stubFor(post(urlEqualTo("/bot" + TOKEN + "/sendMessage")).willReturn(okJson("{\"ok\":true}")));
+
+        delivery().deliver(new ChannelDelivery.Channel(channel, "42"));
+
+        API.verify(1, postRequestedFor(urlEqualTo("/bot" + TOKEN + "/sendMessage")));
+        API.verify(0, postRequestedFor(urlEqualTo("/bot" + TOKEN + "/sendDocument")));
+    }
+
     private Digests digests(List<Findings.Finding> found) {
         Findings stub = new Findings(null, null, clock) {
             @Override
@@ -211,7 +279,7 @@ class DigestQueueTest {
     }
 
     private RunSummary summary() {
-        return new RunSummary(run, NOW, 53, List.of());
+        return new RunSummary(run, NOW, 53, List.of(), List.of());
     }
 
     private Findings.Finding finding(long posting, int score) {
