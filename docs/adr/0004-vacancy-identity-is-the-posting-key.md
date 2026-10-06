@@ -144,7 +144,8 @@ posting keeps the identifier its page states (`radar.posting.stated_identifier`,
 a posting of the same employer on another board whose address or identifier holds it whole is the same position — when
 the identifier is long enough to be unique (ten characters) and one board has exactly one posting holding it: an ATS
 that lists a requisition once per city, as `REQ-10121972` and `REQ-10121972-1`, links neither. This is also how a board
-of an employer joins another board of the same employer: the owner added ING's Workday tenant beside careers.ing.com.
+of an employer would join another board of the same employer. ING's Workday tenant, added beside careers.ing.com, offers
+no country facet to narrow its search to Romania and was disabled; the requisitions careers.ing.com states are enough.
 The first rebuild found no such link at first, for a reason worth keeping: peviitor.ro lists one ING position twice —
 once by its careers site, once by its ATS — and the first copy was already in the careers posting's group, so "never
 two postings of one board" refused the second. On an address or an identifier, two copies on one board of many
