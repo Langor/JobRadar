@@ -258,6 +258,24 @@ class InterpreterTest {
     }
 
     @Test
+    void readsASpanishPostingByTheWordsOnlySpanishUses() {
+        // A remote board's copy: Spanish throughout, its most frequent words — de, en, la, un — shared with Romanian,
+        // French and Portuguese, so they count for none of them.
+        String spanish = String.join(
+                " ",
+                "Desarrollador/a Senior Java. Sobre la oportunidad: estamos en búsqueda de un/a desarrollador/a senior",
+                "Java para integrarse a un proyecto internacional de alto impacto. La posición es 100% en español,",
+                "bajo modalidad contractor y remota desde LATAM. Objetivo del cargo: diseñar, desarrollar e",
+                "implementar soluciones backend robustas y escalables en Java, asegurando calidad, rendimiento y",
+                "cumplimiento de buenas prácticas en entornos empresariales. Responsabilidades: desarrollar y mantener",
+                "aplicaciones backend en Java, diseñar e implementar APIs RESTful, participar en el diseño de",
+                "arquitectura. Requisitos: experiencia comprobable con Java y Spring Boot, trabajo en equipo.");
+
+        assertThat(read("DESARROLLADOR BACKEND JAVA", spanish).values(Attribute.LANGUAGE_REQUIREMENT))
+                .containsExactly("es");
+    }
+
+    @Test
     void readsTheLanguageAPostingIsWrittenIn() {
         String czech = String.join(
                 " ",

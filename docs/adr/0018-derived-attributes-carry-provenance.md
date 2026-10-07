@@ -159,3 +159,18 @@ unknown.
 
 Inside a vacancy group nothing changes: an aggregator's "on-site" still fills no unknown of the employer's own posting
 (ADR-0004 addendum of 2026-10-05), where the employer has said nothing and the default says even less.
+
+## Addendum, 2026-10-07: Spanish read by its own words
+
+A Spanish posting on a remote board — "100% en español … remota desde LATAM" — reached the remote digest: its board
+called it open worldwide, and the language it is written in was not read, so the profile's exclusion of Spanish never
+applied (unknown never excludes). Spanish's most frequent words, de, en, la and un, are Romanian's, French's and
+Portuguese's too and are left out of its list, so its share stayed at 7.6% against the 8% a language needs. The list
+gains words only Spanish uses — buscamos, ofrecemos, equipo, experiencia, trabajo, requisitos, muy, pero and a few
+more. Over the 7,386 active postings with a description, that reads this posting as Spanish and changes two others: an
+ING Madrid and a Hootsuite Mexico City posting, each English followed by the whole text in Spanish, are no longer read
+as English alone. Nothing is read as English or Russian that was not.
+
+The owner's measure for language detection, stated that day: an English or Russian posting not read as such, or another
+read as English or Russian, is the error that matters; a posting in another language left unread is not. Counting a
+word shared by several languages for each of them, split between them, is the next step (docs/design/deferred.md).
