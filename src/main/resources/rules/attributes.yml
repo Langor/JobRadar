@@ -366,7 +366,8 @@ written-in:
     - { code: ro, words: [si, cu, pentru, care, este, sunt, sa, din, pe, ale, sau, mai, vei, noastre, nostru, echipa, experienta, cunostinte, ce, un, o, al, lucru] }
     - { code: de, words: [und, der, die, das, mit, fur, ist, wir, sie, zu, ein, eine, den, von, auf, ihre, bei, nicht, oder, dich, du, deine, uns] }
     - { code: fr, words: [et, le, les, des, du, une, pour, avec, vous, nous, est, dans, sur, au, aux, qui, votre, vos, notre, nos, sont] }
-    - { code: es, words: [el, los, las, y, para, con, una, por, que, del, se, nuestro, nuestra, tu, como, su, sus] }
+    # Spanish's most frequent words (de, en, la, un) are Romanian's, French's and Portuguese's too; these are its own.
+    - { code: es, words: [el, los, las, y, para, con, una, por, que, del, se, nuestro, nuestra, tu, como, su, sus, lo, muy, pero, este, esta, estamos, buscamos, ofrecemos, equipo, experiencia, conocimientos, desarrollo, trabajo, requisitos, puesto] }
     - { code: it, words: [il, gli, che, per, con, una, sono, della, del, delle, nel, di, la, le, dei, alla] }
     - { code: pt, words: [os, para, com, uma, que, nao, da, do, das, dos, em, voce, sua, seu, nossa, nosso] }
     - { code: nl, words: [het, een, en, van, voor, met, je, zijn, wij, ons, op, te, die, niet, bij, jouw, naar] }
