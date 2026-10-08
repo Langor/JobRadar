@@ -125,6 +125,12 @@ The sitemaps of the SuccessFactors Recruiting Marketing family — Worldline, Vo
 use the pre-2006 namespace `http://www.google.com/schemas/sitemap/0.9`, not `sitemaps.org`. A parser
 that knows only the current namespace reads them as empty. That needs a fixture.
 
+On erstegroup-careers.com the pages of the sub-sites (`/bcr/job/`, `/EBS/job/`, `/sparkasseBiH/job/`,
+`/bankasparkasse/job/`, 45 of the sitemap's 385 addresses in October 2026) render the title twice, for the
+desktop and the mobile layout, each `itemprop="title"`; the pages under `/job/` render it once. Until the
+microdata reader took a repeated value as one, those pages read as having no title, and on 2026-10-08, when
+they were the only pages a run fetched, the board failed as if its template had changed.
+
 Heavy first passes, to be carried by the ADR-0021 cap: Société Générale 650 × 700 KB, Allianz
 1749 × 530 KB, ING 734 × 865 KB of which the city pre-filter skips most.
 

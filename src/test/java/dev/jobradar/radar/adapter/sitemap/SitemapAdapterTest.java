@@ -99,6 +99,50 @@ class SitemapAdapterTest {
     }
 
     @Test
+    void readsATitleTheMicrodataStatesOnceForEachLayout() {
+        Board board = Archived.board(
+                "sitemap:erstegroup-careers.com",
+                "https://erstegroup-careers.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                null,
+                null);
+        String pages = "https://erstegroup-careers.com/bcr/job/";
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.get(
+                                        "https://erstegroup-careers.com/sitemap.xml",
+                                        "sitemap/doubled-title-sitemap.xml",
+                                        "application/xml"),
+                                Archived.get(
+                                        pages + "Bucuresti-Corporate-Relationship-Manager/1442661433/",
+                                        "sitemap/doubled-title-posting.html",
+                                        "text/html"),
+                                Archived.get(
+                                        pages + "Bucuresti-Corporate-Relationship-Manager/1442661533/",
+                                        "sitemap/doubled-title-posting.html",
+                                        "text/html"),
+                                Archived.get(
+                                        pages + "Cluj-Corporate-Relationship-Manager/1405441333/",
+                                        "sitemap/doubled-title-posting.html",
+                                        "text/html")));
+
+        // The same title for the desktop and the mobile layout is one title, not a list that reads as none: every
+        // page of a run once read that way, and the board failed as if its template had changed.
+        assertThat(listing.postings())
+                .hasSize(3)
+                .allSatisfy(posting -> assertThat(posting.content()).hasValueSatisfying(draft -> {
+                    assertThat(draft.title()).isEqualTo("Corporate Relationship Manager");
+                    assertThat(draft.locations()).containsExactly("Bucuresti, Romania");
+                    assertThat(draft.published()).isPresent();
+                    assertThat(draft.description())
+                            .hasValueSatisfying(text -> assertThat(text).contains("Fluency in English"));
+                }));
+    }
+
+    @Test
     void readsLabelledPairsFromAPageRequestedInEnglish() {
         Board board = Archived.board(
                 "sitemap:jobs.worldline.com",

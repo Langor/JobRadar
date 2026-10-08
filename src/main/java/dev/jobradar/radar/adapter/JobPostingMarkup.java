@@ -98,7 +98,9 @@ public final class JobPostingMarkup {
         return Optional.ofNullable(scope).map(JobPostingMarkup::item);
     }
 
-    // An item scope as a tree: each property is the nested item, or the value the element carries.
+    // An item scope as a tree: each property is the nested item, or the value the element carries. A value the scope
+    // already holds under the same name is not another one: SuccessFactors pages render the title once for the desktop
+    // layout and once for the mobile one, and as an array it would read as no title at all.
     private static ObjectNode item(Element scope) {
         ObjectNode node = JsonNodeFactory.instance.objectNode();
         for (Element property : properties(scope)) {
@@ -110,8 +112,10 @@ public final class JobPostingMarkup {
                 if (existing == null) {
                     node.set(name, value);
                 } else if (existing.isArray()) {
-                    ((ArrayNode) existing).add(value);
-                } else {
+                    if (!existing.values().contains(value)) {
+                        ((ArrayNode) existing).add(value);
+                    }
+                } else if (!existing.equals(value)) {
                     ArrayNode both = JsonNodeFactory.instance.arrayNode();
                     both.add(existing);
                     both.add(value);
