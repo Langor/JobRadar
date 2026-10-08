@@ -47,6 +47,7 @@ public class Interpreter {
     private final Pattern scopeNames;
     private final Pattern scopeBefore;
     private final Pattern scopeAfter;
+    private final Pattern notReach;
     private final Map<String, String> cuedCountryByName = new HashMap<>();
     private final Optional<Pattern> cuedCountryNames;
     private final Map<Seniority, Pattern> levels = new EnumMap<>(Seniority.class);
@@ -87,6 +88,7 @@ public class Interpreter {
         // only beside such words, never as "headquartered in the US".
         scopeBefore =
                 Pattern.compile(Text.anyOf(rules.remoteScopeCues().before()).pattern() + "\\s+(?:the\\s+)?$");
+        notReach = Text.anyOf(rules.remoteScopeCues().notReach());
         scopeAfter = Pattern.compile(
                 "^\\s*[-–(]?\\s*" + Text.anyOf(rules.remoteScopeCues().after()).pattern());
         Set<String> placeNames = new LinkedHashSet<>(countryByName.keySet());
@@ -436,8 +438,28 @@ public class Interpreter {
     private boolean cued(String text, Text.Found name) {
         String before = Text.fold(text.substring(Math.max(0, name.start() - 40), name.start()) + "#");
         String after = Text.fold("#" + text.substring(name.end(), Math.min(text.length(), name.end() + 20)));
-        return scopeBefore.matcher(before.substring(0, before.length() - 1)).find()
-                || scopeAfter.matcher(after.substring(1)).find();
+        String preceding = before.substring(0, before.length() - 1);
+        // "401k match (US only)" qualifies a benefit, not who may apply: a place opening a bracket is an aside.
+        boolean aside = preceding.stripTrailing().endsWith("(");
+        boolean beside = scopeBefore.matcher(preceding).find()
+                || (!aside && scopeAfter.matcher(after.substring(1)).find());
+        return beside
+                && !notReach.matcher(Text.fold(sentenceAround(text, name))).find();
+    }
+
+    private static String sentenceAround(String text, Text.Found name) {
+        Matcher ends = SENTENCES.matcher(text);
+        int start = 0;
+        int end = text.length();
+        while (ends.find()) {
+            if (ends.end() <= name.start()) {
+                start = ends.end();
+            } else if (ends.start() >= name.end()) {
+                end = ends.start();
+                break;
+            }
+        }
+        return text.substring(start, end);
     }
 
     // One row per value and provenance, as radar.attribute keeps them; an effective one is not shadowed.
@@ -789,8 +811,8 @@ public class Interpreter {
     private record Written(String code, String shares) {}
 
     // The language whose function words make the largest share of the text, when it leads clearly and the text is
-    // not in two languages, English one of them; a text too short to tell is in no language. A word several
-    // languages use counts for each, split between them.
+    // not in two languages, English or Russian one of them; a text too short to tell is in no language. A word
+    // several languages use counts for each, split between them.
     private Optional<Written> writtenIn(String description) {
         AttributeRules.WrittenIn written = rules.writtenIn();
         List<String> words = new ArrayList<>();
@@ -802,10 +824,14 @@ public class Interpreter {
             return Optional.empty();
         }
         Map<String, Double> counted = new LinkedHashMap<>();
+        Map<String, Integer> own = new HashMap<>();
         functionWords.keySet().forEach(code -> counted.put(code, 0.0));
         for (String word : words) {
             List<String> codes = languagesUsing.getOrDefault(word, List.of());
             codes.forEach(code -> counted.merge(code, 1.0 / codes.size(), Double::sum));
+            if (codes.size() == 1) {
+                own.merge(codes.getFirst(), 1, Integer::sum);
+            }
         }
         Map<String, Integer> percent = new LinkedHashMap<>();
         counted.forEach((code, count) -> percent.put(code, (int) (100 * count / words.size())));
@@ -815,11 +841,14 @@ public class Interpreter {
         Map.Entry<String, Integer> top = ranked.getFirst();
         int second = ranked.size() > 1 ? ranked.get(1).getValue() : 0;
         boolean clear = top.getValue() >= written.share() && top.getValue() * 100 >= written.lead() * second;
-        // English beside another language, either way round, is a text in both, and so in neither alone.
-        boolean english = top.getKey().equals("en")
-                ? second < written.partlyEnglish()
-                : percent.getOrDefault("en", 0) < written.partlyEnglish();
-        if (!clear || !english) {
+        // English or Russian beside another language, either way round, is a text in both, and so in neither alone: a
+        // bilingual posting is not set apart for its other language (the owner's decision of 2026-10-08). Their share
+        // is counted by the words only they use, so a Bulgarian text is not partly Russian for "и" and "на".
+        boolean alone = written.partlyIn().contains(top.getKey())
+                ? second < written.partly()
+                : written.partlyIn().stream()
+                        .allMatch(code -> 100 * own.getOrDefault(code, 0) / words.size() < written.partly());
+        if (!clear || !alone) {
             return Optional.empty();
         }
         String shares = ranked.stream()

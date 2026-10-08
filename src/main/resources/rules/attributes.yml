@@ -201,8 +201,13 @@ regions:
 # US". The board's "Worldwide" yields to them; a board and a description naming places with nothing in common are
 # unknown.
 remote-scope-cues:
-  before: [remote from, remote within, remote in, remotely from, work from, working from, based in, located in, living in, residing in, reside in, resident in, residents of, citizens of, anywhere in, only in, must be in, within, eligible to work in, authorized to work in, authorised to work in, из, в пределах]
-  after: [only, based, residents, citizens, time zone, time zones, timezone, timezones]
+  # Words about the candidate or the role, never a bare "based in": "staff based in the U.S." says where the team is.
+  before: [remote from, remote within, remote in, remotely from, remote and based in, work from anywhere in, anywhere in, only in, must be in, must be based in, must be located in, must reside in, must live in, you are based in, you're based in, you are located in, role is based in, position is based in, candidates based in, candidates located in, candidates residing in, candidates from, applicants based in, applicants located in, applicants from, residents of, citizens of, eligible to work in, authorized to work in, authorised to work in, legally authorized to work in, удаленно из, удаленная работа из, кандидаты из]
+  # Not "based": "US-based clients" says who the clients are.
+  after: [only, residents, citizens]
+  # A sentence with one of these speaks of who may not apply, or must move: "candidates located in Russia will need to
+  # relocate", "residing in the Netherlands are excluded from the check". Its places say nothing of the reach.
+  not-reach: [excluded, exclude, except, excepting, relocate, relocation, not eligible, ineligible, cannot, unable, not able, not open, not available, outside of, other than]
   # Names read only as written, and only beside these words: "us" is a pronoun, "US only" a country.
   countries:
     - { code: US, names: [US, U.S] }
@@ -378,12 +383,15 @@ languages:
 # language requires it, as a Czech text is for Czech speakers. Too short, too close between two languages, or partly
 # English is unknown, which never excludes. Shares are whole percentages, tuned on the archive's descriptions.
 # Ukrainian, Bulgarian and Serbian are listed beside Russian so that a text in them is not read as Russian. A text with
-# the partly-english share of English and of another language is in both, either way round, and so in neither alone.
+# the partly share of English or Russian — counted by the words only they use — and of another language is in both,
+# either way round, and so in neither alone: a bilingual posting is not set apart for its other language, and only a
+# requirement it states is (the owner's decision of 2026-10-08).
 written-in:
   minimum-words: 40
   share: 6
   lead: 130
-  partly-english: 5
+  partly: 5
+  partly-in: [en, ru]
   languages:
     - { code: en, words: [the, and, of, to, with, for, you, will, our, are, we, your, be, on, as, an, this, that, have, or, from, by, can, at, a, in, is, it, all, us, who, which, their, more, not] }
     - { code: ro, words: [si, cu, pentru, care, este, sunt, sa, din, pe, ale, sau, mai, vei, noastre, nostru, echipa, experienta, cunostinte, ce, un, o, al, lucru, de, la, in, a, nu, iar, prin, vor, fi, ne, oferim, cautam, cerinte] }

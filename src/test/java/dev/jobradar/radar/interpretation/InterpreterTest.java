@@ -195,6 +195,39 @@ class InterpreterTest {
                         .values(Attribute.REMOTE_SCOPE))
                 .as("a pronoun is not a country")
                 .containsExactly("worldwide");
+        // Postings of the archive: a benefit, who the clients are, where the staff sits, who must move, who skips a
+        // check.
+        assertThat(read(
+                                "Senior Software Engineer",
+                                "Benefits and 401k match (US only). We employ in the US and contract worldwide.",
+                                List.of(),
+                                worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("worldwide");
+        assertThat(read("Senior Java Developer", "Working directly with UK/US based clients.", List.of(), worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("worldwide");
+        assertThat(read(
+                                "Senior Java Developer",
+                                "We have 45 team members in sales and marketing based in the U.S. and more in Europe.",
+                                List.of(),
+                                worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("worldwide");
+        assertThat(read(
+                                "Principal Architect",
+                                "Candidates located in Russia or Belarus will need to relocate first.",
+                                List.of(),
+                                worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("worldwide");
+        assertThat(read(
+                                "Senior Software Developer",
+                                "Candidates residing in the Netherlands are excluded from the credit check.",
+                                List.of(),
+                                worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("worldwide");
     }
 
     @Test
@@ -417,6 +450,20 @@ class InterpreterTest {
 
         assertThat(read("Estagiário de Finanças", both).values(Attribute.LANGUAGE_REQUIREMENT))
                 .isEmpty();
+
+        // The owner's decision of 2026-10-08: a posting in Russian beside Romanian is not set apart for Romanian,
+        // though Romanian leads; a requirement it states still would be.
+        String russianAndRomanian = String.join(
+                " ",
+                "Cautam un dezvoltator Java pentru echipa noastra din Bucuresti, care sa lucreze cu colegii din",
+                "departamentul de plati si sa construiasca servicii noi pentru clientii bancii. Vei lucra cu Java si",
+                "Spring Boot, iar experienta in sisteme distribuite este un avantaj pentru acest rol si pentru echipa.",
+                "Мы ищем Java-разработчика, который будет работать с нашей командой и создавать новые сервисы.");
+        assertThat(read("Java Developer", russianAndRomanian).values(Attribute.LANGUAGE_REQUIREMENT))
+                .isEmpty();
+        assertThat(read("Java Developer", russianAndRomanian + " Fluent Romanian is required.")
+                        .values(Attribute.LANGUAGE_REQUIREMENT))
+                .containsExactly("ro");
     }
 
     @Test

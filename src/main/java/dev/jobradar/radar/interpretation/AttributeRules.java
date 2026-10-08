@@ -92,14 +92,17 @@ public record AttributeRules(
      *
      * @param before words right before the place, such as "remote from" or "based in"
      * @param after words right after it, such as "only"
+     * @param notReach words of a sentence that speaks of who may not apply or must move, whose places are not read
      * @param countries names of countries read only beside these words and only as written, being ordinary words in
      *     lower case
      */
-    public record RemoteScopeCues(List<String> before, List<String> after, List<WrittenCountryNames> countries) {
+    public record RemoteScopeCues(
+            List<String> before, List<String> after, List<String> notReach, List<WrittenCountryNames> countries) {
 
         public RemoteScopeCues {
             before = List.copyOf(folded(before));
             after = List.copyOf(folded(after));
+            notReach = List.copyOf(folded(notReach));
             countries = countries == null ? List.of() : List.copyOf(countries);
         }
     }
@@ -344,19 +347,26 @@ public record AttributeRules(
      * @param minimumWords fewer words than this are too few to tell
      * @param share the least share of the leading language
      * @param lead how much more the leading language must have than the next, as a percentage of the next's share
-     * @param partlyEnglish a text with this share of English function words is at least partly English, and so not
-     *     written in another language alone; an English text with this share of another language's is not English
-     *     alone either
+     * @param partly the share of words that makes a text partly in a language
+     * @param partlyIn the languages a text partly in is never written in another alone, counted by the words only
+     *     they use: a posting in English or Russian beside another language is not set apart for the other
      */
-    public record WrittenIn(int minimumWords, int share, int lead, int partlyEnglish, List<FunctionWords> languages) {
+    public record WrittenIn(
+            int minimumWords, int share, int lead, int partly, List<String> partlyIn, List<FunctionWords> languages) {
 
         public WrittenIn {
-            if (minimumWords < 1 || share < 1 || lead < 100 || partlyEnglish < 1) {
+            if (minimumWords < 1 || share < 1 || lead < 100 || partly < 1) {
                 throw new IllegalArgumentException("Written-in thresholds are positive, and the lead at least 100");
             }
             languages = List.copyOf(languages);
-            if (languages.stream().noneMatch(language -> language.code().equals("en"))) {
-                throw new IllegalArgumentException("Written-in needs the function words of English");
+            Set<String> listed = new HashSet<>();
+            languages.forEach(language -> listed.add(language.code()));
+            partlyIn = List.copyOf(partlyIn == null ? List.of() : partlyIn);
+            for (String code : partlyIn) {
+                if (!listed.contains(Names.requireLanguage(code))) {
+                    throw new IllegalArgumentException(
+                            "Written-in reads a text partly in " + code + ", which has no function words");
+                }
             }
         }
     }
