@@ -177,6 +177,53 @@ class InterpreterTest {
     }
 
     @Test
+    void narrowsABoardsWorldwideByWhereTheDescriptionSaysTheRoleMayBeTaken() {
+        Map<String, String> worldwide = Map.of("workplace", "remote", "remote_scope", "Worldwide");
+
+        // ADR-0018 addendum of 2026-10-08: the posting's own words narrow a board's "Worldwide".
+        assertThat(read("Senior Java Developer", "A contractor role, remote from LATAM.", List.of(), worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("latam");
+        assertThat(read("Senior Java Developer", "This position is US only.", List.of(), worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("US");
+        assertThat(read("Senior Java Developer", "We are headquartered in the US and love it.", List.of(), worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .as("a place that says nothing of the role's reach is not read")
+                .containsExactly("worldwide");
+        assertThat(read("Senior Java Developer", "Tell us only what you want.", List.of(), worldwide)
+                        .values(Attribute.REMOTE_SCOPE))
+                .as("a pronoun is not a country")
+                .containsExactly("worldwide");
+    }
+
+    @Test
+    void readsAScopeTheBoardDoesNotStateAndDoubtsOneItContradicts() {
+        assertThat(read(
+                                "Java Developer",
+                                "Fully remote, but you must be based in Romania.",
+                                List.of("Remote"),
+                                Map.of("workplace", "remote"))
+                        .values(Attribute.REMOTE_SCOPE))
+                .containsExactly("RO");
+        assertThat(read(
+                                "Java Developer",
+                                "Удаленно из Европы, гибкий график.",
+                                List.of("Belgrade, Serbia"),
+                                Map.of("workplace", "remote"))
+                        .values(Attribute.REMOTE_SCOPE))
+                .contains("europe", "RO");
+        assertThat(read(
+                                "Java Developer",
+                                "Applicants must be located in the United States.",
+                                List.of("Remote - EMEA"),
+                                Map.of("workplace", "remote"))
+                        .values(Attribute.REMOTE_SCOPE))
+                .as("a board and a description with nothing in common: unknown, for a human look")
+                .containsExactly("unknown");
+    }
+
+    @Test
     void takesAFixedTermInTheTextOverAProvidersFullTime() {
         Interpretation interpretation = read(
                 "Java Developer", "This is a 12-month contract.", List.of(), Map.of("employment_type", "FULL_TIME"));
@@ -209,12 +256,56 @@ class InterpreterTest {
                         .effective(Attribute.ROLE_STACK))
                 .isEqualTo("jvm");
         assertThat(read("Software Engineer", "Some Java would help.").effective(Attribute.ROLE_STACK))
-                .as("one skill is not enough to tell")
+                .as("the only stack a posting names is its stack, however few of its skills")
+                .isEqualTo("jvm");
+        assertThat(read("Software Engineer", "Our services are written in Go (Golang).")
+                        .effective(Attribute.ROLE_STACK))
+                .as("a stack of one skill can be read at all")
+                .isEqualTo("go");
+        assertThat(read("Software Engineer", "Java, or Python and C#.").effective(Attribute.ROLE_STACK))
+                .as("several stacks named once each: none leads")
                 .isEqualTo("unknown");
         assertThat(read("Software Engineer", "Java and Spring Boot, or Python with Django and FastAPI.")
                         .effective(Attribute.ROLE_STACK))
                 .as("neither stack leads by enough")
                 .isEqualTo("unknown");
+    }
+
+    @Test
+    void readsASoftwareEngineerAsBackendUnlessBuiltInAFrontendStack() {
+        // The owner's decision of 2026-10-08: such a title builds the backend unless the posting says otherwise.
+        assertThat(read("Sr. Software Engineer - Charlotte AI", "").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("backend");
+        assertThat(read("Software Development Engineer II", "Python and Go.").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("backend");
+        assertThat(read("Software Engineer", "Screens in React, Angular and TypeScript.")
+                        .effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("frontend");
+        assertThat(read("Frontend Software Engineer", "").effective(Attribute.ROLE_FAMILY))
+                .as("a family the title names comes first")
+                .isEqualTo("frontend");
+        assertThat(read("Engineer II", "").effective(Attribute.ROLE_FAMILY))
+                .as("a bare engineer is not a software engineer")
+                .isEqualTo("unknown");
+        assertThat(read("Engineer II", "Services in Java.").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("backend");
+    }
+
+    @Test
+    void readsEngineersOfOtherKindsAsOtherRoles() {
+        assertThat(read("Senior Structural Engineer", "").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("other");
+        assertThat(read("Plumbing and Fire Suppression Principal Engineer", "").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("other");
+        assertThat(read("Cyber Security Engineer in Projects", "").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("other");
+        assertThat(read("Business Developer Accessories", "").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("other");
+        assertThat(read("DevSecOps Engineer", "").effective(Attribute.ROLE_FAMILY))
+                .isEqualTo("devops");
+        assertThat(read("Senior Backend Engineer, Security", "").effective(Attribute.ROLE_FAMILY))
+                .as("the backend named first still wins")
+                .isEqualTo("backend");
     }
 
     @Test
@@ -231,6 +322,11 @@ class InterpreterTest {
         assertThat(read("Java Developer", "Experience: 2-4 years in backend development.")
                         .effective(Attribute.SENIORITY))
                 .isEqualTo("mid");
+        assertThat(read("Java Developer", "Опыт коммерческой разработки от 3 до 5 лет.")
+                        .effective(Attribute.SENIORITY))
+                .isEqualTo("mid");
+        assertThat(read("Java Developer", "Опыт работы на Java от 5 лет.").effective(Attribute.SENIORITY))
+                .isEqualTo("senior");
     }
 
     @Test
@@ -260,7 +356,7 @@ class InterpreterTest {
     @Test
     void readsASpanishPostingByTheWordsOnlySpanishUses() {
         // A remote board's copy: Spanish throughout, its most frequent words — de, en, la, un — shared with Romanian,
-        // French and Portuguese, so they count for none of them.
+        // French and Portuguese, so each counts for all of them, split between them.
         String spanish = String.join(
                 " ",
                 "Desarrollador/a Senior Java. Sobre la oportunidad: estamos en búsqueda de un/a desarrollador/a senior",
@@ -273,6 +369,54 @@ class InterpreterTest {
 
         assertThat(read("DESARROLLADOR BACKEND JAVA", spanish).values(Attribute.LANGUAGE_REQUIREMENT))
                 .containsExactly("es");
+    }
+
+    @Test
+    void readsRussianAndKeepsTheLanguagesBesideItApart() {
+        String russian = String.join(
+                " ",
+                "Мы ищем опытного Java-разработчика в нашу команду, которая создаёт платёжные сервисы для банков.",
+                "Что нужно делать: разрабатывать и поддерживать микросервисы на Java и Spring Boot, участвовать в",
+                "проектировании архитектуры, проводить код-ревью. Требования: опыт коммерческой разработки от 5 лет,",
+                "знание PostgreSQL и Kafka, умение работать в команде. Мы предлагаем удалённую работу из любой страны",
+                "Европы, гибкий график и оплату по договору. Если вам это интересно, будем рады вашему отклику.");
+        String ukrainian = String.join(
+                " ",
+                "Ми шукаємо досвідченого Java-розробника до нашої команди, яка створює платіжні сервіси для банків.",
+                "Що потрібно робити: розробляти та підтримувати мікросервіси на Java і Spring Boot, брати участь у",
+                "проєктуванні архітектури, проводити код-рев'ю. Вимоги: досвід комерційної розробки від 5 років,",
+                "знання PostgreSQL та Kafka, вміння працювати в команді. Ми пропонуємо віддалену роботу з будь-якої",
+                "країни Європи, гнучкий графік та оплату за договором. Якщо вам це цікаво, будемо раді відгуку.");
+        String bulgarian = String.join(
+                " ",
+                "Търсим опитен Java разработчик за нашия екип, който създава платежни услуги за банки.",
+                "Какво ще правиш: ще разработваш и поддържаш микроуслуги на Java и Spring Boot, ще участваш в",
+                "проектирането на архитектурата и ще правиш преглед на кода. Изисквания: опит в разработката от",
+                "поне пет години, познаване на PostgreSQL и Kafka, умение да работиш в екип. Предлагаме работа от",
+                "разстояние, гъвкаво работно време и възможност за развитие. Ако това ти е интересно, очакваме те.");
+
+        assertThat(read("Java-разработчик", russian).values(Attribute.LANGUAGE_REQUIREMENT))
+                .containsExactly("ru");
+        assertThat(read("Java-розробник", ukrainian).values(Attribute.LANGUAGE_REQUIREMENT))
+                .as("Ukrainian is not Russian")
+                .containsExactly("uk");
+        assertThat(read("Java разработчик", bulgarian).values(Attribute.LANGUAGE_REQUIREMENT))
+                .as("nor is Bulgarian")
+                .containsExactly("bg");
+    }
+
+    @Test
+    void readsATextInEnglishAndAnotherLanguageAsNeitherAlone() {
+        String both = String.join(
+                " ",
+                "Estamos buscando uma pessoa curiosa e com muita vontade de aprender para fazer parte do nosso time de",
+                "Finanças. Essa é uma ótima oportunidade para quem quer crescer na área e ter contato com a operação.",
+                "We are looking for a curious finance intern who wants to learn with us and grow in the team. You will",
+                "support the monthly close, prepare reports for the region and work with colleagues from all of our",
+                "offices, so this is a great opportunity to learn how a finance team works in a growing company.");
+
+        assertThat(read("Estagiário de Finanças", both).values(Attribute.LANGUAGE_REQUIREMENT))
+                .isEmpty();
     }
 
     @Test

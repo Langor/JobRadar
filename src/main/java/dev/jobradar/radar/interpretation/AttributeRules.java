@@ -14,9 +14,11 @@ public record AttributeRules(
         List<Place> places,
         List<CountryNames> countries,
         List<Region> regions,
+        RemoteScopeCues remoteScopeCues,
         SeniorityRules seniority,
         List<FamilyWords> roleFamilies,
         List<String> engineeringWords,
+        List<String> softwareTitles,
         List<StackWords> roleStacks,
         List<RoleStack> frontendStacks,
         DescriptionStack descriptionStack,
@@ -35,9 +37,11 @@ public record AttributeRules(
         });
         countries = List.copyOf(countries);
         regions = List.copyOf(regions);
+        Objects.requireNonNull(remoteScopeCues, "remote-scope-cues");
         Objects.requireNonNull(seniority, "seniority");
         roleFamilies = List.copyOf(roleFamilies);
         engineeringWords = List.copyOf(folded(engineeringWords));
+        softwareTitles = List.copyOf(folded(softwareTitles));
         roleStacks = List.copyOf(roleStacks);
         frontendStacks = List.copyOf(frontendStacks);
         Objects.requireNonNull(descriptionStack, "description-stack");
@@ -80,6 +84,35 @@ public record AttributeRules(
                     ? List.of()
                     : List.copyOf(countries.stream().map(Names::requireCountry).toList());
             names = List.copyOf(folded(names));
+        }
+    }
+
+    /**
+     * The words beside which a region or country in a description says where a remote posting may be taken from.
+     *
+     * @param before words right before the place, such as "remote from" or "based in"
+     * @param after words right after it, such as "only"
+     * @param countries names of countries read only beside these words and only as written, being ordinary words in
+     *     lower case
+     */
+    public record RemoteScopeCues(List<String> before, List<String> after, List<WrittenCountryNames> countries) {
+
+        public RemoteScopeCues {
+            before = List.copyOf(folded(before));
+            after = List.copyOf(folded(after));
+            countries = countries == null ? List.of() : List.copyOf(countries);
+        }
+    }
+
+    /** A country's names matched as written, such as "US", which in lower case is a pronoun. */
+    public record WrittenCountryNames(String code, List<String> names) {
+
+        public WrittenCountryNames {
+            Names.requireCountry(code);
+            if (names == null || names.isEmpty() || names.stream().anyMatch(name -> name == null || name.isBlank())) {
+                throw new IllegalArgumentException("Country " + code + " needs names that are not blank");
+            }
+            names = List.copyOf(names.stream().map(String::strip).toList());
         }
     }
 
@@ -171,7 +204,8 @@ public record AttributeRules(
 
     /**
      * When a posting, with no stack in the title, asks for the skills of one stack clearly enough to read it from:
-     * at least this many different skills of it, and this many times as many as of any other.
+     * at least this many different skills of it, and this many times as many as of any other. A stack whose skills
+     * are the only ones a posting names is read from any number of them, since several stacks have one skill only.
      */
     public record DescriptionStack(int minimumSkills, int dominance) {
 
@@ -311,7 +345,8 @@ public record AttributeRules(
      * @param share the least share of the leading language
      * @param lead how much more the leading language must have than the next, as a percentage of the next's share
      * @param partlyEnglish a text with this share of English function words is at least partly English, and so not
-     *     written in another language alone
+     *     written in another language alone; an English text with this share of another language's is not English
+     *     alone either
      */
     public record WrittenIn(int minimumWords, int share, int lead, int partlyEnglish, List<FunctionWords> languages) {
 
