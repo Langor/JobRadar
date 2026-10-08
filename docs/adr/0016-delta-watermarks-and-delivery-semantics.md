@@ -143,3 +143,26 @@ reports directory, which keeps the latest fourteen of each. The files are part o
 leaves the digest queued, and the next attempt sends its message again (at least once, as before).
 
 No notice is sent when a delivered vacancy goes. The owner has applied by then, or never meant to.
+
+## Addendum, 2026-10-08: a high score vouches for an unknown role or stack
+
+"Needs a look" was where every vacancy went that had an unknown attribute an exclusion reads — level, role family,
+role stack — and it had grown to three times the matches: 164 against 55 in the Bucharest intent of run 10, 106 against
+30 in the remote one. The owner's rule: getting into the main selection comes first, and a look is for the hardest cases.
+
+- **An unknown level asks for no look**, and costs no points: a vacancy is not set apart for a level it does not state.
+  Lead roles are kept with a small penalty in the owner's profiles; principal ones keep theirs.
+- **An unknown role or stack is a match from a score the intent names** (`unknown-matches-from` in `intents.yml`,
+  `person.intent.unknown_matches_from`, V12), and asks for a look below it; with none, it always asks, as before. The
+  owner's intents name 10. Such a match says what it is a match without: "*stack ?*" beside its title in the table, a
+  line on its card, and the reason in the digest's line, so the digest and the report still place it alike.
+- **Where a vacancy is still always asks for a look**, whatever its score: an unknown country, a remote vacancy open to
+  no one stated, and for an intent that wants nothing but remote work an unknown arrangement — a posting in Iasi that says
+  nothing of remote work is most likely an office one, and a score says nothing of that.
+
+Unknown still never excludes (invariant 4): the setting only decides which of two shown sections a vacancy is in. With
+the attribute rules of the same day (ADR-0018 addendum), on run 10's archive, the Bucharest intent went from 55 matches
+and 164 to look at to 90 and 48, the remote one from 30 and 106 to 48 and 52; no match of run 10 was lost. Of what moved
+out of "needs a look", 35 and 18 are matches, 29 and 9 are listed without a date (copies whose only unknown was their
+level), and the rest is excluded by a role or stack now read — civil and security engineers, Python and Go roles — or
+placed out of the remote intent by the reach its description states.
