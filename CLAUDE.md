@@ -191,6 +191,13 @@ Worth knowing before the first change:
   vacancies through `radar.report.Findings`, the report's own rules, so the two cannot disagree (ADR-0016).
 - Some boards send UTF-8 that was once read as Latin-1 ("telecomunicaÈii"); `Mojibake.repaired` restores text that
   reads back as UTF-8 whole and leaves anything else alone.
+- **A sitemap board counts the posting pages it could not read** (ADR-0021 addendum of 2026-10-08): the listing carries
+  `UnreadPages`, each page that described no posting with its reason, the page's address taken out so alike failures
+  share one. A run logs a warning per board, Coverage shows the outcome and a "Pages unread" column, and the report's
+  notes count the boards read only in part. A board still fails only when no page reads, and then names the first page
+  and its reason. A count above zero is a partial failure to look into: on Erste it hid 45 unread pages for weeks.
+- The microdata reader takes a property repeated with the same value as one value: some pages render the title once
+  for the desktop layout and once for the mobile one, and as two values it read as no title at all.
 - The reports directory keeps the latest fourteen reports (`jobradar.report.keep`); retention touches only files named
   the way `Reports` names them.
 - **One position in several sources is one vacancy group** (ADR-0004 addendum of 2026-10-05). `radar.posting.Linking`
