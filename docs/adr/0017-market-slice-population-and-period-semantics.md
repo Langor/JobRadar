@@ -66,3 +66,11 @@ Negative, accepted:
 - A third versioned rule set to maintain, on top of the dictionary, normalisation rules and profiles.
 - Flow answers "what is being asked for now" but not "what is out there in total"; the stock mode exists
   for the second question and users have to know which one they are reading. The report labels it.
+
+## Addendum, 2026-10-08: lead roles and Russian postings
+
+The owner widened what the gate counts: lead roles join middle and senior, and postings written in Russian join those
+in English, since the owner works in either (`rules/market-gate.yml`). Principal and architect roles stay out. A posting
+written in two languages, English or Russian one of them, reads as written in neither alone (ADR-0018 addendum of
+2026-10-08) and passes as unknown, as before. Nothing computes a slice yet, so no figure changes; the gate's version
+does, and every slice will name it.

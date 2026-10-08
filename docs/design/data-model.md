@@ -255,7 +255,9 @@ languages), `profile_version_id`, `freshness_days`,
 from day one: Bucharest onsite or hybrid, and remote from Romania (ADR-0015). `yields_to_intent_id` names another intent
 of the same person — the reference is over `(id, person_id)` — that has priority in its cities: a vacancy there that is
 not stated remote is that intent's alone. It never names the intent itself, and removing the intent it names sets it
-null (ADR-0015 addendum of 2026-10-05).
+null (ADR-0015 addendum of 2026-10-05). `unknown_matches_from` (V12, nullable) is the score from which a vacancy whose
+role or stack is unknown is shown among the intent's matches rather than asking for a look; null sends every such
+vacancy to a look (ADR-0016 addendum of 2026-10-08).
 
 **`person.intent_board`** — `intent_id`, `board_id`, `mode` (`included` / `excluded`): explicit
 overrides on top of scope matching.

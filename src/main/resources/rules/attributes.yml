@@ -166,7 +166,8 @@ places:
 # Countries named by more than their English name. Other countries are known by their English names and their
 # three-letter codes; two letters alone are too often a state or a region to be read as a country.
 countries:
-  - { code: RO, names: [romania, rou, ro, rom] }
+  - { code: RO, names: [romania, rou, ro, rom, румыния, румынии] }
+  - { code: RS, names: [сербия, сербии] }
   # Names the platform's English list does not give, and regions that name their country unambiguously.
   - { code: CZ, names: [czech republic, czechia, cesko, ceska republika] }
   - { code: SK, names: [slovenska republika] }
@@ -186,10 +187,30 @@ countries:
   - { code: HU, names: [magyarorszag] }
   - { code: AE, names: [uae] }
 
-# Where a remote vacancy may be taken from, as postings phrase it, and the countries each phrase opens it to.
+# Where a remote vacancy may be taken from, as postings phrase it, and the countries each phrase opens it to. A region
+# that opens nothing to the owner's countries lists none.
 regions:
-  - { key: worldwide, open-to-all: true, names: [worldwide, anywhere, anywhere in the world, global, globally, world] }
-  - { key: europe, countries: [RO], names: [europe, european union, eu, emea, eea, cet, cee, eastern europe, central europe, central and eastern europe, european time zones, europe/africa] }
+  - { key: worldwide, open-to-all: true, names: [worldwide, anywhere, anywhere in the world, global, globally, world, любой точки мира, любой страны] }
+  - { key: europe, countries: [RO], names: [europe, european union, eu, emea, eea, cet, cee, eastern europe, central europe, central and eastern europe, european time zones, europe/africa, европа, европы, европе, ес, евросоюз, евросоюза] }
+  - { key: latam, names: [latam, latin america, south america, central america] }
+  - { key: north-america, names: [north america, americas] }
+  - { key: apac, names: [apac, asia pacific, asia] }
+
+# A region or country in a description says where a remote posting may be taken from only beside these words
+# (ADR-0018 addendum of 2026-10-08): "remote from LATAM", "based in the US", "EU only", but not "headquartered in the
+# US". The board's "Worldwide" yields to them; a board and a description naming places with nothing in common are
+# unknown.
+remote-scope-cues:
+  # Words about the candidate or the role, never a bare "based in": "staff based in the U.S." says where the team is.
+  before: [remote from, remote within, remote in, remotely from, remote and based in, work from anywhere in, anywhere in, only in, must be in, must be based in, must be located in, must reside in, must live in, you are based in, you're based in, you are located in, role is based in, position is based in, candidates based in, candidates located in, candidates residing in, candidates from, applicants based in, applicants located in, applicants from, residents of, citizens of, eligible to work in, authorized to work in, authorised to work in, legally authorized to work in, удаленно из, удаленная работа из, кандидаты из]
+  # Not "based": "US-based clients" says who the clients are.
+  after: [only, residents, citizens]
+  # A sentence with one of these speaks of who may not apply, or must move: "candidates located in Russia will need to
+  # relocate", "residing in the Netherlands are excluded from the check". Its places say nothing of the reach.
+  not-reach: [excluded, exclude, except, excepting, relocate, relocation, not eligible, ineligible, cannot, unable, not able, not open, not available, outside of, other than]
+  # Names read only as written, and only beside these words: "us" is a pronoun, "US only" a country.
+  countries:
+    - { code: US, names: [US, U.S] }
 
 # Seniority from the title (ADR-0018 §6). A title that names two levels is unknown, except where one reads as a
 # grade of the other: a senior architect is an architect, a senior lead is a lead.
@@ -223,24 +244,28 @@ seniority:
     - { from: 0, to: 1, level: junior }
     - { from: 2, to: 4, level: mid }
     - { from: 5, to: 20, level: senior }
-  experience-words: [experience, experienced, experienta, expertise]
+  experience-words: [experience, experienced, experienta, expertise, опыт, опыта, опытом]
 
 # Role families from the title, checked in this order: the first that matches wins, so a "Data Engineer (Java)" is
 # data and a "DevOps Engineer (Java, Spring)" is devops. A title with none of these but a backend language is backend;
-# a title that is not an engineering role at all is other.
+# a title that is not an engineering role at all is other. Engineers of buildings, machines and security are other
+# too: "engineer" alone does not make a software role (ADR-0018 addendum of 2026-10-08).
 role-families:
   - { family: fullstack, words: [full stack, full-stack, fullstack] }
   - { family: backend, words: [backend, back-end, back end, server side, server-side, api developer, middleware] }
   - { family: frontend, words: [frontend, front-end, front end, ui developer, ui engineer, web developer] }
   - { family: mobile, words: [android, ios, mobile, flutter, react native] }
-  - { family: qa, words: [qa, aqa, quality assurance, test engineer, tester, testing, sdet, test automation, automation tester] }
-  - { family: devops, words: [devops, dev ops, sre, site reliability, platform engineer, cloud engineer, infrastructure, systems engineer, system engineer, network engineer, database administrator, dba] }
-  - { family: data, words: [data engineer, data scientist, data analyst, data architect, machine learning, ml engineer, ai engineer, bi developer, business intelligence, analytics, etl, big data] }
+  - { family: qa, words: [qa, aqa, quality assurance, quality engineer, test engineer, engineer in test, tester, testing, sdet, test automation, automation tester] }
+  - { family: devops, words: [devops, dev ops, devsecops, sre, site reliability, platform engineer, cloud engineer, infrastructure, systems engineer, system engineer, network engineer, database administrator, dba, security operations] }
+  - { family: data, words: [data engineer, data engineering, data scientist, data science, data analyst, data architect, machine learning, ml engineer, ai engineer, bi developer, business intelligence, analytics, etl, big data] }
   - { family: support, words: [support, helpdesk, help desk, service desk, application support, production support] }
   - { family: management, words: [manager, head of, director, vp, product owner, scrum master, delivery lead, chief] }
-  - { family: other, words: [business analyst, functional analyst, designer, ux, recruiter, sales, account executive, marketing, accountant, lawyer, legal, talent acquisition, customer success, sap, salesforce, servicenow] }
+  - { family: other, words: [business analyst, functional analyst, designer, ux, recruiter, sales, account executive, marketing, accountant, lawyer, legal, talent acquisition, customer success, sap, salesforce, servicenow, business developer, requirements engineer, security engineer, cybersecurity, cyber security, information security, soar, civil engineer, structural, mechanical, electrical, hvac, plumbing, hardware, electronics, semiconductor, substation, process engineer, process engineering, industrial engineering, maintenance engineer, supplier quality, continuous improvement] }
 # The nouns of a software engineering title. A title with none of them, and no stack, is another kind of role.
 engineering-words: [developer, engineer, engineering, programmer, architect, devops, sre, tester, qa, sdet, coder, software, programare, dezvoltator]
+# Titles of a software engineer that name no family: backend, unless the posting is built in a frontend stack (the
+# owner's decision of 2026-10-08). A bare "Engineer" or "Developer" is not one of them: a business developer sells.
+software-titles: [software engineer, software developer, software development engineer, software engineering, sde, programmer, application developer, applications developer, inginer software, dezvoltator software]
 
 # Role stacks: the language family a role is built in. From the title's words with high confidence; otherwise from
 # the skills of the dictionary category each names, when the posting asks for one stack's skills clearly more than
@@ -277,15 +302,15 @@ work-arrangements:
     - { value: in office, arrangement: onsite }
   # In the title or a location, such as "Remote Romania".
   place-words:
-    - { arrangement: remote, words: [remote, work from home, wfh] }
-    - { arrangement: hybrid, words: [hybrid] }
+    - { arrangement: remote, words: [remote, work from home, wfh, удаленно, удаленка] }
+    - { arrangement: hybrid, words: [hybrid, гибрид] }
     - { arrangement: onsite, words: [on-site, onsite, on site] }
   # In the description: weaker, low confidence. "Hybrid or remote" offers both, so it is read as both, and so as
-  # neither.
+  # neither. Russian postings say it in their own words (the owner's decision of 2026-10-08).
   description-phrases:
-    - { arrangement: remote, words: [fully remote, 100% remote, remote-first, remote first, work remotely, remote position, remote role, remote job, hybrid or remote, remote or hybrid] }
-    - { arrangement: hybrid, words: [hybrid, hybrid work, hybrid model, hybrid working, days in the office, days from the office] }
-    - { arrangement: onsite, words: [on-site, onsite, office-based, office based, from our office, in the office five days, 5 days in the office] }
+    - { arrangement: remote, words: [fully remote, 100% remote, remote-first, remote first, work remotely, remote position, remote role, remote job, hybrid or remote, remote or hybrid, удаленно, удаленная работа, удаленную работу, удаленный формат, полностью удаленно] }
+    - { arrangement: hybrid, words: [hybrid, hybrid work, hybrid model, hybrid working, days in the office, days from the office, гибридный формат, гибридный график, гибрид] }
+    - { arrangement: onsite, words: [on-site, onsite, office-based, office based, from our office, in the office five days, 5 days in the office, работа в офисе] }
   # Phrases of a description that use the words of an arrangement for something else, read as if absent.
   not-arrangements: [hybrid cloud, hybrid clouds, hybrid delivery, hybrid operating model, hybrid analytics, hybrid infrastructure, hybrid integration, hybrid architecture, hybrid app, hybrid apps, hybrid mobile, apigee hybrid, on-site installation, on-site installations, on-site support, on-site deployment, on-site deployments]
   # Which wins, first to last (ADR-0018 addendum of 2026-10-05). A title says the arrangement of this posting; an
@@ -352,27 +377,36 @@ languages:
   required-after: [speaker, speaking, is required, is a must, required, mandatory, is mandatory, is essential, essential, c1, c2, b2, language skills, proficiency, fluency]
   optional: [nice to have, is a plus, a plus, an advantage, is an advantage, would be an advantage, beneficial, preferred, desirable, bonus, appreciated]
 
-# The language a posting is written in (ADR-0018 addendum of 2026-10-02): the language whose commonest function words
-# make the largest share of its description's words. A posting written in a language requires it, as a Czech text is
-# for Czech speakers. Too short, too close between two languages, or partly English is unknown, which never excludes.
-# Shares are whole percentages; the lists were tuned on the six thousand descriptions of the archive.
+# The language a posting is written in (ADR-0018 addenda of 2026-10-02 and 2026-10-08): the language whose commonest
+# function words make the largest share of its description's words. A word several languages use counts for each of
+# them, split between them, so "de" adds a third to Romanian, Spanish and Portuguese alike. A posting written in a
+# language requires it, as a Czech text is for Czech speakers. Too short, too close between two languages, or partly
+# English is unknown, which never excludes. Shares are whole percentages, tuned on the archive's descriptions.
+# Ukrainian, Bulgarian and Serbian are listed beside Russian so that a text in them is not read as Russian. A text with
+# the partly share of English or Russian — counted by the words only they use — and of another language is in both,
+# either way round, and so in neither alone: a bilingual posting is not set apart for its other language, and only a
+# requirement it states is (the owner's decision of 2026-10-08).
 written-in:
   minimum-words: 40
-  share: 8
+  share: 6
   lead: 130
-  partly-english: 5
+  partly: 5
+  partly-in: [en, ru]
   languages:
-    - { code: en, words: [the, and, of, to, with, for, you, will, our, are, we, your, be, on, as, an, this, that, have, or, from, by, can, at] }
-    - { code: ro, words: [si, cu, pentru, care, este, sunt, sa, din, pe, ale, sau, mai, vei, noastre, nostru, echipa, experienta, cunostinte, ce, un, o, al, lucru] }
-    - { code: de, words: [und, der, die, das, mit, fur, ist, wir, sie, zu, ein, eine, den, von, auf, ihre, bei, nicht, oder, dich, du, deine, uns] }
-    - { code: fr, words: [et, le, les, des, du, une, pour, avec, vous, nous, est, dans, sur, au, aux, qui, votre, vos, notre, nos, sont] }
-    # Spanish's most frequent words (de, en, la, un) are Romanian's, French's and Portuguese's too; these are its own.
-    - { code: es, words: [el, los, las, y, para, con, una, por, que, del, se, nuestro, nuestra, tu, como, su, sus, lo, muy, pero, este, esta, estamos, buscamos, ofrecemos, equipo, experiencia, conocimientos, desarrollo, trabajo, requisitos, puesto] }
-    - { code: it, words: [il, gli, che, per, con, una, sono, della, del, delle, nel, di, la, le, dei, alla] }
-    - { code: pt, words: [os, para, com, uma, que, nao, da, do, das, dos, em, voce, sua, seu, nossa, nosso] }
-    - { code: nl, words: [het, een, en, van, voor, met, je, zijn, wij, ons, op, te, die, niet, bij, jouw, naar] }
-    - { code: pl, words: [i, w, z, na, sie, do, dla, jest, oraz, nie, ze, lub, jako, oferujemy, twoje, bedziesz, pracy] }
-    - { code: cs, words: [v, se, na, je, pro, s, z, do, jako, ktere, ve, nebo, jsou, byt, ze, nasi, vam, budete, mate] }
-    - { code: sk, words: [v, sa, na, je, pre, s, z, do, ako, ktore, alebo, su, byt, nasej, vam, budete, mate] }
-    - { code: hu, words: [az, es, hogy, nem, egy, van, meg, vagy, ezt, mint, valamint, szamara] }
-    - { code: tr, words: [ve, bir, ile, icin, olarak, bu, da, olan, gibi, veya] }
+    - { code: en, words: [the, and, of, to, with, for, you, will, our, are, we, your, be, on, as, an, this, that, have, or, from, by, can, at, a, in, is, it, all, us, who, which, their, more, not] }
+    - { code: ro, words: [si, cu, pentru, care, este, sunt, sa, din, pe, ale, sau, mai, vei, noastre, nostru, echipa, experienta, cunostinte, ce, un, o, al, lucru, de, la, in, a, nu, iar, prin, vor, fi, ne, oferim, cautam, cerinte] }
+    - { code: de, words: [und, der, die, das, mit, fur, ist, wir, sie, zu, ein, eine, den, von, auf, ihre, bei, nicht, oder, dich, du, deine, uns, in, im, sind, wird, werden, als, auch, an, des, dem, zur, zum, uber, unsere, unser, bieten] }
+    - { code: fr, words: [et, le, les, des, du, une, pour, avec, vous, nous, est, dans, sur, au, aux, qui, votre, vos, notre, nos, sont, de, la, en, a, un, ce, il, pas, par, plus, poste, equipe] }
+    - { code: es, words: [el, los, las, y, para, con, una, por, que, del, se, nuestro, nuestra, tu, como, su, sus, lo, muy, pero, este, esta, estamos, buscamos, ofrecemos, equipo, experiencia, conocimientos, desarrollo, trabajo, requisitos, puesto, de, la, en, a, un, es, al, o] }
+    - { code: it, words: [il, gli, che, per, con, una, sono, della, del, delle, nel, di, la, le, dei, alla, in, a, un, e, si, nostro, nostra, ti, lavoro, esperienza, offriamo, cerchiamo] }
+    - { code: pt, words: [os, para, com, uma, que, nao, da, do, das, dos, em, voce, sua, seu, nossa, nosso, de, a, o, e, um, no, na, se, ao, por, mais, como, trabalho, experiencia, equipe, oferecemos] }
+    - { code: nl, words: [het, een, en, van, voor, met, je, zijn, wij, ons, op, te, die, niet, bij, jouw, naar, de, in, is, wordt, worden, ook, als, aan, bent, werk, jij] }
+    - { code: pl, words: [i, w, z, na, sie, do, dla, jest, oraz, nie, ze, lub, jako, oferujemy, twoje, bedziesz, pracy, a, o, po, od, przez, sa, nasz, nasza, zespol, doswiadczenie, wymagania] }
+    - { code: cs, words: [v, se, na, je, pro, s, z, do, jako, ktere, ve, nebo, jsou, byt, ze, nasi, vam, budete, mate, a, i, o, k, po, prace, nas] }
+    - { code: sk, words: [v, sa, na, je, pre, s, z, do, ako, ktore, alebo, su, byt, nasej, vam, budete, mate, a, i, o, k, po, prace, nas] }
+    - { code: hu, words: [az, es, hogy, nem, egy, van, meg, vagy, ezt, mint, valamint, szamara, a, is, el, lesz, csapat, munka] }
+    - { code: tr, words: [ve, bir, ile, icin, olarak, bu, da, olan, gibi, veya, de, en, cok, ekip, deneyim] }
+    - { code: ru, words: [и, в, на, с, по, для, не, что, мы, вы, от, к, из, о, это, как, а, или, у, будет, будете, наш, наша, наши, нашей, наших, вас, ваш, ваши, работы, работа, опыт, опыта, задачи, требования, команда, команды, команде, также, который, которые, если, только, при, до, предлагаем, ищем, знание, условия, разработки] }
+    - { code: uk, words: [і, та, в, у, на, з, із, для, не, що, ми, ви, від, до, як, або, це, буде, наш, наша, наші, роботи, досвід, вимоги, команда, команди, також, який, які, якщо, пропонуємо, шукаємо, знання, умови] }
+    - { code: bg, words: [и, в, на, с, за, да, се, от, че, ще, или, като, по, не, са, е, към, при, нашия, нашата, екип, опит, работа, предлагаме, търсим, изисквания, условия] }
+    - { code: sr, words: [и, у, на, са, за, да, се, од, је, су, или, као, по, не, ће, кроз, наш, наша, тим, искуство, рад, нудимо, тражимо, захтеви] }

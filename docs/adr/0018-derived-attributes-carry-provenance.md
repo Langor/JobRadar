@@ -174,3 +174,48 @@ as English alone. Nothing is read as English or Russian that was not.
 The owner's measure for language detection, stated that day: an English or Russian posting not read as such, or another
 read as English or Russian, is the error that matters; a posting in another language left unread is not. Counting a
 word shared by several languages for each of them, split between them, is the next step (docs/design/deferred.md).
+## Addendum, 2026-10-08: calibration for what the owner needs to see
+
+The owner's rule for package 9: getting into the main selection comes first; a vacancy whose role, stack or level is
+read with low confidence, or not at all, is a match when its score is high, and "needs a look" keeps only the hardest
+cases (the placement is ADR-0016's addendum of the same day). Of the 164 vacancies the Bucharest intent asked a look at
+under run 10's rules, 111 had an unknown role and 114 an unknown stack — half of them not software at all (civil,
+structural and HVAC engineers, security and requirements engineers) — and 87 an unknown level, 30 of them copies with no
+description. The rules now read:
+
+- **A software engineer's title is backend.** A title that names a software engineer and no family — "Software
+  Engineer", "Software Development Engineer II", "Programmer" (`software-titles`) — is backend, unless the posting is
+  plainly built in a frontend stack. A bare "Engineer" or "Developer" is not one: a business developer sells. Engineers of
+  buildings, machines, hardware and security, and requirements engineers, are `other`; DevSecOps is `devops`.
+- **The only stack a posting names is its stack.** The `go`, `cpp`, `php`, `ruby` and `scala` categories hold one skill
+  each and could never reach the minimum of two, so a posting naming Python and Go was unknown forever. A stack whose
+  skills are the only ones a posting names is now its stack, low confidence, however few; several stacks still need the
+  minimum and a clear lead. A role family is read from the description by the same rule, but frontend only by the strict
+  one, since it excludes.
+- **Years in Russian.** "Опыт … от 3 до 5 лет" reads as the years an English sentence does; the levels by years were
+  already the owner's (from two to four mid, from five senior).
+- **Words shared by languages are split between them.** A word several written-in lists hold counts for each, divided
+  among them, so the lists hold the shared words again (de, la, a, in, и, на). The share a language needs fell from 8% to
+  6%, measured on the archive. Russian is listed with Ukrainian, Bulgarian and Serbian beside it, so none of them is read
+  as Russian: the archive's Bulgarian postings read as Bulgarian, its Ukrainian one as Ukrainian.
+- **A bilingual posting is set apart for neither language** (the owner's decision of the same day). A text partly in
+  English or Russian — 5% of its words, counted by the words only they use — and partly in another is written in neither
+  alone, either way round; only a requirement it states excludes. Counting by their own words keeps a Bulgarian text from
+  being partly Russian for "и" and "на"; a lower share took Spanish and French postings with a few English terms for
+  bilingual ones.
+- **A remote posting's reach is read from its description**, beside words about the candidate or the role: "remote from
+  LATAM", "must be based in Romania", "US only", "candidates located in", "authorized to work in", "удаленно из Европы".
+  Never a bare "based in" — "staff based in the U.S.", "UK/US based clients" — never in a sentence about who may not
+  apply or must move ("will need to relocate", "are excluded from"), and never as an aside in brackets ("401k match (US
+  only)"); the first rebuild lost three good matches to each of the first kinds. "US" is read only as written. The
+  description's reach replaces a board's "Worldwide" or its silence; a country among the locations is where the employer
+  sits, so the description adds to it; a board and a description naming places with nothing in common are unknown, and
+  the vacancy asks for a look. New regions `latam`, `north-america` and `apac` open nothing to Romania.
+- **Russian words** for the work arrangement (удаленно, гибридный формат, работа в офисе), Europe, Romania and Serbia,
+  so a Serbian employer's posting open to the EU reads as one.
+
+Against run 10's rules, on the same archive, over 7,386 active postings with a description: no English posting is read
+as another language and none in another language as English or Russian; 24 postings in English and another language are
+no longer read as English alone, 4 English ones are read for the first time, 9 Czech ones gain their language and 8
+lose it. Of the 37 active postings whose description now sets or doubts the reach, the two software roles narrowed away
+from Romania say "remote and based in Latin America" and "must be authorized to work in the United States".

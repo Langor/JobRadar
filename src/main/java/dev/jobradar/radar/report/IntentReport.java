@@ -32,10 +32,10 @@ record IntentReport(
         List<Placed> gone,
         Optional<RunId> reviewedUpTo) {
 
-    // The attributes an exclusion reads: unknown in one of them asks for a look. The work arrangement joins them only
-    // for an intent that wants nothing but remote work; for one that takes an office in its city, a posting in that
-    // city is wanted whatever its arrangement turns out to be.
-    private static final List<String> DECISIVE = List.of("seniority", "role_family", "role_stack");
+    // The attributes an exclusion reads that decide what a vacancy is: unknown in one of them asks for a look, unless
+    // the score says the vacancy is plainly worth reading (ADR-0016 addendum of 2026-10-08). An unknown level asks for
+    // nothing: a vacancy is not set apart for a level it does not state.
+    private static final List<String> DECISIVE = List.of("role_family", "role_stack");
 
     IntentReport {
         Objects.requireNonNull(intent, "intent");
@@ -171,30 +171,37 @@ record IntentReport(
                     Section.EXCLUDED,
                     new Placed(vacancy, score, List.of(score.exclusion().get()), isNew));
         }
-        List<String> reasons = new ArrayList<>(place.unknown());
-        List<String> decisive = new ArrayList<>(DECISIVE);
-        if (remoteOnly(intent)) {
-            decisive.add("work_arrangement");
+        // Where a vacancy is, and for an intent that wants nothing but remote work whether it is remote, decide whether
+        // it is the intent's at all, so no score settles them; what it is — its role and stack — a high score does.
+        List<String> unsettled = new ArrayList<>(place.unknown());
+        if (remoteOnly(intent) && vacancy.attribute("work_arrangement").equals("unknown")) {
+            unsettled.add(unknown(vacancy, "work_arrangement"));
         }
-        for (String attribute : decisive) {
-            if (vacancy.attribute(attribute).equals("unknown")) {
-                reasons.add(label(attribute) + " unknown ("
-                        + vacancy.unknownBecause().getOrDefault(attribute, "nothing says") + ")");
-            }
-        }
+        List<String> unclear = DECISIVE.stream()
+                .filter(attribute -> vacancy.attribute(attribute).equals("unknown"))
+                .map(attribute -> unknown(vacancy, attribute))
+                .toList();
+        List<String> reasons = new ArrayList<>(unsettled);
+        reasons.addAll(unclear);
         Placed placed = new Placed(vacancy, score, reasons, isNew);
         if (place.abroad()) {
             return placed(Section.LOOK_ABROAD, placed);
         }
-        if (!reasons.isEmpty()) {
+        boolean worthReading = intent.unknownMatchesFrom().isPresent()
+                && score.total() >= intent.unknownMatchesFrom().getAsInt();
+        if (!unsettled.isEmpty() || (!unclear.isEmpty() && !worthReading)) {
             return placed(Section.LOOK, placed);
         }
         if (vacancy.published().isEmpty()) {
-            return placed(
-                    Section.DATE_UNKNOWN,
-                    new Placed(vacancy, score, List.of("the posting states no publication date"), isNew));
+            List<String> undated = new ArrayList<>(List.of("the posting states no publication date"));
+            undated.addAll(unclear);
+            return placed(Section.DATE_UNKNOWN, new Placed(vacancy, score, undated, isNew));
         }
         return placed(Section.MATCH, placed);
+    }
+
+    private static String unknown(Vacancy vacancy, String attribute) {
+        return label(attribute) + " unknown (" + vacancy.unknownBecause().getOrDefault(attribute, "nothing says") + ")";
     }
 
     private static Placement outside(String reason) {

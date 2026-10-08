@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,7 @@ class IntentReportTest {
                         "role_stack",
                         "jvm"));
         Vacancy look = vacancy(
-                "Java Developer",
+                "Software Engineer",
                 15,
                 Map.of(
                         "country",
@@ -86,11 +87,11 @@ class IntentReportTest {
                         "work_arrangement",
                         "onsite",
                         "seniority",
-                        "unknown",
+                        "senior",
                         "role_family",
                         "backend",
                         "role_stack",
-                        "jvm"));
+                        "unknown"));
         Vacancy remote = vacancy(
                 "Senior Java Developer",
                 25,
@@ -141,9 +142,92 @@ class IntentReportTest {
         assertThat(report.matches()).extracting(placed -> placed.vacancy()).containsExactly(match);
         assertThat(report.look()).extracting(placed -> placed.vacancy()).containsExactly(look);
         assertThat(report.look().getFirst().reasons())
-                .anySatisfy(reason -> assertThat(reason).startsWith("level unknown"));
+                .anySatisfy(reason -> assertThat(reason).startsWith("stack unknown"));
         assertThat(report.excluded()).extracting(placed -> placed.vacancy()).containsExactly(frontend);
         assertThat(report.outOfScope()).containsEntry("remote", 1).containsEntry("outside RO", 1);
+    }
+
+    @Test
+    void showsAVacancyOfUnknownLevelOrHighScoreAmongTheMatches() {
+        Intents.Intent vouching = new Intents.Intent(
+                4,
+                "city-office",
+                CITY.criteria(),
+                PROFILE,
+                30,
+                SourceSelection.BY_SCOPE,
+                Optional.empty(),
+                Optional.empty(),
+                OptionalInt.of(10));
+        Map<String, String> known = Map.of(
+                "city",
+                "bucharest",
+                "country",
+                "RO",
+                "work_arrangement",
+                "hybrid",
+                "seniority",
+                "senior",
+                "role_family",
+                "backend",
+                "role_stack",
+                "jvm");
+        Map<String, String> levelUnknown = new HashMap<>(known);
+        levelUnknown.put("seniority", "unknown");
+        Map<String, String> stackUnknown = new HashMap<>(known);
+        stackUnknown.put("role_stack", "unknown");
+        Vacancy noLevel = vacancy("Java Developer", 7, levelUnknown);
+        Vacancy strong = vacancy("Software Engineer", 21, stackUnknown);
+        Vacancy weak = vacancy("Software Engineer", 4, stackUnknown);
+
+        IntentReport report = IntentReport.of(vouching, List.of(noLevel, strong, weak), NOW);
+
+        // ADR-0016 addendum of 2026-10-08: an unknown level asks for no look; an unknown stack does below the score
+        // the intent trusts, and above it the vacancy is a match that says what it is a match without.
+        assertThat(report.matches()).extracting(placed -> placed.vacancy()).containsExactly(strong, noLevel);
+        assertThat(report.matches().getFirst().reasons())
+                .singleElement()
+                .asString()
+                .startsWith("stack unknown");
+        assertThat(report.matches().getLast().reasons()).isEmpty();
+        assertThat(report.look()).extracting(placed -> placed.vacancy()).containsExactly(weak);
+        assertThat(MarkdownReport.render(new Report(NOW, "Run 9.", List.of(), List.of(report), List.of())))
+                .contains("[Software Engineer](#com-1) *new* *stack ?*")
+                .contains("**A match by its score, though:** stack unknown");
+    }
+
+    @Test
+    void asksForALookAtARemoteIntentsVacancyOfUnknownArrangementWhateverItsScore() {
+        Intents.Intent vouching = new Intents.Intent(
+                5,
+                "remote-home",
+                REMOTE.criteria(),
+                PROFILE,
+                30,
+                SourceSelection.BY_SCOPE,
+                Optional.empty(),
+                Optional.empty(),
+                OptionalInt.of(10));
+        Vacancy office = vacancy(
+                "Senior Java Developer",
+                40,
+                Map.of(
+                        "city",
+                        "iasi",
+                        "country",
+                        "RO",
+                        "work_arrangement",
+                        "unknown",
+                        "seniority",
+                        "senior",
+                        "role_family",
+                        "backend",
+                        "role_stack",
+                        "jvm"));
+
+        IntentReport report = IntentReport.of(vouching, List.of(office), NOW);
+
+        assertThat(report.look()).extracting(placed -> placed.vacancy()).containsExactly(office);
     }
 
     @Test

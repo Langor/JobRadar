@@ -139,6 +139,8 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
      *     version
      * @param yieldsTo another intent of the person that has priority: a vacancy in one of its cities that is not
      *     stated remote is that intent's, not this one's (ADR-0015 addendum of 2026-10-05)
+     * @param unknownMatchesFrom the score from which a vacancy whose role or stack is unknown is a match rather than
+     *     one that needs a look; none sends every such vacancy to a look (ADR-0016 addendum of 2026-10-08)
      */
     public record IntentEntry(
             String name,
@@ -147,7 +149,8 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
             SourceSelection sourceSelection,
             Criteria criteria,
             List<SubscriptionEntry> subscriptions,
-            String yieldsTo) {
+            String yieldsTo,
+            Integer unknownMatchesFrom) {
 
         public IntentEntry {
             Names.requireKey("An intent name", name);
@@ -172,6 +175,18 @@ public record IntentFile(PersonEntry person, List<IntentEntry> intents) {
                     throw new IllegalArgumentException("Intent " + name + " cannot yield to itself");
                 }
             }
+        }
+
+        /** An intent that sends every vacancy with an unknown role or stack to a look. */
+        public IntentEntry(
+                String name,
+                String profile,
+                int freshnessDays,
+                SourceSelection sourceSelection,
+                Criteria criteria,
+                List<SubscriptionEntry> subscriptions,
+                String yieldsTo) {
+            this(name, profile, freshnessDays, sourceSelection, criteria, subscriptions, yieldsTo, null);
         }
 
         /** An intent that yields to none. */

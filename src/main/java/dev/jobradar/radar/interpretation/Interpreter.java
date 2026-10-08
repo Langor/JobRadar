@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,9 +30,9 @@ import java.util.stream.Collectors;
  */
 public class Interpreter {
 
-    // "5+ years", "3-5 years", "5 to 7 years", "2 ani": the first number is the least asked for.
+    // "5+ years", "3-5 years", "5 to 7 years", "2 ani", "от 3 до 5 лет": the first number is the least asked for.
     private static final Pattern YEARS = Pattern.compile("(?<![\\p{L}\\p{N}])(\\d{1,2})\\s*\\+?\\s*"
-            + "(?:(?:-|–|to)\\s*\\d{1,2}\\s*\\+?\\s*)?(?:years?|yrs|ani)(?![\\p{L}\\p{N}])");
+            + "(?:(?:-|–|to|до)\\s*\\d{1,2}\\s*\\+?\\s*)?(?:years?|yrs|ani|лет|года|год)(?![\\p{L}\\p{N}])");
     private static final Pattern SENTENCES = Pattern.compile("[.;!?\\n]+");
     private static final Pattern WORDS = Pattern.compile("\\p{L}+");
     private static final Set<RoleStack> NOT_A_STACK = EnumSet.of(RoleStack.OTHER, RoleStack.UNKNOWN);
@@ -43,9 +44,16 @@ public class Interpreter {
     private final Map<String, String> countryByName = new HashMap<>();
     private final Pattern countryNames;
     private final Map<String, Pattern> regions = new LinkedHashMap<>();
+    private final Pattern scopeNames;
+    private final Pattern scopeBefore;
+    private final Pattern scopeAfter;
+    private final Pattern notReach;
+    private final Map<String, String> cuedCountryByName = new HashMap<>();
+    private final Optional<Pattern> cuedCountryNames;
     private final Map<Seniority, Pattern> levels = new EnumMap<>(Seniority.class);
     private final List<Map.Entry<RoleFamily, Pattern>> families = new ArrayList<>();
     private final Pattern engineering;
+    private final Pattern softwareTitles;
     private final Map<RoleStack, Pattern> stacks = new EnumMap<>(RoleStack.class);
     private final Map<WorkArrangement, Pattern> arrangementWords = new EnumMap<>(WorkArrangement.class);
     private final Map<WorkArrangement, Pattern> arrangementPhrases = new EnumMap<>(WorkArrangement.class);
@@ -59,6 +67,7 @@ public class Interpreter {
     private final Pattern experience;
     private final Map<RoleStack, Set<String>> stackSkills = new EnumMap<>(RoleStack.class);
     private final Map<String, Set<String>> functionWords = new LinkedHashMap<>();
+    private final Map<String, List<String>> languagesUsing = new HashMap<>();
 
     public Interpreter(AttributeRules rules, SkillDictionary dictionary) {
         this.rules = rules;
@@ -75,9 +84,25 @@ public class Interpreter {
         rules.countries().forEach(country -> country.names().forEach(name -> countryByName.put(name, country.code())));
         countryNames = Text.anyOf(countryByName.keySet());
         rules.regions().forEach(region -> regions.put(region.key(), Text.anyOf(region.names())));
+        // "remote from LATAM", "based in the US", "EU only": a place in a description speaks of the posting's reach
+        // only beside such words, never as "headquartered in the US".
+        scopeBefore =
+                Pattern.compile(Text.anyOf(rules.remoteScopeCues().before()).pattern() + "\\s+(?:the\\s+)?$");
+        notReach = Text.anyOf(rules.remoteScopeCues().notReach());
+        scopeAfter = Pattern.compile(
+                "^\\s*[-–(]?\\s*" + Text.anyOf(rules.remoteScopeCues().after()).pattern());
+        Set<String> placeNames = new LinkedHashSet<>(countryByName.keySet());
+        rules.regions().forEach(region -> placeNames.addAll(region.names()));
+        scopeNames = Text.anyOf(placeNames);
+        rules.remoteScopeCues()
+                .countries()
+                .forEach(country -> country.names().forEach(name -> cuedCountryByName.put(name, country.code())));
+        cuedCountryNames =
+                cuedCountryByName.isEmpty() ? Optional.empty() : Optional.of(Text.exactly(cuedCountryByName.keySet()));
         rules.seniority().levels().forEach(level -> levels.put(level.level(), Text.anyOf(level.words())));
         rules.roleFamilies().forEach(family -> families.add(Map.entry(family.family(), Text.anyOf(family.words()))));
         engineering = Text.anyOf(rules.engineeringWords());
+        softwareTitles = Text.anyOf(rules.softwareTitles());
         rules.roleStacks().forEach(stack -> stacks.put(stack.stack(), Text.anyOf(stack.words())));
         rules.workArrangements()
                 .placeWords()
@@ -112,6 +137,10 @@ public class Interpreter {
         rules.writtenIn()
                 .languages()
                 .forEach(language -> functionWords.put(language.code(), Set.copyOf(language.words())));
+        Map<String, List<String>> using = new HashMap<>();
+        functionWords.forEach((code, words) -> words.forEach(
+                word -> using.computeIfAbsent(word, key -> new ArrayList<>()).add(code)));
+        using.forEach((word, codes) -> languagesUsing.put(word, List.copyOf(codes)));
     }
 
     public Interpretation interpret(PostingText posting) {
@@ -125,7 +154,7 @@ public class Interpreter {
         countries(posting, locations, address, cities, derived);
         WorkArrangement arrangement = workArrangement(posting, title, locations, description, derived);
         if (arrangement == WorkArrangement.REMOTE) {
-            remoteScope(posting, title, locations, derived);
+            remoteScope(posting, title, locations, description, derived);
         }
         seniority(posting, title, description, derived);
         Map<RoleStack, Integer> described = stackSkills(mentions);
@@ -310,13 +339,88 @@ public class Interpreter {
                 .or(() -> single(arrangementWords, folded).map(Map.Entry::getKey));
     }
 
-    private void remoteScope(PostingText posting, String title, String locations, List<Derived> derived) {
+    private void remoteScope(
+            PostingText posting, String title, String locations, String description, List<Derived> derived) {
         String field = posting.field("remote_scope").map(Text::fold).orElse("");
-        Set<String> scope = new LinkedHashSet<>();
         String where = field.isEmpty() ? "title or location" : "provider field";
-        String text = field.isEmpty() ? title + " | " + locations : field;
-        // A region is kept by its name and by the countries it opens the posting to, so "EMEA" reads as open to
-        // Romania without the reader knowing what EMEA covers.
+        Set<String> stated = scopeIn(field.isEmpty() ? title + " | " + locations : field);
+        Provenance provenance = field.isEmpty() ? Provenance.TEXT_INFERENCE : Provenance.PROVIDER_FIELD;
+        Set<String> described = new LinkedHashSet<>();
+        List<String> phrases = new ArrayList<>();
+        for (Text.Found name : Text.all(scopeNames, description)) {
+            if (cued(description, name)) {
+                described.addAll(scopeIn(name.word()));
+                phrases.add(name.word());
+            }
+        }
+        // Names that are ordinary words in lower case, such as "us", count only as written: "US only".
+        String raw = posting.description();
+        cuedCountryNames.ifPresent(pattern -> Text.all(pattern, raw).stream()
+                .filter(name -> cued(raw, name))
+                .forEach(name -> {
+                    described.add(cuedCountryByName.get(name.word()));
+                    phrases.add(name.word());
+                }));
+        boolean regionStated = stated.stream().anyMatch(regions::containsKey);
+        Set<String> effective;
+        if (described.isEmpty()) {
+            effective = stated;
+        } else if (stated.isEmpty() || stated.equals(Set.of("worldwide"))) {
+            // A board that opens everything to everyone is narrowed by the posting's own words (ADR-0018 addendum of
+            // 2026-10-08): "Worldwide" beside "remote from LATAM" is LATAM.
+            effective = described;
+        } else if (field.isEmpty() && !regionStated) {
+            // A country among the locations is where the employer sits; the description says who may join from where.
+            effective = new LinkedHashSet<>(stated);
+            effective.addAll(described);
+        } else {
+            effective = new LinkedHashSet<>(stated);
+            effective.retainAll(described);
+        }
+        Set<String> written = new HashSet<>();
+        for (String value : stated) {
+            once(
+                    derived,
+                    written,
+                    new Derived(
+                            Attribute.REMOTE_SCOPE,
+                            value,
+                            provenance,
+                            true,
+                            Map.of("in", where),
+                            effective.contains(value)));
+        }
+        for (String value : described) {
+            once(
+                    derived,
+                    written,
+                    new Derived(
+                            Attribute.REMOTE_SCOPE,
+                            value,
+                            Provenance.TEXT_INFERENCE,
+                            false,
+                            Map.of("in", "description", "found", String.join("; ", phrases)),
+                            effective.contains(value)));
+        }
+        if (effective.isEmpty()) {
+            derived.add(new Derived(
+                    Attribute.REMOTE_SCOPE,
+                    Interpretation.UNKNOWN,
+                    Provenance.TEXT_INFERENCE,
+                    false,
+                    Map.of(
+                            "reason",
+                            stated.isEmpty()
+                                    ? "remote, and nothing says from where"
+                                    : "the board says " + stated + ", the description " + described),
+                    true));
+        }
+    }
+
+    // A region is kept by its name and by the countries it opens the posting to, so "EMEA" reads as open to Romania
+    // without the reader knowing what EMEA covers.
+    private Set<String> scopeIn(String text) {
+        Set<String> scope = new LinkedHashSet<>();
         for (AttributeRules.Region region : rules.regions()) {
             if (regions.get(region.key()).matcher(text).find()) {
                 scope.add(region.key());
@@ -326,18 +430,42 @@ public class Interpreter {
         for (Text.Found name : Text.all(countryNames, text)) {
             Optional.ofNullable(countryByName.get(name.word())).ifPresent(scope::add);
         }
-        Provenance provenance = field.isEmpty() ? Provenance.TEXT_INFERENCE : Provenance.PROVIDER_FIELD;
-        for (String value : scope) {
-            derived.add(new Derived(Attribute.REMOTE_SCOPE, value, provenance, true, Map.of("in", where), true));
+        return scope;
+    }
+
+    // Whether a place stands beside the words that make it the posting's reach; the text around it is folded here, so
+    // a place found in the text as written is judged alike.
+    private boolean cued(String text, Text.Found name) {
+        String before = Text.fold(text.substring(Math.max(0, name.start() - 40), name.start()) + "#");
+        String after = Text.fold("#" + text.substring(name.end(), Math.min(text.length(), name.end() + 20)));
+        String preceding = before.substring(0, before.length() - 1);
+        // "401k match (US only)" qualifies a benefit, not who may apply: a place opening a bracket is an aside.
+        boolean aside = preceding.stripTrailing().endsWith("(");
+        boolean beside = scopeBefore.matcher(preceding).find()
+                || (!aside && scopeAfter.matcher(after.substring(1)).find());
+        return beside
+                && !notReach.matcher(Text.fold(sentenceAround(text, name))).find();
+    }
+
+    private static String sentenceAround(String text, Text.Found name) {
+        Matcher ends = SENTENCES.matcher(text);
+        int start = 0;
+        int end = text.length();
+        while (ends.find()) {
+            if (ends.end() <= name.start()) {
+                start = ends.end();
+            } else if (ends.start() >= name.end()) {
+                end = ends.start();
+                break;
+            }
         }
-        if (scope.isEmpty()) {
-            derived.add(new Derived(
-                    Attribute.REMOTE_SCOPE,
-                    Interpretation.UNKNOWN,
-                    Provenance.TEXT_INFERENCE,
-                    false,
-                    Map.of("reason", "remote, and nothing says from where"),
-                    true));
+        return text.substring(start, end);
+    }
+
+    // One row per value and provenance, as radar.attribute keeps them; an effective one is not shadowed.
+    private static void once(List<Derived> derived, Set<String> written, Derived candidate) {
+        if (written.add(candidate.value() + "|" + candidate.provenance())) {
+            derived.add(candidate);
         }
     }
 
@@ -471,6 +599,24 @@ public class Interpreter {
                     Map.of("in", "title", "found", "stack " + titled),
                     false));
         }
+        // A software engineer whose title names no family builds the backend, unless the posting is built in a
+        // frontend stack.
+        Text.first(softwareTitles, title).ifPresent(words -> {
+            Optional<RoleStack> frontendBuilt = plainly(described).filter(rules.frontendStacks()::contains);
+            candidates.add(new Derived(
+                    Attribute.ROLE_FAMILY,
+                    lower(frontendBuilt.isPresent() ? RoleFamily.FRONTEND : RoleFamily.BACKEND),
+                    Provenance.TEXT_INFERENCE,
+                    frontendBuilt.isEmpty(),
+                    frontendBuilt.isPresent()
+                            ? Map.of(
+                                    "in",
+                                    "title and description",
+                                    "found",
+                                    words + ", mostly " + lower(frontendBuilt.get()))
+                            : Map.of("in", "title", "found", words),
+                    false));
+        });
         if (!engineering.matcher(title).find() && titled.isEmpty()) {
             candidates.add(new Derived(
                     Attribute.ROLE_FAMILY,
@@ -537,9 +683,19 @@ public class Interpreter {
         settle(Attribute.ROLE_STACK, candidates, derived);
     }
 
+    // The stack a posting is built in: the one it clearly asks for, or the only one it names at all, since several
+    // stacks have a single skill and could never reach the minimum.
+    private Optional<RoleStack> dominant(Map<RoleStack, Integer> counts) {
+        Set<RoleStack> named = counts.keySet().stream()
+                .filter(stack -> !NOT_A_STACK.contains(stack))
+                .collect(Collectors.toSet());
+        return plainly(counts)
+                .or(() -> named.size() == 1 ? Optional.of(named.iterator().next()) : Optional.empty());
+    }
+
     // The one stack a posting is clearly built in: enough of its skills, and far more than of any other. A backend
     // stack asked for enough leaves the frontend skills beside it out of the comparison.
-    private Optional<RoleStack> dominant(Map<RoleStack, Integer> counts) {
+    private Optional<RoleStack> plainly(Map<RoleStack, Integer> counts) {
         int minimum = rules.descriptionStack().minimumSkills();
         boolean backend = counts.entrySet().stream()
                 .anyMatch(entry -> !NOT_A_STACK.contains(entry.getKey())
@@ -655,7 +811,8 @@ public class Interpreter {
     private record Written(String code, String shares) {}
 
     // The language whose function words make the largest share of the text, when it leads clearly and the text is
-    // not partly English; a text too short to tell is in no language.
+    // not in two languages, English or Russian one of them; a text too short to tell is in no language. A word
+    // several languages use counts for each, split between them.
     private Optional<Written> writtenIn(String description) {
         AttributeRules.WrittenIn written = rules.writtenIn();
         List<String> words = new ArrayList<>();
@@ -666,17 +823,32 @@ public class Interpreter {
         if (words.size() < written.minimumWords()) {
             return Optional.empty();
         }
+        Map<String, Double> counted = new LinkedHashMap<>();
+        Map<String, Integer> own = new HashMap<>();
+        functionWords.keySet().forEach(code -> counted.put(code, 0.0));
+        for (String word : words) {
+            List<String> codes = languagesUsing.getOrDefault(word, List.of());
+            codes.forEach(code -> counted.merge(code, 1.0 / codes.size(), Double::sum));
+            if (codes.size() == 1) {
+                own.merge(codes.getFirst(), 1, Integer::sum);
+            }
+        }
         Map<String, Integer> percent = new LinkedHashMap<>();
-        functionWords.forEach((code, set) -> percent.put(
-                code, (int) (100 * words.stream().filter(set::contains).count() / words.size())));
+        counted.forEach((code, count) -> percent.put(code, (int) (100 * count / words.size())));
         List<Map.Entry<String, Integer>> ranked = percent.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
                 .toList();
         Map.Entry<String, Integer> top = ranked.getFirst();
         int second = ranked.size() > 1 ? ranked.get(1).getValue() : 0;
         boolean clear = top.getValue() >= written.share() && top.getValue() * 100 >= written.lead() * second;
-        boolean english = top.getKey().equals("en") || percent.getOrDefault("en", 0) < written.partlyEnglish();
-        if (!clear || !english) {
+        // English or Russian beside another language, either way round, is a text in both, and so in neither alone: a
+        // bilingual posting is not set apart for its other language (the owner's decision of 2026-10-08). Their share
+        // is counted by the words only they use, so a Bulgarian text is not partly Russian for "и" and "на".
+        boolean alone = written.partlyIn().contains(top.getKey())
+                ? second < written.partly()
+                : written.partlyIn().stream()
+                        .allMatch(code -> 100 * own.getOrDefault(code, 0) / words.size() < written.partly());
+        if (!clear || !alone) {
             return Optional.empty();
         }
         String shares = ranked.stream()

@@ -6,6 +6,7 @@ import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,7 @@ public class Intents {
     public List<Intent> all() {
         String sql = """
                 SELECT i.id, i.name, i.criteria::text AS criteria, i.profile_version_id, i.freshness_days,
-                       i.source_selection, i.last_reviewed_run_id,
+                       i.source_selection, i.last_reviewed_run_id, i.unknown_matches_from,
                        y.name AS yields_to, y.criteria::text AS yields_to_criteria
                 FROM person.intent i
                 LEFT JOIN person.intent y ON y.id = i.yields_to_intent_id
@@ -47,6 +48,8 @@ public class Intents {
                 .query((row, n) -> {
                     long reviewed = row.getLong("last_reviewed_run_id");
                     Optional<RunId> lastReviewed = row.wasNull() ? Optional.empty() : Optional.of(new RunId(reviewed));
+                    int from = row.getInt("unknown_matches_from");
+                    OptionalInt unknownMatchesFrom = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(from);
                     String yieldsTo = row.getString("yields_to");
                     Optional<Yield> yielding = yieldsTo == null
                             ? Optional.empty()
@@ -63,7 +66,8 @@ public class Intents {
                             SourceSelection.valueOf(
                                     row.getString("source_selection").toUpperCase(Locale.ROOT)),
                             lastReviewed,
-                            yielding);
+                            yielding,
+                            unknownMatchesFrom);
                 })
                 .list();
     }
@@ -95,6 +99,8 @@ public class Intents {
      *
      * @param lastReviewed the run up to which the owner has seen what the intent found; empty before the first report
      * @param yieldsTo the intent of the same person that has priority over this one in its cities
+     * @param unknownMatchesFrom the score from which a vacancy whose role or stack is unknown is a match; empty sends
+     *     every such vacancy to a look
      */
     public record Intent(
             long id,
@@ -104,7 +110,30 @@ public class Intents {
             int freshnessDays,
             SourceSelection sourceSelection,
             Optional<RunId> lastReviewed,
-            Optional<Yield> yieldsTo) {
+            Optional<Yield> yieldsTo,
+            OptionalInt unknownMatchesFrom) {
+
+        /** An intent that sends every vacancy with an unknown role or stack to a look. */
+        public Intent(
+                long id,
+                String name,
+                IntentFile.Criteria criteria,
+                RuleSetVersionId profile,
+                int freshnessDays,
+                SourceSelection sourceSelection,
+                Optional<RunId> lastReviewed,
+                Optional<Yield> yieldsTo) {
+            this(
+                    id,
+                    name,
+                    criteria,
+                    profile,
+                    freshnessDays,
+                    sourceSelection,
+                    lastReviewed,
+                    yieldsTo,
+                    OptionalInt.empty());
+        }
 
         /** An intent that yields to none. */
         public Intent(

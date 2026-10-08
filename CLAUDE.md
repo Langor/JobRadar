@@ -110,7 +110,7 @@ Worth knowing before the first change:
 - All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`, V6
   shaping all three for the configuration import, V7 the first report, V8 the presence events, V9 one subscription per
   intent and channel, V10 the names a company goes by and the intent one yields to, V11 followed sources, stated
-  identifiers and targeted checks). Migrations go in
+  identifiers and targeted checks, V12 the score from which an intent shows an unknown role or stack as a match). Migrations go in
   `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
   schema-qualified, or `ForeignKeyDirectionTest` fails.
 - Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
@@ -169,7 +169,8 @@ Worth knowing before the first change:
   test that fetches, as `SourceScanTest` does, cannot be transactional and removes the rows of its WireMock host
   afterwards, radar rows included.
 - Provider names are banned outside `radar.adapter` in comments too: say "an ATS" rather than naming one.
-- SpotBugs reads some of the application's own types as mutable from method names such as `record` or `write`,
+- SpotBugs reads some of the application's own types as mutable from method names such as `record`, `write`, `add` or
+  anything starting with `clear` (a private `clearly` did it once),
   and flags every component handed one; `config/spotbugs/exclude.xml` names those types, since its filter cannot
   match a pattern of them. A JSON mapper is held as an `ObjectWriter` or `ObjectReader`, never as the mapper.
 - `radar.interpretation` takes content and posting ids as numbers: typed ids of `radar.posting` there close a
@@ -226,6 +227,17 @@ Worth knowing before the first change:
   digest with vacancies. The HTML passes only the report's own tags (`<details>`, `<summary>`, anchors); a board's
   markup in a title is text. Keep the report's raw HTML to those tags, or extend `HtmlReport.OWN_MARKUP`.
 - **The digest is the matches**: vacancies that need a look stay in the report and are not queued.
+- **A high score vouches for an unknown role or stack** (ADR-0016 addendum of 2026-10-08): from the intent's
+  `unknown-matches-from` such a vacancy is a match marked "*stack ?*", below it a look. An unknown level asks for no look
+  at all. Where a vacancy is — country, remote reach, and for a remote-only intent the arrangement — always asks for one.
+- **Written-in counts a word shared by several languages for each, split between them** (`written-in` in
+  `attributes.yml`); Russian is read beside Ukrainian, Bulgarian and Serbian. A text partly in English or Russian,
+  counted by the words only they use, is written in neither alone. Judge any change by the owner's measure: an English or
+  Russian posting not read as such, or another read as one of them, is the error; mirror the rule in a script over the
+  archive and compare versions with SQL before committing.
+- **A remote reach is read from a description only beside words about the candidate or the role**
+  (`remote-scope-cues`): never a bare "based in", never in a sentence about who may not apply, never in brackets. Every
+  narrowing in a rebuild is worth reading: a false one removes a good remote vacancy from the intent.
 - PowerShell `Replace` on a Java file must replace whole comment paragraphs: replacing part of a Javadoc line has joined
   lines past Checkstyle's limit more than once.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
