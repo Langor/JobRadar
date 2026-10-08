@@ -15,7 +15,14 @@ class MarkdownReportTest {
                 "Run 8.",
                 List.of(),
                 List.of(),
-                List.of(new Report.Coverage("peviitor:java", "many employers", "ok partial", 297)),
+                List.of(
+                        new Report.Coverage("peviitor:java", "many employers", "ok partial", 297, 0),
+                        new Report.Coverage(
+                                "sitemap:careers.example.org",
+                                "Example",
+                                "ok full: complete; 45 of 385 posting pages described no posting",
+                                385,
+                                45)),
                 List.of(
                         new Report.Followed("www.hipo.ro", "allowed", 80, 70, 4, 0),
                         new Report.Followed("careers.employer.example.org", "blocked", 3, 0, 0, 3)),
@@ -25,6 +32,11 @@ class MarkdownReportTest {
         String markdown = MarkdownReport.render(report);
 
         assertThat(markdown)
+                .contains("| Board | Employer | Outcome | Postings | Pages unread | Shown (both intents) |")
+                .contains("| peviitor:java | many employers | ok partial | 297 |  | 0 |")
+                .contains(
+                        "| sitemap:careers.example.org | Example | ok full: complete; 45 of 385 posting pages described"
+                                + " no posting | 385 | 45 | 0 |")
                 .contains("### Pages the copies link to")
                 .contains("83 pages on 2 hosts: 70 described their copy, 4 said it is closed or may be.")
                 .contains("<details><summary>Every host (2)</summary>")

@@ -1,10 +1,12 @@
 package dev.jobradar.radar.adapter.sitemap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.radar.adapter.Archived;
 import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.ExtractionKind;
 import dev.jobradar.radar.posting.PostingDraft;
@@ -22,6 +24,18 @@ import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.Test;
 
 class SitemapAdapterTest {
+
+    private static final Board ERSTE = Archived.board(
+            "sitemap:erstegroup-careers.com",
+            "https://erstegroup-careers.com/sitemap.xml",
+            ExtractionKind.SITEMAP,
+            null,
+            null);
+
+    // The markup with the title gone, as every page of a board once read when its title came twice.
+    private static final String UNTITLED = "<html><head><script type=\"application/ld+json\">"
+            + "{\"@context\": \"https://schema.org\", \"@type\": \"JobPosting\", \"description\": \"Banking\"}"
+            + "</script></head><body></body></html>";
 
     @Test
     void listsEveryPostingAndReadsTheOnesItsPagesWereFetchedFor() {
@@ -140,6 +154,76 @@ class SitemapAdapterTest {
                     assertThat(draft.description())
                             .hasValueSatisfying(text -> assertThat(text).contains("Fluency in English"));
                 }));
+    }
+
+    @Test
+    void keepsWhyAPageDescribedNoPostingAndStillListsTheBoard() {
+        String pages = "https://erstegroup-careers.com/bcr/job/";
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        ERSTE,
+                        List.of(
+                                Archived.get(
+                                        "https://erstegroup-careers.com/sitemap.xml",
+                                        "sitemap/doubled-title-sitemap.xml",
+                                        "application/xml"),
+                                Archived.get(
+                                        pages + "Bucuresti-Corporate-Relationship-Manager/1442661433/",
+                                        "sitemap/doubled-title-posting.html",
+                                        "text/html"),
+                                Archived.getText(
+                                        pages + "Bucuresti-Corporate-Relationship-Manager/1442661533/",
+                                        UNTITLED,
+                                        "text/html"),
+                                Archived.getText(
+                                        pages + "Cluj-Corporate-Relationship-Manager/1405441333/",
+                                        "<html><body><h1>Search our jobs</h1></body></html>",
+                                        "text/html")));
+
+        // Two of three pages failing leaves the board standing, and says so: unseen, such pages once hid for weeks.
+        assertThat(listing.postings()).hasSize(3);
+        assertThat(listing.unreadPages().read()).isEqualTo(3);
+        assertThat(listing.unreadPages().pages())
+                .extracting(page -> page.address().toString())
+                .containsExactly(
+                        pages + "Bucuresti-Corporate-Relationship-Manager/1442661533/",
+                        pages + "Cluj-Corporate-Relationship-Manager/1405441333/");
+        assertThat(listing.unreadPages().reasons())
+                .containsOnlyKeys("A JobPosting without a title on the page", "the page carries no posting");
+        assertThat(listing.unreadPages().summary(1))
+                .startsWith("2 of 3 posting pages described no posting: ")
+                .endsWith("(1); 1 other reason(s)");
+    }
+
+    @Test
+    void failsABoardWhosePagesAllDescribeNothingWithTheFirstPagesReason() {
+        String pages = "https://erstegroup-careers.com/bcr/job/";
+
+        assertThatThrownBy(() -> new SchemaOrgSitemapAdapter()
+                        .parse(
+                                ERSTE,
+                                List.of(
+                                        Archived.get(
+                                                "https://erstegroup-careers.com/sitemap.xml",
+                                                "sitemap/doubled-title-sitemap.xml",
+                                                "application/xml"),
+                                        Archived.getText(
+                                                pages + "Bucuresti-Corporate-Relationship-Manager/1442661433/",
+                                                UNTITLED,
+                                                "text/html"),
+                                        Archived.getText(
+                                                pages + "Bucuresti-Corporate-Relationship-Manager/1442661533/",
+                                                UNTITLED,
+                                                "text/html"),
+                                        Archived.getText(
+                                                pages + "Cluj-Corporate-Relationship-Manager/1405441333/",
+                                                UNTITLED,
+                                                "text/html"))))
+                .isInstanceOf(UnreadableListing.class)
+                .hasMessage("None of the 3 posting pages of sitemap:erstegroup-careers.com could be read; the first, "
+                        + pages + "Bucuresti-Corporate-Relationship-Manager/1442661433/"
+                        + ": A JobPosting without a title on the page");
     }
 
     @Test

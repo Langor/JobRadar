@@ -11,8 +11,10 @@ import java.util.Optional;
  * @param outcome empty when the board was not polled, because no adapter reads it yet
  * @param postings how many postings its listing showed
  * @param detail why it failed, or what was notable
+ * @param unreadPages how many of the posting pages it read described no posting: a partial failure
  */
-public record SourceOutcome(Board board, Optional<AttemptOutcome> outcome, int postings, String detail) {
+public record SourceOutcome(
+        Board board, Optional<AttemptOutcome> outcome, int postings, String detail, int unreadPages) {
 
     public SourceOutcome {
         Objects.requireNonNull(board, "board");
@@ -21,10 +23,14 @@ public record SourceOutcome(Board board, Optional<AttemptOutcome> outcome, int p
     }
 
     static SourceOutcome notPolled(Board board) {
-        return new SourceOutcome(board, Optional.empty(), 0, "no adapter reads this board yet");
+        return new SourceOutcome(board, Optional.empty(), 0, "no adapter reads this board yet", 0);
     }
 
     static SourceOutcome of(Board board, AttemptOutcome outcome, int postings, String detail) {
-        return new SourceOutcome(board, Optional.of(outcome), postings, detail);
+        return of(board, outcome, postings, detail, 0);
+    }
+
+    static SourceOutcome of(Board board, AttemptOutcome outcome, int postings, String detail, int unreadPages) {
+        return new SourceOutcome(board, Optional.of(outcome), postings, detail, unreadPages);
     }
 }

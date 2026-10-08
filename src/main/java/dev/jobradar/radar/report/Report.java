@@ -40,8 +40,12 @@ record Report(
         this(generatedAt, origin, notes, intents, coverage, List.of(), List.of());
     }
 
-    /** How one board fared. */
-    record Coverage(String board, String employer, String outcome, int postings) {}
+    /**
+     * How one board fared.
+     *
+     * @param unreadPages the posting pages it read that described no posting
+     */
+    record Coverage(String board, String employer, String outcome, int postings, int unreadPages) {}
 
     /**
      * The pages of one host a run followed links to.

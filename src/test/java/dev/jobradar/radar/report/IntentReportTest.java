@@ -431,7 +431,7 @@ class IntentReportTest {
                 "Run 9.",
                 List.of(),
                 List.of(IntentReport.of(CITY, List.of(match), NOW)),
-                List.of(new Report.Coverage("feed:example", "Example", "ok full: complete", 1)));
+                List.of(new Report.Coverage("feed:example", "Example", "ok full: complete", 1, 0)));
 
         String markdown = MarkdownReport.render(report);
 

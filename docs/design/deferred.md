@@ -192,3 +192,9 @@ known of it.
 | The score that vouches for an unknown | `unknown-matches-from: 10` in both intents, chosen on run 10's archive: the CrowdStrike, Vodafone, UiPath and Adobe software engineers score 14 to 26, the civil and security engineers below 10 and now excluded by role | When a match by score turns out not to be the owner's kind of role, or a good one still asks for a look | ADR-0016 addendum of 2026-10-08 |
 | Russian phrases that require a language | "Знание румынского обязательно" is not read as a requirement: Russian postings are few and an unread requirement excludes nothing | When a Russian posting requiring another language reaches the matches | ADR-0018 addendum of 2026-10-08 |
 | The reach of a remote posting in other words | The cues are English and Russian; "remoto desde", "à distance depuis" and their like are not read, and their postings are mostly excluded by their language anyway | When such a posting reaches the remote matches | ADR-0018 addendum of 2026-10-08 |
+
+## Open threads from unread pages
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Postings listed for runs and never described | A sitemap board now counts the pages of a run that described no posting, but a posting whose page failed in every run since it was listed is not named anywhere: the count is per run, not per posting | When a board's "Pages unread" stays above zero for a week of runs, or a vacancy is found on a board's site that the report never showed | ADR-0021 addendum of 2026-10-08 |

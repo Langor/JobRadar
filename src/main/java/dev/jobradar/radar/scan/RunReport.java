@@ -38,7 +38,8 @@ public class RunReport {
                                         verdict.name().toLowerCase(Locale.ROOT).replace('_', ' ')
                                                 + (outcome.detail().isBlank() ? "" : ": " + outcome.detail()))
                                 .orElse(outcome.detail()),
-                        outcome.postings()))
+                        outcome.postings(),
+                        outcome.unreadPages()))
                 .toList();
         List<String> notes = new ArrayList<>();
         long failed = result.outcomes().stream()
@@ -49,6 +50,13 @@ public class RunReport {
         if (failed > 0) {
             notes.add(
                     failed + " board(s) could not be read in this run; their postings are as last seen. See Coverage.");
+        }
+        long partly = result.outcomes().stream()
+                .filter(outcome -> outcome.unreadPages() > 0)
+                .count();
+        if (partly > 0) {
+            notes.add(partly + " board(s) read pages that described no posting; those postings keep what was read"
+                    + " of them before, or stay undescribed. See Pages unread in Coverage.");
         }
         Reports.Written written = reports.write(
                 new Reports.Request(result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review));
