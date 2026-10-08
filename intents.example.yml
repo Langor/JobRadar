@@ -18,6 +18,9 @@ intents:
     profile: city-hybrid
     freshness-days: 14
     source-selection: by_scope       # by_scope polls every board whose scope fits; explicit polls a list
+    # A vacancy whose role or stack is unknown is a match from this score on, and needs a look below it; without the
+    # setting, every such vacancy needs a look. Unknown never excludes either way.
+    unknown-matches-from: 10
     criteria:
       countries: [RO]
       cities: [cluj-napoca]          # other cities still show, ranked by the profile

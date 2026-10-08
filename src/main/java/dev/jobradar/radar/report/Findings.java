@@ -65,7 +65,7 @@ public class Findings {
                         placed.score().total(),
                         vacancy.published(),
                         vacancy.firstSeenRun(),
-                        placement.section() == IntentReport.Section.LOOK ? placed.reasons() : List.of(),
+                        placement.section() == IntentReport.Section.DATE_UNKNOWN ? List.of() : placed.reasons(),
                         vacancy.changes().stream()
                                 .filter(change -> change.kind().equals("reappeared"))
                                 .map(Vacancy.Change::run)
@@ -94,7 +94,8 @@ public class Findings {
      *
      * @param posting the posting the vacancy is shown through
      * @param where its place and arrangement, as the report writes them
-     * @param unknown for one that needs a look, what is not known about it
+     * @param unknown for one that needs a look, what is not known about it; for a match, the role or stack it is a
+     *     match without
      * @param reappeared the last run in which it came back after being gone, after the run changes are read from
      * @param postings every posting of the vacancy, the one it is shown through first: one of them delivered before
      *     is the vacancy delivered before

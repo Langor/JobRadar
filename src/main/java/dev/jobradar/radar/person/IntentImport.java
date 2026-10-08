@@ -3,6 +3,7 @@ package dev.jobradar.radar.person;
 import dev.jobradar.radar.interpretation.CanonicalContent;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.person.IntentFile.IntentEntry;
+import java.sql.Types;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -236,17 +237,18 @@ public class IntentImport {
     private Change upsertIntent(long person, IntentEntry intent, RuleSetVersionId profile) {
         String upsert = """
                 INSERT INTO person.intent AS existing (person_id, name, criteria, profile_version_id, freshness_days,
-                                                       source_selection, created_at)
+                                                       source_selection, unknown_matches_from, created_at)
                 VALUES (:person, :name, CAST(:criteria AS jsonb), :profile, :freshnessDays, :sourceSelection,
-                        :createdAt)
+                        :unknownMatchesFrom, :createdAt)
                 ON CONFLICT (person_id, name) DO UPDATE
                 SET criteria = excluded.criteria, profile_version_id = excluded.profile_version_id,
-                    freshness_days = excluded.freshness_days, source_selection = excluded.source_selection
+                    freshness_days = excluded.freshness_days, source_selection = excluded.source_selection,
+                    unknown_matches_from = excluded.unknown_matches_from
                 WHERE (existing.criteria, existing.profile_version_id, existing.freshness_days,
-                       existing.source_selection)
+                       existing.source_selection, existing.unknown_matches_from)
                       IS DISTINCT FROM
                       (excluded.criteria, excluded.profile_version_id, excluded.freshness_days,
-                       excluded.source_selection)
+                       excluded.source_selection, excluded.unknown_matches_from)
                 RETURNING xmax = 0 AS inserted""";
         return jdbc.sql(upsert)
                 .param("person", person)
@@ -255,6 +257,7 @@ public class IntentImport {
                 .param("profile", profile.value())
                 .param("freshnessDays", intent.freshnessDays())
                 .param("sourceSelection", intent.sourceSelection().name().toLowerCase(Locale.ROOT))
+                .param("unknownMatchesFrom", intent.unknownMatchesFrom(), Types.INTEGER)
                 .param("createdAt", OffsetDateTime.now(clock))
                 .query((row, n) -> row.getBoolean("inserted") ? Change.INSERTED : Change.UPDATED)
                 .optional()

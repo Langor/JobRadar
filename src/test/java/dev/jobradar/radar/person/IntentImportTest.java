@@ -134,6 +134,23 @@ class IntentImportTest {
     }
 
     @Test
+    void importsTheScoreFromWhichAnUnknownRoleOrStackIsAMatch() {
+        IntentEntry vouching = new IntentEntry(
+                "bucharest-onsite", "onsite", 21, SourceSelection.BY_SCOPE, BUCHAREST, List.of(), null, 10);
+        intentImport.importFile(file(intent("bucharest-onsite", 21)), profiles);
+        assertThat(intents.all().getFirst().unknownMatchesFrom()).isEmpty();
+
+        IntentImport.Summary summary = intentImport.importFile(file(vouching), profiles);
+        String before = rowVersions();
+        IntentImport.Summary again = intentImport.importFile(file(vouching), profiles);
+
+        assertThat(summary.updated()).isEqualTo(1);
+        assertThat(intents.all().getFirst().unknownMatchesFrom()).hasValue(10);
+        assertThat(again.unchanged()).isEqualTo(1);
+        assertThat(rowVersions()).isEqualTo(before);
+    }
+
+    @Test
     void endsAYieldingTheFileNoLongerStates() {
         intentImport.importFile(file(remote("bucharest-onsite"), intent("bucharest-onsite", 21)), profiles);
 

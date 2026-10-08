@@ -85,7 +85,8 @@ final class MarkdownReport {
         changes(report);
         line("### Needs a look");
         line();
-        line("Kept because an attribute that could exclude them is unknown (invariant 4), best score first.");
+        line("Kept because an attribute that could exclude them is unknown (invariant 4) and their score does not vouch"
+                + " for them, best score first.");
         line();
         list(report.look());
         if (!report.lookAbroad().isEmpty()) {
@@ -235,7 +236,7 @@ final class MarkdownReport {
                 int number = carded.size();
                 Vacancy vacancy = entry.vacancy();
                 line("| " + number + " | " + entry.score().total() + " | [" + cell(vacancy.title()) + "](#" + anchor
-                        + "-" + number + ")" + marks(entry) + " | "
+                        + "-" + number + ")" + marks(entry) + unclear(entry) + " | "
                         + cell(vacancy.employer().orElse("—"))
                         + " | " + cell(where(vacancy)) + " | "
                         + vacancy.published().map(this::shortDay).orElse("?") + " |");
@@ -295,7 +296,21 @@ final class MarkdownReport {
         if (!same.isEmpty()) {
             line("- **Also listed as:** " + String.join(", ", same) + " (same title and employer)");
         }
+        if (!entry.reasons().isEmpty()) {
+            line("- **A match by its score, though:** " + String.join("; ", entry.reasons()));
+        }
         line();
+    }
+
+    // A match whose role or stack is unknown is one by its score (ADR-0016 addendum of 2026-10-08), and says so.
+    private static String unclear(IntentReport.Placed entry) {
+        return entry.reasons().isEmpty()
+                ? ""
+                : " *"
+                        + entry.reasons().stream()
+                                .map(reason -> reason.replaceFirst(" unknown.*$", " ?"))
+                                .collect(Collectors.joining(", "))
+                        + "*";
     }
 
     // Core and adjacent skills folded into one line each, the cap stated with them; bonuses and penalties one each.
