@@ -131,3 +131,18 @@ work: Hybrid" in its table; a "Remote work" label on a posting page now gives th
 
 **SuccessFactors addresses** — "Pune, IN" in the street address and nothing else — give the country by the code after
 the city, in that one shape; elsewhere two letters after a comma are still too often a state.
+
+## Addendum, 2026-10-08: a page that does not read is counted, not only skipped
+
+A posting page that describes no posting leaves its posting listed and undescribed, and the board fails only when no
+page read in the attempt describes one (addendum of 2026-10-01). On one board 45 of 385 pages failed that way for
+weeks — the microdata stated the title twice and read as none — and nothing showed it until a run read only those
+pages and the board failed with "the template has changed", which it had not.
+
+So the listing now carries the pages it read that described no posting, each with its reason: the parse error's
+message with the page's address taken out, so that pages failing alike share one reason, or "the page carries no
+posting" for a page without the markup, such as a redirect to the search. A run logs a warning per board with the
+count and the commonest reasons, the board's outcome in the report's Coverage says the same, a "Pages unread" column
+gives the count, and the report's notes say how many boards read only part of their pages. A board whose pages all
+fail names the first page and its reason in its error, in place of "the template has changed". A board still fails
+only when no page reads: the count makes a partial failure visible, it does not turn one into a failed board.

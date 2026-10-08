@@ -103,8 +103,12 @@ public class Reports {
                 notes,
                 parts,
                 request.boards().stream()
-                        .map(board ->
-                                new Report.Coverage(board.board(), board.employer(), board.outcome(), board.postings()))
+                        .map(board -> new Report.Coverage(
+                                board.board(),
+                                board.employer(),
+                                board.outcome(),
+                                board.postings(),
+                                board.unreadPages()))
                         .toList(),
                 data.followed(request.run()),
                 proposals());
@@ -231,6 +235,10 @@ public class Reports {
         }
     }
 
-    /** How one board fared in the run, for the coverage section. */
-    public record BoardOutcome(String board, String employer, String outcome, int postings) {}
+    /**
+     * How one board fared in the run, for the coverage section.
+     *
+     * @param unreadPages the posting pages it read that described no posting
+     */
+    public record BoardOutcome(String board, String employer, String outcome, int postings, int unreadPages) {}
 }

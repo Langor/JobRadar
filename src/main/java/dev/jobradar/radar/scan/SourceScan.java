@@ -10,6 +10,7 @@ import dev.jobradar.radar.adapter.AttemptArchive;
 import dev.jobradar.radar.adapter.BoardAdapter;
 import dev.jobradar.radar.adapter.Collected;
 import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.adapter.UnreadPages;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
 import java.time.Instant;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Component;
 public class SourceScan {
 
     private static final Logger LOG = LoggerFactory.getLogger(SourceScan.class);
+    private static final int REASONS_SHOWN = 2;
 
     private final Adapters adapters;
     private final AttemptArchive archive;
@@ -78,11 +80,15 @@ public class SourceScan {
             Instant observedAt = observedAt(exchanges);
             SourceInterpretation.Applied applied = withinCommitLimit(
                     () -> interpretation.apply(board, run, attempt.get(), observedAt, listing, unchanged));
+            if (listing.unreadPages().any()) {
+                LOG.warn("Board {}: {}", board.key(), listing.unreadPages().summary(REASONS_SHOWN));
+            }
             return SourceOutcome.of(
                     board,
                     applied.outcome(),
                     applied.postings(),
-                    listing.completeness().name().toLowerCase(Locale.ROOT));
+                    listing.completeness().name().toLowerCase(Locale.ROOT) + unread(listing.unreadPages()),
+                    listing.unreadPages().pages().size());
         } catch (UnreadableListing e) {
             LOG.warn("Board {} could not be read: {}", board.key(), e.getMessage());
             attempts.recordVerdict(run, board.source(), AttemptOutcome.PARSE_ERROR, Optional.empty());
@@ -102,14 +108,16 @@ public class SourceScan {
     public SourceOutcome replay(Board board, BoardAdapter adapter) {
         List<FetchAttempts.RecordedAttempt> recorded = attempts.recorded(board.source());
         if (recorded.isEmpty()) {
-            return new SourceOutcome(board, Optional.empty(), 0, "never read");
+            return new SourceOutcome(board, Optional.empty(), 0, "never read", 0);
         }
         int postings = 0;
         int unreadable = 0;
+        UnreadPages unreadPages = UnreadPages.NONE;
         for (FetchAttempts.RecordedAttempt attempt : recorded) {
             try {
                 Listing listing = adapter.parse(board, archive.exchanges(attempt.attempt()));
                 postings = withinCommitLimit(() -> interpretation.replay(board, attempt.run(), listing));
+                unreadPages = listing.unreadPages();
             } catch (UnreadableListing e) {
                 unreadable++;
                 LOG.warn(
@@ -124,7 +132,15 @@ public class SourceScan {
                 Optional.empty(),
                 postings,
                 "replayed " + recorded.size() + " attempt(s)"
-                        + (unreadable == 0 ? "" : ", " + unreadable + " unreadable"));
+                        + (unreadable == 0 ? "" : ", " + unreadable + " unreadable")
+                        + (unreadPages.any() ? "; in the last read: " + unreadPages.summary(REASONS_SHOWN) : ""),
+                unreadPages.pages().size());
+    }
+
+    // A partial failure stays visible beside the verdict: pages that do not read hide no vacancy from the listing,
+    // and hide their content from everything after it.
+    private static String unread(UnreadPages pages) {
+        return pages.any() ? "; " + pages.summary(REASONS_SHOWN) : "";
     }
 
     private <T> T withinCommitLimit(Supplier<T> commit) {

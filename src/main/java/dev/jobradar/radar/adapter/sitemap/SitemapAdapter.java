@@ -7,6 +7,7 @@ import dev.jobradar.radar.adapter.BoardRequests;
 import dev.jobradar.radar.adapter.Collected;
 import dev.jobradar.radar.adapter.Fetched;
 import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.adapter.UnreadPages;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.posting.PostingDraft;
@@ -41,6 +42,7 @@ abstract class SitemapAdapter implements BoardAdapter {
     private static final Logger LOG = LoggerFactory.getLogger(SitemapAdapter.class);
 
     private static final int MAX_CHILD_SITEMAPS = 60;
+    private static final String NO_POSTING = "the page carries no posting";
     // Posting pages sit under a path segment that names them; a listing page ends there, a posting goes on.
     private static final Pattern POSTING_PATH = Pattern.compile(
             "(?i)/(job|jobs|job-offers?|jobdetail|vacanc(y|ies)|positions?|locuri-de-munca|oferte?)/[^/?#]+");
@@ -135,7 +137,7 @@ abstract class SitemapAdapter implements BoardAdapter {
         }
         List<SeenPosting> seen = new ArrayList<>();
         int pagesRead = 0;
-        int pagesUnreadable = 0;
+        List<UnreadPages.UnreadPage> unread = new ArrayList<>();
         for (Map.Entry<String, Sitemap.Entry> posting : postings.entrySet()) {
             Sitemap.Entry entry = posting.getValue();
             ArchivedExchange page = byRequest.get(pageRequest(entry.location()));
@@ -147,10 +149,18 @@ abstract class SitemapAdapter implements BoardAdapter {
                 continue;
             }
             pagesRead++;
-            Optional<PostingDraft> draft = readable(page);
+            Optional<PostingDraft> draft;
+            String reason = NO_POSTING;
+            try {
+                draft = readPage(page);
+            } catch (UnreadableListing e) {
+                // One page that does not read is one posting not described; the board fails only when no page reads.
+                draft = Optional.empty();
+                reason = UnreadPages.withoutAddress(e.getMessage(), page.requested(), page.answeredBy());
+            }
             if (draft.isEmpty()) {
-                // A page that is not a posting any more, such as a redirect to the search: listed, not described.
-                pagesUnreadable++;
+                // Listed, not described; the page may also not be a posting any more, such as a redirect to the search.
+                unread.add(new UnreadPages.UnreadPage(page.requested(), reason));
                 seen.add(SeenPosting.listed(
                         posting.getKey(), listing.requireSnapshot(), listing.receivedAt(), Optional.empty()));
                 continue;
@@ -158,23 +168,19 @@ abstract class SitemapAdapter implements BoardAdapter {
             seen.add(new SeenPosting(
                     posting.getKey(), draft, page.requireSnapshot(), page.receivedAt(), entry.lastmod(), false));
         }
-        if (pagesRead >= 3 && pagesUnreadable == pagesRead) {
+        UnreadPages pages = new UnreadPages(pagesRead, unread);
+        if (pagesRead >= 3 && unread.size() == pagesRead) {
+            UnreadPages.UnreadPage first = unread.getFirst();
             throw new UnreadableListing("None of the " + pagesRead + " posting pages of " + board.key()
-                    + " could be read: the template has changed");
+                    + " could be read; the first, " + first.address() + ": " + first.reason());
         }
+        Listing read;
         if (cut) {
-            return Listing.truncated(seen);
+            read = Listing.truncated(seen);
+        } else {
+            read = board.declaresComplete() ? Listing.complete(seen) : Listing.structurallyPartial(seen);
         }
-        return board.declaresComplete() ? Listing.complete(seen) : Listing.structurallyPartial(seen);
-    }
-
-    // One page that does not read is one posting not described; the board fails only when no page reads.
-    private Optional<PostingDraft> readable(ArchivedExchange page) {
-        try {
-            return readPage(page);
-        } catch (UnreadableListing e) {
-            return Optional.empty();
-        }
+        return read.withUnreadPages(pages);
     }
 
     /** The posting read from its page; empty when the page carries no posting. */

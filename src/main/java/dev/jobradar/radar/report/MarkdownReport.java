@@ -402,8 +402,8 @@ final class MarkdownReport {
     private void coverage(Report report) {
         line("## Coverage");
         line();
-        line("| Board | Employer | Outcome | Postings | Shown (both intents) |");
-        line("|---|---|---|--:|--:|");
+        line("| Board | Employer | Outcome | Postings | Pages unread | Shown (both intents) |");
+        line("|---|---|---|--:|--:|--:|");
         Map<String, Integer> shown = new HashMap<>();
         for (IntentReport intent : report.intents()) {
             for (List<IntentReport.Placed> section :
@@ -413,7 +413,8 @@ final class MarkdownReport {
         }
         for (Report.Coverage board : report.coverage()) {
             line("| " + board.board() + " | " + cell(board.employer()) + " | " + cell(board.outcome()) + " | "
-                    + board.postings() + " | " + shown.getOrDefault(board.board(), 0) + " |");
+                    + board.postings() + " | " + (board.unreadPages() == 0 ? "" : board.unreadPages()) + " | "
+                    + shown.getOrDefault(board.board(), 0) + " |");
         }
         line();
         followed(report.followed());
