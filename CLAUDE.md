@@ -202,12 +202,14 @@ Worth knowing before the first change:
   its reason and "Runs in a row", the number of the board's latest reads in a row that asked for it, read from
   `harvest.fetch_page` through `AttemptArchive.askedInARow`. Above one, the page has described no posting in any of
   them: a page that reads is asked for again only when its `lastmod` moves. A posting never described has no row in
-  `radar.posting`, so this list is the only place it is named.
+  `radar.posting`, so this list is the only place it is named. A page that answered with no body is named too, by its
+  status, except a 404 or 410, which says the posting is gone; such pages never fail a board.
 - **A redirect is paired only with the page it leads to** (ADR-0022 addendum of 2026-10-13): `RecordedPage.leadsTo`,
   on the address `RedirectTarget` computes, which the fetcher follows redirects with too. A redirect that was not
   followed is the last page of its request; before, it took the next request's answer, and seven postings of one board
-  were described by other postings' pages for eleven runs with nothing failing. `RedirectTarget` encodes only what a
-  URI refuses: the archive holds the addresses already asked, and encoding more would stop every old redirect pairing.
+  were described by other postings' pages for eleven runs with nothing failing. `RedirectTarget` changes only a
+  `Location` a URI refuses: the archive holds the addresses already asked, and encoding those would stop every old
+  redirect pairing. Where it must encode one byte of raw UTF-8 it encodes them all: half a letter answers 400.
 - **A listing may withhold postings** (`Listing.completeButFor`, `radar.adapter.Withheld`): one ATS counts a posting
   it does not show. `SourceInterpretation.named` tells each by the one posting of the board whose identifier ends as
   the record says; then the listing is evidence for the others and `Presence` leaves the withheld one exactly as it

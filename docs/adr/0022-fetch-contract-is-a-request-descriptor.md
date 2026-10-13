@@ -217,9 +217,11 @@ Decided:
   the archive: 2269 redirects that were followed pair as before, and the 22 that were not no longer take another answer.
 - **The fetcher follows a `Location` a browser would follow.** What may not stand in an address is percent-encoded: the
   ASCII characters a URI refuses, and a byte of raw UTF-8 that arrives as a control character or a no-break space (a
-  header's bytes are read as Latin-1, so a character up to 0xFF is the byte the host sent). Only what a URI refuses is
-  encoded, nothing it accepts: the archive holds the addresses of the redirects followed so far as they were asked, and
-  encoding more would make every one of those stop pairing.
+  header's bytes are read as Latin-1, so a character up to 0xFF is the byte the host sent). Only a `Location` a URI
+  refuses is changed, and one it accepts not at all: the archive holds the addresses of the redirects followed so far
+  as they were asked, and encoding those would make every one of them stop pairing. Where one byte of raw UTF-8 must
+  be encoded, every byte above ASCII in that `Location` is: run 15 encoded only the refused byte of an "É", and the
+  host answered 400 to half a letter; asked whole, as `%C3%89`, the same address answers 200.
 - **No column says which request a page belongs to.** It would be explicit and blind for everything archived so far; the
   `Location` is already recorded with each redirect, and re-reading old attempts is the normal path (invariant 2).
 

@@ -196,4 +196,10 @@ describes it, so a posting whose page has failed in every run since it was liste
   archive, not kept in a table: a page that describes its posting is asked for again only when its `lastmod` moves, so
   a page asked for run after run has read in none of them. The pages asked for longest come first.
 
-A table of unread pages waits until the counts stay above zero for reasons these three decisions do not cover.
+- **A page that answered with nothing to read is named with them.** Until now only a page with a body could be
+  unread; one the host answered 400 to was merely not read, in every run, and its posting never described. It is named
+  with the status it answered. A 404 or a 410 is left out: that is an answer, that the posting is gone. Such pages
+  never fail a board, which still fails only when no page that answered describes a posting: a few postings closed
+  between the sitemap and the read are no template that changed.
+
+A table of unread pages waits until the counts stay above zero for reasons these decisions do not cover.

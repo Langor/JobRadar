@@ -36,10 +36,12 @@ class RedirectTargetTest {
     }
 
     @Test
-    void aByteOfRawUtf8ThatNoAddressMayHoldIsEncodedAsThatByte() {
-        // "Équipe" sent as raw UTF-8 and read as Latin-1: its second byte arrives as a control character.
-        assertThat(RedirectTarget.of(FROM, "/job/Responsable-Ã\u0089quipe/304880-fr_FR/"))
-                .contains(URI.create("https://jobs.example.com/job/Responsable-Ã%89quipe/304880-fr_FR/"));
+    void rawUtf8ThatNoAddressMayHoldIsEncodedWhole() {
+        // "Équipe" and "é" sent as raw UTF-8 and read as Latin-1: the second byte of "É" arrives as a control
+        // character. Encoding that byte alone leaves half a letter, which the host answered 400 to in run 15.
+        assertThat(RedirectTarget.of(FROM, "/job/Responsable-Ã\u0089quipe-IngÃ©nierie/304880-fr_FR/"))
+                .contains(URI.create(
+                        "https://jobs.example.com/job/Responsable-%C3%89quipe-Ing%C3%A9nierie/304880-fr_FR/"));
     }
 
     @Test

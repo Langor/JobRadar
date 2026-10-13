@@ -144,12 +144,20 @@ abstract class SitemapAdapter implements BoardAdapter {
         List<SeenPosting> seen = new ArrayList<>();
         int pagesRead = 0;
         List<UnreadPages.UnreadPage> unread = new ArrayList<>();
+        List<UnreadPages.UnreadPage> unanswered = new ArrayList<>();
         for (Map.Entry<String, Sitemap.Entry> posting : postings.entrySet()) {
             Sitemap.Entry entry = posting.getValue();
             ArchivedExchange page = byRequest.get(pageRequest(entry.location()));
             ArchivedExchange listing = listedBy.get(entry.location());
             if (page == null || !page.hasBody()) {
                 // Listed, and its page not read in this attempt: present, with what was read before still standing.
+                // A page that was asked for and answered with nothing to read is named with the pages that
+                // described no posting: an address the host answers 400 to in every run is a posting never read,
+                // and nothing else would say so. A 404 or a 410 is an answer, that the posting is gone.
+                if (page != null && page.status() != 404 && page.status() != 410) {
+                    unanswered.add(new UnreadPages.UnreadPage(
+                            page.requested(), "the page answered " + page.status() + " and nothing to read"));
+                }
                 seen.add(SeenPosting.listed(
                         posting.getKey(), listing.requireSnapshot(), listing.receivedAt(), Optional.empty()));
                 continue;
@@ -174,12 +182,15 @@ abstract class SitemapAdapter implements BoardAdapter {
             seen.add(new SeenPosting(
                     posting.getKey(), draft, page.requireSnapshot(), page.receivedAt(), entry.lastmod(), false));
         }
-        UnreadPages pages = new UnreadPages(pagesRead, unread);
+        // The board fails only by pages that answered and described nothing: a few postings closed between the
+        // sitemap and the read answer 404, and that is no template that changed.
         if (pagesRead >= 3 && unread.size() == pagesRead) {
             UnreadPages.UnreadPage first = unread.getFirst();
             throw new UnreadableListing("None of the " + pagesRead + " posting pages of " + board.key()
                     + " could be read; the first, " + first.address() + ": " + first.reason());
         }
+        unread.addAll(unanswered);
+        UnreadPages pages = new UnreadPages(pagesRead + unanswered.size(), unread);
         Listing read;
         if (cut) {
             read = Listing.truncated(seen);

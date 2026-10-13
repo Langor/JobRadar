@@ -28,15 +28,18 @@ final class RedirectTarget {
         }
     }
 
-    // Only what a URI refuses is encoded, and nothing it accepts: the archive holds the addresses of the redirects
-    // followed so far, written as they were asked, and reading them back must give the same addresses. A header's
-    // bytes arrive as Latin-1 characters, so a character up to 0xFF is the byte the host sent — the second byte of
-    // a UTF-8 "É" is a control character, of "à" a no-break space.
+    // Only a Location a URI refuses is changed, and one it accepts not at all: the archive holds the addresses of the
+    // redirects followed so far, written as they were asked, and reading them back must give the same addresses. A
+    // header's bytes arrive as Latin-1 characters, so a character up to 0xFF is the byte the host sent — the second
+    // byte of a UTF-8 "É" is a control character, of "à" a no-break space. Where one such byte must be encoded, every
+    // byte above ASCII is: half a letter encoded and half not is no UTF-8 at all, and the host answers 400 to it.
     private static String encoded(String location) {
+        boolean rawBytes = location.chars().anyMatch(c -> c >= 0x80 && c <= 0xFF && refused((char) c));
         StringBuilder address = new StringBuilder(location.length());
         for (int i = 0; i < location.length(); i++) {
             char c = location.charAt(i);
-            if (NOT_ALLOWED.indexOf(c) < 0 && !Character.isISOControl(c) && !Character.isSpaceChar(c)) {
+            boolean encode = c >= 0x80 && c <= 0xFF ? rawBytes : NOT_ALLOWED.indexOf(c) >= 0 || refused(c);
+            if (!encode) {
                 address.append(c);
             } else if (c <= 0xFF) {
                 address.append(String.format(Locale.ROOT, "%%%02X", (int) c));
@@ -47,5 +50,9 @@ final class RedirectTarget {
             }
         }
         return address.toString();
+    }
+
+    private static boolean refused(char c) {
+        return Character.isISOControl(c) || Character.isSpaceChar(c);
     }
 }

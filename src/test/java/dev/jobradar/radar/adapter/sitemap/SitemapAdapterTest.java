@@ -386,6 +386,36 @@ class SitemapAdapterTest {
         assertThat(listing.unreadPages().pages()).hasSize(1);
     }
 
+    @Test
+    void namesAPageThatAnsweredWithNothingToReadButNotOneThatIsGone() {
+        Board board = Archived.board(
+                "sitemap:careers.example.org",
+                "https://careers.example.org/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                null,
+                null);
+        String sitemap = "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+                + "<url><loc>https://careers.example.org/jobs/refused</loc></url>"
+                + "<url><loc>https://careers.example.org/jobs/closed</loc></url>"
+                + "<url><loc>https://careers.example.org/jobs/not-asked</loc></url></urlset>";
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.getText("https://careers.example.org/sitemap.xml", sitemap, "application/xml"),
+                                Archived.answered("https://careers.example.org/jobs/refused", 400),
+                                Archived.notFound("https://careers.example.org/jobs/closed")));
+
+        assertThat(listing.postings()).hasSize(3);
+        assertThat(listing.unreadPages().pages())
+                .as("a 404 says the posting is gone; a 400 says nothing, in every run it is asked")
+                .extracting(page -> page.address().getPath() + ": " + page.reason())
+                .containsExactly("/jobs/refused: the page answered 400 and nothing to read");
+        assertThat(listing.unreadPages().summary(2))
+                .isEqualTo("1 of 1 posting pages described no posting: the page answered 400 and nothing to read (1)");
+    }
+
     private static String fixture(String path) {
         return new String(Archived.fixture(path), StandardCharsets.UTF_8);
     }

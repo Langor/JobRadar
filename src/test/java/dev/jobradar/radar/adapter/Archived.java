@@ -76,10 +76,15 @@ public final class Archived {
     }
 
     public static ArchivedExchange notFound(String url) {
+        return answered(url, 404);
+    }
+
+    /** A GET that answered with this status and no body to keep. */
+    public static ArchivedExchange answered(String url, int status) {
         RecordedPage page = new RecordedPage(
-                0, URI.create(url), HttpMethod.GET, new byte[0], 404, Map.of(), RECEIVED, Optional.empty());
+                0, URI.create(url), HttpMethod.GET, new byte[0], status, Map.of(), RECEIVED, Optional.empty());
         return new ArchivedExchange(URI.create(url), HttpMethod.GET, new byte[0], page, answered -> {
-            throw new IllegalStateException("No body behind a 404");
+            throw new IllegalStateException("No body behind a " + status);
         });
     }
 
