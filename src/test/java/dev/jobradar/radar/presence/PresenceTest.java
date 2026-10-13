@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,17 +69,17 @@ class PresenceTest {
         stays = recorded.get(0).id();
         leaves = recorded.get(1).id();
         first = attempt();
-        presence.observe(board.board(), first, READ, recorded, true);
+        presence.observe(board.board(), first, READ, recorded, true, Set.of());
     }
 
     @Test
     void countsAPostingMissingOnlyFromACompleteListing() {
-        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), seen(stays), false);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), seen(stays), false, Set.of());
         assertThat(streak(leaves))
                 .as("a partial listing is no evidence of absence (invariant 3)")
                 .isZero();
 
-        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays), true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays), true, Set.of());
         assertThat(streak(leaves)).isEqualTo(1);
         assertThat(streak(stays)).isZero();
     }
@@ -86,7 +87,7 @@ class PresenceTest {
     @Test
     void endsAPostingAfterThreeCompleteListingsWithoutIt() {
         for (int run = 1; run <= 3; run++) {
-            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true);
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true, Set.of());
         }
 
         assertThat(state(leaves)).isEqualTo("gone");
@@ -96,10 +97,10 @@ class PresenceTest {
     @Test
     void bringsAReturningPostingBackAsTheSamePosting() {
         for (int run = 1; run <= 3; run++) {
-            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true);
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true, Set.of());
         }
 
-        presence.observe(board.board(), attempt(), READ.plusSeconds(4 * 3600), seen(stays, leaves), true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(4 * 3600), seen(stays, leaves), true, Set.of());
 
         // ADR-0005 rule 6: reappearance is not a new entity.
         assertThat(state(leaves)).isEqualTo("active");
@@ -116,9 +117,9 @@ class PresenceTest {
     @Test
     void recordsADisappearanceOnceAndAReturnAfterIt() {
         for (int run = 1; run <= 4; run++) {
-            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true);
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), true, Set.of());
         }
-        presence.observe(board.board(), attempt(), READ.plusSeconds(5 * 3600), seen(stays, leaves), true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(5 * 3600), seen(stays, leaves), true, Set.of());
 
         assertThat(events(leaves))
                 .as("gone on the third complete listing without it, not again on the fourth (ADR-0016 point 3)")
@@ -129,7 +130,7 @@ class PresenceTest {
     @Test
     void recordsNoDisappearanceFromAPartialListing() {
         for (int run = 1; run <= 4; run++) {
-            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), false);
+            presence.observe(board.board(), attempt(), READ.plusSeconds(3600L * run), seen(stays), false, Set.of());
         }
 
         assertThat(events(leaves)).as("invariant 3").containsExactly("appeared with content");
@@ -139,16 +140,39 @@ class PresenceTest {
     void recordsAChangeOfContentButNotAFirstDescription() {
         List<Postings.Recorded> described =
                 record(PostingDraft.titled("Java Developer").withDescription("Java and Spring."));
-        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), described, true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), described, true, Set.of());
         assertThat(events(stays))
                 .as("a description read from the posting's own page after the listing named it is not a change")
                 .containsExactly("appeared with content");
 
         List<Postings.Recorded> rewritten =
                 record(PostingDraft.titled("Java Developer").withDescription("Java, Spring and Kafka."));
-        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), rewritten, true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), rewritten, true, Set.of());
 
         assertThat(events(stays)).containsExactly("appeared with content", "changed with content");
+    }
+
+    @Test
+    void leavesAPostingAListingCountsAndDoesNotShowAsItWas() {
+        presence.observe(board.board(), attempt(), READ.plusSeconds(3600), seen(stays), true, Set.of(leaves));
+
+        assertThat(streak(leaves))
+                .as("a posting the listing withholds is not missing from it (invariant 3)")
+                .isZero();
+        assertThat(jdbc.sql("SELECT last_confirmed_at = :at FROM radar.posting WHERE id = :id")
+                        .param("at", OffsetDateTime.parse("2026-09-30T12:00:00Z"))
+                        .param("id", leaves.value())
+                        .query(Boolean.class)
+                        .single())
+                .as("and is not confirmed by it either")
+                .isTrue();
+        assertThat(events(leaves)).containsExactly("appeared with content");
+
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays), true, Set.of());
+
+        assertThat(streak(leaves))
+                .as("once the listing no longer counts it, its absence is evidence")
+                .isEqualTo(1);
     }
 
     @Test
@@ -205,12 +229,12 @@ class PresenceTest {
     void keepsAPostingItsPageEndedGoneWhateverAnIncompleteListingSays() {
         presence.checked(leaves, attempt(), PAGE, READ.plusSeconds(3600), PageVerdict.ABSENT);
 
-        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays, leaves), false);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(7200), seen(stays, leaves), false, Set.of());
         assertThat(state(leaves))
                 .as("an aggregator lists closed postings for weeks (ADR-0026)")
                 .isEqualTo("gone");
 
-        presence.observe(board.board(), attempt(), READ.plusSeconds(9000), seen(stays, leaves), true);
+        presence.observe(board.board(), attempt(), READ.plusSeconds(9000), seen(stays, leaves), true, Set.of());
         assertThat(state(leaves)).as("a complete listing is evidence").isEqualTo("active");
     }
 

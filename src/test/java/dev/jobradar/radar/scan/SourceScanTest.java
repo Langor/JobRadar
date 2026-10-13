@@ -2,6 +2,7 @@ package dev.jobradar.radar.scan;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.okForContentType;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -21,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -105,6 +107,68 @@ class SourceScanTest {
                 .query(String.class)
                 .single();
         assertThat(verdict).isEqualTo("ok_full complete");
+    }
+
+    @Test
+    void aPostingTheBoardCountsAndDoesNotShowIsNeitherSeenNorMissing() {
+        String tenant = "tenant" + UUID.randomUUID().toString().replace("-", "");
+        String jobs = "/wday/cxs/" + tenant + "/careers/jobs";
+        RadarRows.Registered registered = new RadarRows(jdbc).board(URI.create(SERVER.baseUrl()), "workday");
+        jdbc.sql("UPDATE radar.board SET slug = :slug WHERE id = :board")
+                .param("slug", tenant + "/careers")
+                .param("board", registered.board().value())
+                .update();
+        Board board = boards.find(registered.board()).orElseThrow();
+        String kotlinPath = "/job/Bucharest/Kotlin-Developer_R1002";
+        String java = "{\"title\":\"Java Developer\",\"externalPath\":\"/job/Bucharest/Java-Developer_R1001\"}";
+        String kotlin = "{\"title\":\"Kotlin Developer\",\"externalPath\":\"" + kotlinPath + "\"}";
+
+        SourceOutcome both = scanned(board, jobs, 2, java, kotlin);
+        SourceOutcome hidden = scanned(board, jobs, 2, java, "{\"bulletFields\":[\"R1002\",\"Bucharest\"]}");
+
+        assertThat(both.outcome()).contains(AttemptOutcome.OK_FULL);
+        assertThat(hidden.outcome())
+                .as("the hidden record names the one posting of the board it can be")
+                .contains(AttemptOutcome.OK_FULL);
+        assertThat(hidden.detail()).isEqualTo("complete; 1 posting(s) counted and not shown");
+        assertThat(streakOf(registered, kotlinPath))
+                .as("withheld, so not missing")
+                .isZero();
+        String observations = """
+                SELECT count(*) FROM radar.observation o JOIN radar.posting p ON p.id = o.posting_id
+                WHERE p.board_id = :board AND p.external_id LIKE '%R1002'""";
+        assertThat(count(observations, registered))
+                .as("and not seen either: only the first read observed it")
+                .isEqualTo(1);
+
+        SourceOutcome unknown = scanned(board, jobs, 2, java, "{\"bulletFields\":[\"R9999\"]}");
+
+        assertThat(unknown.outcome())
+                .as("a hidden record that fits no posting of the board could be any of them")
+                .contains(AttemptOutcome.OK_PARTIAL);
+        assertThat(unknown.detail()).isEqualTo("partial_truncated; 1 posting(s) counted and not shown");
+        assertThat(streakOf(registered, kotlinPath)).isZero();
+
+        SourceOutcome gone = scanned(board, jobs, 1, java);
+
+        assertThat(gone.outcome()).contains(AttemptOutcome.OK_FULL);
+        assertThat(streakOf(registered, kotlinPath))
+                .as("no longer counted by the board: its absence is evidence now")
+                .isEqualTo(1);
+    }
+
+    private SourceOutcome scanned(Board board, String jobs, int total, String... records) {
+        String answer = "{\"total\":" + total + ",\"jobPostings\":[" + String.join(",", records) + "],\"facets\":[]}";
+        SERVER.stubFor(post(urlPathEqualTo(jobs)).willReturn(okForContentType("application/json", answer)));
+        return scan.scan(board, adapters.of(board).orElseThrow(), runs.start(RunTrigger.MANUAL));
+    }
+
+    private int streakOf(RadarRows.Registered registered, String externalId) {
+        return jdbc.sql("SELECT missing_streak FROM radar.posting WHERE board_id = :board AND external_id = :id")
+                .param("board", registered.board().value())
+                .param("id", externalId)
+                .query(Integer.class)
+                .single();
     }
 
     @AfterEach

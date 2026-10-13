@@ -87,7 +87,9 @@ public class SourceScan {
                     board,
                     applied.outcome(),
                     applied.postings(),
-                    listing.completeness().name().toLowerCase(Locale.ROOT) + unread(listing.unreadPages()),
+                    applied.completeness().name().toLowerCase(Locale.ROOT)
+                            + withheld(listing)
+                            + unread(listing.unreadPages()),
                     listing.unreadPages().pages().size());
         } catch (UnreadableListing e) {
             LOG.warn("Board {} could not be read: {}", board.key(), e.getMessage());
@@ -135,6 +137,12 @@ public class SourceScan {
                         + (unreadable == 0 ? "" : ", " + unreadable + " unreadable")
                         + (unreadPages.any() ? "; in the last read: " + unreadPages.summary(REASONS_SHOWN) : ""),
                 unreadPages.pages().size());
+    }
+
+    // A posting the board counts and does not show is said beside the verdict, whichever way it turned it.
+    private static String withheld(Listing listing) {
+        int withheld = listing.withheld().size();
+        return withheld == 0 ? "" : "; " + withheld + " posting(s) counted and not shown";
     }
 
     // A partial failure stays visible beside the verdict: pages that do not read hide no vacancy from the listing,

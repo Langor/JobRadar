@@ -14,6 +14,7 @@ import dev.jobradar.radar.adapter.Json;
 import dev.jobradar.radar.adapter.Links;
 import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadableListing;
+import dev.jobradar.radar.adapter.Withheld;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.ExtractionKind;
 import dev.jobradar.radar.posting.PostingDraft;
@@ -38,7 +39,8 @@ import tools.jackson.databind.node.ObjectNode;
  * 400 (ADR-0022 addendum) — narrowed to the country of the board's scope by the search's own country facet. The
  * facet is found in the first answer by its name rather than assumed, and each posting's detail comes from the same
  * JSON service. Paging stops on a short page, since one tenant's total reads exactly 2000, a display cap. A posting
- * the search counts but does not show is skipped, and the listing that held it is partial.
+ * the search counts but does not show is skipped and named as withheld by what the record still says of it: the
+ * listing is whole for the others once that names one posting of the board (ADR-0022 addendum of 2026-10-13).
  */
 @Component
 class WorkdayAdapter implements BoardAdapter {
@@ -124,7 +126,7 @@ class WorkdayAdapter implements BoardAdapter {
         Map<String, JsonNode> listed = new LinkedHashMap<>();
         Map<String, ArchivedExchange> pageOf = new HashMap<>();
         boolean cut = false;
-        boolean hidden = false;
+        List<Withheld> withheld = new ArrayList<>();
         for (ArchivedExchange search : listingPages) {
             if (!search.hasBody()) {
                 cut = true;
@@ -136,10 +138,14 @@ class WorkdayAdapter implements BoardAdapter {
             }
             for (JsonNode posting : Json.array(page, "jobPostings")) {
                 if (hidden(posting)) {
-                    // One of the postings the total counts, and no telling which: absence from this listing proves
-                    // nothing (invariant 3), and its requisition number is not matched to a known posting
-                    // (ADR-0022 addendum of 2026-10-05).
-                    hidden = true;
+                    // One of the postings the total counts. The listing proves nothing of it (invariant 3); which one
+                    // it is, the record says only by its bullet fields, and those are each tenant's choice, so they
+                    // are offered as endings of a path and matched to a posting the board is known to hold, never
+                    // read as a requisition number here.
+                    withheld.add(new Withheld(Json.texts(posting, "bulletFields").stream()
+                            .filter(field -> !field.isBlank())
+                            .map(field -> "_" + field.strip())
+                            .toList()));
                     continue;
                 }
                 String path = Json.require(posting, "externalPath");
@@ -168,8 +174,11 @@ class WorkdayAdapter implements BoardAdapter {
                             : SeenPosting.read(
                                     path, described(summary, detail), detail.requireSnapshot(), detail.receivedAt()));
         });
-        boolean whole = !cut && !hidden && (listed.size() >= total || total >= 2000);
-        return whole ? Listing.complete(postings) : Listing.truncated(postings);
+        boolean whole = !cut && (listed.size() + withheld.size() >= total || total >= 2000);
+        if (!whole) {
+            return Listing.truncated(postings);
+        }
+        return withheld.isEmpty() ? Listing.complete(postings) : Listing.completeButFor(postings, withheld);
     }
 
     // A posting the search counts but does not show: neither a title nor a page, which seems to be how it answers for
