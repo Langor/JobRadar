@@ -14,6 +14,7 @@ import dev.jobradar.harvest.source.Host;
 import dev.jobradar.harvest.source.HostPolicy;
 import dev.jobradar.harvest.source.SourceRegistry;
 import java.io.Serial;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -347,16 +348,22 @@ public class HttpFetcher implements Fetcher {
     }
 
     private static Optional<FetchRequest> redirected(FetchRequest hop, Answered answered) {
+        Optional<URI> target =
+                RedirectTarget.of(hop.url(), answered.header("Location").orElseThrow());
+        if (target.isEmpty()) {
+            return Optional.empty();
+        }
         try {
             return Optional.of(new FetchRequest(
                     HttpMethod.GET,
-                    hop.url().resolve(answered.header("Location").orElseThrow()),
+                    target.get(),
                     hop.headers(),
                     new byte[0],
                     hop.timeouts(),
                     ConditionalValidators.none(),
                     hop.retryable()));
         } catch (IllegalArgumentException e) {
+            // An address that is not HTTP, such as a redirect to a mail client.
             return Optional.empty();
         }
     }
