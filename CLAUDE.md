@@ -34,6 +34,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Platform versions, dependencies | 0019 |
 | Deployment, memory budget | 0020 |
 | Persistence, SQL, which package writes each table | 0023 |
+| Redirects read back from the archive, a posting a listing withholds, excluded paths, unread pages by name | 0022, 0005, 0021 and their addenda of 2026-10-13 |
 
 Also: `docs/design/data-model.md`, `docs/design/modules.md`, `docs/design/deferred.md`,
 `docs/design/configuration.md`, and `docs/design/source-research.md` — which sources work, which do not, and the evidence for each. Check it
@@ -110,7 +111,8 @@ Worth knowing before the first change:
 - All three schemas have their tables (V2 `harvest`, V3 `radar`, V4 `person`, V5 refining `harvest`, V6
   shaping all three for the configuration import, V7 the first report, V8 the presence events, V9 one subscription per
   intent and channel, V10 the names a company goes by and the intent one yields to, V11 followed sources, stated
-  identifiers and targeted checks, V12 the score from which an intent shows an unknown role or stack as a match). Migrations go in
+  identifiers and targeted checks, V12 the score from which an intent shows an unknown role or stack as a match, V13
+  the paths a sitemap board excludes). Migrations go in
   `src/main/resources/db/migration/V<n>__<what>.sql`, with every table and every `REFERENCES`
   schema-qualified, or `ForeignKeyDirectionTest` fails.
 - Database tests are annotated `@DatabaseTest` (`dev.jobradar.testing`) and add nothing that changes the
@@ -196,6 +198,27 @@ Worth knowing before the first change:
   share one. A run logs a warning per board, Coverage shows the outcome and a "Pages unread" column, and the report's
   notes count the boards read only in part. A board still fails only when no page reads, and then names the first page
   and its reason. A count above zero is a partial failure to look into: on Erste it hid 45 unread pages for weeks.
+- **The report names the unread pages** (ADR-0021 addendum of 2026-10-13): folded under Coverage, each address with
+  its reason and "Runs in a row", the number of the board's latest reads in a row that asked for it, read from
+  `harvest.fetch_page` through `AttemptArchive.askedInARow`. Above one, the page has described no posting in any of
+  them: a page that reads is asked for again only when its `lastmod` moves. A posting never described has no row in
+  `radar.posting`, so this list is the only place it is named.
+- **A redirect is paired only with the page it leads to** (ADR-0022 addendum of 2026-10-13): `RecordedPage.leadsTo`,
+  on the address `RedirectTarget` computes, which the fetcher follows redirects with too. A redirect that was not
+  followed is the last page of its request; before, it took the next request's answer, and seven postings of one board
+  were described by other postings' pages for eleven runs with nothing failing. `RedirectTarget` encodes only what a
+  URI refuses: the archive holds the addresses already asked, and encoding more would stop every old redirect pairing.
+- **A listing may withhold postings** (`Listing.completeButFor`, `radar.adapter.Withheld`): one ATS counts a posting
+  it does not show. `SourceInterpretation.named` tells each by the one posting of the board whose identifier ends as
+  the record says; then the listing is evidence for the others and `Presence` leaves the withheld one exactly as it
+  was. A record that fits none or two keeps the listing partial. Never read a requisition number into such a record:
+  what its fields hold is each tenant's choice, and the match is a test against identifiers already recorded.
+- **A sitemap board's `excluded-paths`** (V13, `Board.excludes`) are path prefixes the owner declared to hold no
+  postings; an address under one is neither read, listed, nor counted as unread. Declared, never learned: a rule that
+  stopped asking for pages that never read would have hidden the Erste fault too.
+- **The labelled-pairs reader knows the labels of English, German and French** and tells the language by the label of
+  the request's number; a date is read in that language's order (`Dates.parseDayFirst`, `parseMonthFirst`), since
+  nothing in `9/4/26` says which is the month. A page in a language it does not know is counted as unread.
 - The microdata reader takes a property repeated with the same value as one value: some pages render the title once
   for the desktop layout and once for the mobile one, and as two values it read as no title at all.
 - The reports directory keeps the latest fourteen reports (`jobradar.report.keep`); retention touches only files named

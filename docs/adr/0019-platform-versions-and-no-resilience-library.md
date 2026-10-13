@@ -135,3 +135,13 @@ and warns now and will refuse later without it, so the application and the test 
 The report is Markdown with a few tags of its own — folded sections, anchors — and with titles and employer names as
 boards wrote them. The renderer passes raw markup only when it is nothing but those tags; anything else, a `<script>` in a
 posting's title included, is written as text, and a link that is not to a web page is dropped.
+
+## Addendum, 2026-10-13: Thymeleaf waits for the web interface without warning
+
+The Thymeleaf starter has been a dependency since the first build and has no template yet: the web interface is not
+built. Its auto-configuration checks for `classpath:/templates/` and warned on every start that the directory is
+missing, on a run with no web application as on any other.
+
+`spring.thymeleaf.check-template-location` is `false` in `application.yaml`. The dependency stays, by the owner's
+decision of 2026-10-13: the interface will use it, and removing and re-adding it would only move this note. The setting
+goes when the first template arrives, since from then on a missing directory is worth a warning again.
