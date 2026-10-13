@@ -74,7 +74,13 @@ abstract class SitemapAdapter implements BoardAdapter {
         }
         Map<String, Postings.Known> known = requests.known();
         ElsewhereByUrl elsewhere = ElsewhereByUrl.learn(known.values(), requests.scopeCountries());
-        List<Sitemap.Entry> worth = postings(entries).values().stream()
+        long excluded = entries.stream()
+                .filter(entry -> board.excludes(entry.location().getRawPath()))
+                .count();
+        if (excluded > 0) {
+            LOG.info("{}: {} address(es) under the paths the board excludes are not read", board.key(), excluded);
+        }
+        List<Sitemap.Entry> worth = postings(board, entries).values().stream()
                 .filter(entry -> worthReading(entry, known.get(externalId(entry.location()))))
                 .toList();
         List<Sitemap.Entry> toRead = worth.stream()
@@ -130,7 +136,7 @@ abstract class SitemapAdapter implements BoardAdapter {
             sitemap.entries().forEach(entry -> listedBy.put(entry.location(), root));
             entries.addAll(sitemap.entries());
         }
-        Map<String, Sitemap.Entry> postings = postings(entries);
+        Map<String, Sitemap.Entry> postings = postings(board, entries);
         if (postings.isEmpty()) {
             throw new UnreadableListing(
                     "The sitemap of " + board.key() + " lists no posting pages among " + entries.size() + " addresses");
@@ -191,11 +197,14 @@ abstract class SitemapAdapter implements BoardAdapter {
         return location;
     }
 
-    // One entry per posting, however many locales or duplicates the sitemap lists it under.
-    private static Map<String, Sitemap.Entry> postings(List<Sitemap.Entry> entries) {
+    // One entry per posting, however many locales or duplicates the sitemap lists it under. An address under a path
+    // the board's owner excluded is no posting page, whatever it reads like: one careers site keeps the pages about
+    // its professions under /jobs/ and its postings under /job-offers/.
+    private static Map<String, Sitemap.Entry> postings(Board board, List<Sitemap.Entry> entries) {
         Map<String, Sitemap.Entry> postings = new LinkedHashMap<>();
         for (Sitemap.Entry entry : entries) {
-            if (POSTING_PATH.matcher(entry.location().getRawPath()).find()) {
+            String path = entry.location().getRawPath();
+            if (POSTING_PATH.matcher(path).find() && !board.excludes(path)) {
                 postings.putIfAbsent(externalId(entry.location()), entry);
             }
         }

@@ -212,6 +212,8 @@ public record CompanyFile(
      * @param complete absent to take what the kind of listing allows; false to declare a listing that is less
      *     complete than its kind, such as a sitemap capped at a hundred entries
      * @param evidence the pointer the board rests on, kept with the board
+     * @param excludedPaths for a sitemap, the path prefixes under which its addresses are not posting pages, such as
+     *     the pages a careers site keeps about its professions; a filter by address may only exclude (invariant 5)
      */
     public record BoardEntry(
             String key,
@@ -225,7 +227,8 @@ public record CompanyFile(
             Boolean complete,
             Politeness politeness,
             String terms,
-            String evidence) {
+            String evidence,
+            List<String> excludedPaths) {
 
         public BoardEntry {
             requireSourceKey(key);
@@ -245,6 +248,18 @@ public record CompanyFile(
             requireVerdictWhereNeeded(key, state, verdict);
             terms = blankToNull(terms);
             evidence = blankToNull(evidence);
+            excludedPaths = excludedPaths == null ? List.of() : List.copyOf(excludedPaths);
+            if (!excludedPaths.isEmpty() && kind != ExtractionKind.SITEMAP) {
+                throw new IllegalArgumentException("Board " + key + " excludes paths, which only a sitemap can:"
+                        + " no other listing chooses its posting pages by their addresses");
+            }
+            for (String path : excludedPaths) {
+                // A bare "/" would exclude the whole site, and a prefix without it could match inside a segment.
+                if (!path.startsWith("/") || path.length() < 2 || !path.equals(path.strip())) {
+                    throw new IllegalArgumentException("An excluded path of " + key
+                            + " is the start of a path, such as /en/professions/, was '" + path + "'");
+                }
+            }
         }
     }
 

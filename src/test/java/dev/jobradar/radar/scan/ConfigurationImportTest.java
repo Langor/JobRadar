@@ -57,6 +57,9 @@ class ConfigurationImportTest {
         assertThat(report.intents().inserted()).isEqualTo(2);
         assertThat(count("SELECT count(*) FROM radar.board WHERE company_id IS NULL"))
                 .isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM radar.board WHERE excluded_paths = ARRAY['/en/professions/']"))
+                .as("the paths a sitemap board excludes, as the example writes them")
+                .isEqualTo(1);
     }
 
     @Test

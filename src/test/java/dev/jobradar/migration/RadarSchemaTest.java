@@ -111,6 +111,21 @@ class RadarSchemaTest {
     }
 
     @Test
+    void refusesExcludedPathsOnABoardThatIsNoSitemap() {
+        long company = rows.company();
+        long sitemap = rows.source();
+        insertBoard(company, sitemap, "sitemap", "NULL", "NULL", "confirmed", "NULL");
+        String exclude = "UPDATE radar.board SET excluded_paths = ARRAY['/jobs/'] WHERE harvest_source_id = :source";
+        jdbc.sql(exclude).param("source", sitemap).update();
+        long feed = rows.source();
+        insertBoard(company, feed, "ats_feed", "'feedvendor'", "'amdaris'", "confirmed", "NULL");
+
+        assertViolates(
+                "board_excludes_paths_of_a_sitemap_only",
+                () -> jdbc.sql(exclude).param("source", feed).update());
+    }
+
+    @Test
     void acceptsABoardOfManyEmployersWithoutACompany() {
         assertThat(insertBoard(null, rows.source(), "sitemap", "NULL", "NULL", "confirmed", "NULL"))
                 .as("a job board, whose employer is an attribute of each vacancy (ADR-0024)")

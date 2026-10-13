@@ -235,14 +235,18 @@ public class CompanyImport {
                 && !Boolean.FALSE.equals(board.complete());
         String upsert = """
                 INSERT INTO radar.board AS existing (company_id, harvest_source_id, extraction_kind, provider, slug,
-                                                     declares_complete, discovery_state, discovery_evidence)
-                VALUES (:company, :source, :kind, :provider, :slug, :complete, 'confirmed', CAST(:evidence AS jsonb))
+                                                     declares_complete, discovery_state, discovery_evidence,
+                                                     excluded_paths)
+                VALUES (:company, :source, :kind, :provider, :slug, :complete, 'confirmed', CAST(:evidence AS jsonb),
+                        :excludedPaths)
                 ON CONFLICT (harvest_source_id) DO UPDATE
                 SET declares_complete = excluded.declares_complete, discovery_state = excluded.discovery_state,
-                    discovery_evidence = excluded.discovery_evidence
-                WHERE (existing.declares_complete, existing.discovery_state, existing.discovery_evidence)
+                    discovery_evidence = excluded.discovery_evidence, excluded_paths = excluded.excluded_paths
+                WHERE (existing.declares_complete, existing.discovery_state, existing.discovery_evidence,
+                       existing.excluded_paths)
                       IS DISTINCT FROM
-                      (excluded.declares_complete, excluded.discovery_state, excluded.discovery_evidence)
+                      (excluded.declares_complete, excluded.discovery_state, excluded.discovery_evidence,
+                       excluded.excluded_paths)
                 RETURNING id, xmax = 0 AS inserted""";
         Optional<long[]> written = jdbc.sql(upsert)
                 .param("company", companyId)
@@ -254,6 +258,7 @@ public class CompanyImport {
                 .param(
                         "evidence",
                         board.evidence() == null ? null : JSON.writeValueAsString(Map.of("note", board.evidence())))
+                .param("excludedPaths", board.excludedPaths().toArray(String[]::new))
                 .query((row, n) -> new long[] {row.getLong("id"), row.getBoolean("inserted") ? 1 : 0})
                 .optional();
         if (written.isPresent()) {

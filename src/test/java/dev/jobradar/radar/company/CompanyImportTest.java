@@ -38,6 +38,9 @@ class CompanyImportTest {
     private BoardScopes scopes;
 
     @Autowired
+    private Boards boards;
+
+    @Autowired
     private JdbcClient jdbc;
 
     private HarvestRows harvest;
@@ -231,6 +234,7 @@ class CompanyImportTest {
                 null,
                 null,
                 null,
+                null,
                 null);
 
         assertThat(companyImport.problems(file(company(unknownVendor))))
@@ -253,6 +257,48 @@ class CompanyImportTest {
         assertThat(row("SELECT declares_complete FROM radar.board WHERE id = "
                         + boardOf("greenhouse:examplebank").value()))
                 .containsEntry("declares_complete", false);
+    }
+
+    @Test
+    void keepsThePathsASitemapExcludesAndCountsAChangeOfThem() {
+        companyImport.importFile(file(null, jobBoard(ROMANIA)));
+
+        CompanyImport.Summary changed =
+                companyImport.importFile(file(null, jobBoard(ROMANIA, "/en/professions/", "/en/teams/")));
+
+        assertThat(changed.boards()).isEqualTo(new CompanyImport.Tally(0, 1, 0));
+        assertThat(boards.find(boardOf("sitemap:jobs.board.example.org"))
+                        .orElseThrow()
+                        .excludedPaths())
+                .containsExactly("/en/professions/", "/en/teams/");
+        assertThat(companyImport
+                        .importFile(file(null, jobBoard(ROMANIA, "/en/professions/", "/en/teams/")))
+                        .boards())
+                .as("the same paths again change nothing")
+                .isEqualTo(new CompanyImport.Tally(0, 0, 1));
+    }
+
+    @Test
+    void refusesExcludedPathsOnAFeedAndAPathThatIsNoStartOfOne() {
+        assertThatThrownBy(() -> new BoardEntry(
+                        "greenhouse:examplebank",
+                        ExtractionKind.ATS_FEED,
+                        "greenhouse",
+                        "examplebank",
+                        URI.create("https://feeds.example.org/"),
+                        Scope.EVERYTHING,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of("/jobs/")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("only a sitemap can");
+        // The whole site, and a prefix that could match in the middle of a segment.
+        assertThatThrownBy(() -> jobBoard(ROMANIA, "/")).hasMessageContaining("the start of a path");
+        assertThatThrownBy(() -> jobBoard(ROMANIA, "en/professions/")).hasMessageContaining("the start of a path");
     }
 
     @Test
@@ -289,7 +335,8 @@ class CompanyImportTest {
                 null,
                 null,
                 null,
-                "the careers page script fetches this board");
+                "the careers page script fetches this board",
+                null);
         SourceEntry unconnected = new SourceEntry(
                 "site:cariere.bank.example.org",
                 URI.create("https://cariere.bank.example.org/"),
@@ -327,10 +374,11 @@ class CompanyImportTest {
                 complete,
                 null,
                 null,
+                null,
                 null);
     }
 
-    private static BoardEntry jobBoard(Scope scope) {
+    private static BoardEntry jobBoard(Scope scope, String... excludedPaths) {
         return new BoardEntry(
                 "sitemap:jobs.board.example.org",
                 ExtractionKind.SITEMAP,
@@ -343,7 +391,8 @@ class CompanyImportTest {
                 null,
                 null,
                 null,
-                null);
+                null,
+                List.of(excludedPaths));
     }
 
     private static SourceEntry blockedSource() {

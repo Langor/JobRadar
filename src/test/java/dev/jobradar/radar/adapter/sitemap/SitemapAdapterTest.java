@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.radar.adapter.Archived;
+import dev.jobradar.radar.adapter.ArchivedExchange;
 import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
@@ -74,6 +75,48 @@ class SitemapAdapterTest {
         assertThat(listing.postings())
                 .filteredOn(posting -> posting.content().isEmpty())
                 .isNotEmpty();
+    }
+
+    @Test
+    void anAddressUnderAPathTheBoardExcludesIsNoPostingPage() {
+        // One careers site keeps the pages about its professions under /jobs/ and its postings under /job-offers/.
+        String sitemap = "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+                + "<url><loc>https://careers.example.org/en/job-offers/java-developer-26000GHW-en</loc></url>"
+                + "<url><loc>https://careers.example.org/en/jobs/legal/tax-expert</loc></url>"
+                + "<url><loc>https://careers.example.org/en/jobs/risk/risk-analyst</loc></url>"
+                + "</urlset>";
+        List<ArchivedExchange> exchanges = List.of(
+                Archived.getText("https://careers.example.org/sitemap.xml", sitemap, "application/xml"),
+                Archived.getText("https://careers.example.org/en/jobs/legal/tax-expert", "<html></html>", "text/html"));
+
+        Listing unfiltered = new SchemaOrgSitemapAdapter()
+                .parse(
+                        Archived.board(
+                                "sitemap:careers.example.org",
+                                "https://careers.example.org/sitemap.xml",
+                                ExtractionKind.SITEMAP,
+                                null,
+                                null),
+                        exchanges);
+        Listing filtered = new SchemaOrgSitemapAdapter()
+                .parse(
+                        Archived.board(
+                                "sitemap:careers.example.org",
+                                "https://careers.example.org/sitemap.xml",
+                                ExtractionKind.SITEMAP,
+                                null,
+                                null,
+                                List.of("/en/jobs/")),
+                        exchanges);
+
+        assertThat(unfiltered.postings()).hasSize(3);
+        assertThat(unfiltered.unreadPages().pages()).hasSize(1);
+        assertThat(filtered.postings())
+                .extracting(SeenPosting::externalId)
+                .containsExactly("careers.example.org/en/job-offers/java-developer-26000ghw-en");
+        assertThat(filtered.unreadPages().any())
+                .as("a page that is no posting page is not one that failed to read")
+                .isFalse();
     }
 
     @Test

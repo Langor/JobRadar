@@ -16,7 +16,7 @@ public class Boards {
 
     private static final String SELECT = """
             SELECT b.id, b.harvest_source_id, s.key, s.base_url, b.extraction_kind, b.provider, b.slug,
-                   b.declares_complete, c.display_name
+                   b.declares_complete, c.display_name, b.excluded_paths
             FROM radar.board b
             JOIN harvest.source s ON s.id = b.harvest_source_id
             LEFT JOIN radar.company c ON c.id = b.company_id
@@ -52,6 +52,7 @@ public class Boards {
                 Optional.ofNullable(row.getString("provider")),
                 Optional.ofNullable(row.getString("slug")),
                 row.getBoolean("declares_complete"),
-                Optional.ofNullable(row.getString("display_name")));
+                Optional.ofNullable(row.getString("display_name")),
+                List.of((String[]) row.getArray("excluded_paths").getArray()));
     }
 }
