@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.radar.adapter.Archived;
+import dev.jobradar.radar.adapter.ArchivedExchange;
 import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
@@ -17,6 +18,7 @@ import dev.jobradar.radar.posting.SeenPosting;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -74,6 +76,48 @@ class SitemapAdapterTest {
         assertThat(listing.postings())
                 .filteredOn(posting -> posting.content().isEmpty())
                 .isNotEmpty();
+    }
+
+    @Test
+    void anAddressUnderAPathTheBoardExcludesIsNoPostingPage() {
+        // One careers site keeps the pages about its professions under /jobs/ and its postings under /job-offers/.
+        String sitemap = "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+                + "<url><loc>https://careers.example.org/en/job-offers/java-developer-26000GHW-en</loc></url>"
+                + "<url><loc>https://careers.example.org/en/jobs/legal/tax-expert</loc></url>"
+                + "<url><loc>https://careers.example.org/en/jobs/risk/risk-analyst</loc></url>"
+                + "</urlset>";
+        List<ArchivedExchange> exchanges = List.of(
+                Archived.getText("https://careers.example.org/sitemap.xml", sitemap, "application/xml"),
+                Archived.getText("https://careers.example.org/en/jobs/legal/tax-expert", "<html></html>", "text/html"));
+
+        Listing unfiltered = new SchemaOrgSitemapAdapter()
+                .parse(
+                        Archived.board(
+                                "sitemap:careers.example.org",
+                                "https://careers.example.org/sitemap.xml",
+                                ExtractionKind.SITEMAP,
+                                null,
+                                null),
+                        exchanges);
+        Listing filtered = new SchemaOrgSitemapAdapter()
+                .parse(
+                        Archived.board(
+                                "sitemap:careers.example.org",
+                                "https://careers.example.org/sitemap.xml",
+                                ExtractionKind.SITEMAP,
+                                null,
+                                null,
+                                List.of("/en/jobs/")),
+                        exchanges);
+
+        assertThat(unfiltered.postings()).hasSize(3);
+        assertThat(unfiltered.unreadPages().pages()).hasSize(1);
+        assertThat(filtered.postings())
+                .extracting(SeenPosting::externalId)
+                .containsExactly("careers.example.org/en/job-offers/java-developer-26000ghw-en");
+        assertThat(filtered.unreadPages().any())
+                .as("a page that is no posting page is not one that failed to read")
+                .isFalse();
     }
 
     @Test
@@ -257,6 +301,123 @@ class SitemapAdapterTest {
                 .containsEntry(PostingField.EMPLOYMENT_TYPE, "Permanent");
         assertThat(draft.published()).isPresent();
         assertThat(draft.url().orElseThrow().toString()).doesNotContain("locale=");
+    }
+
+    @Test
+    void readsLabelledPairsInTheLanguageThePostingWasPublishedIn() {
+        // A posting published in German or French answers in that language whatever locale was asked for.
+        Board board = Archived.board(
+                "sitemap:jobs.worldline.com",
+                "https://jobs.worldline.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                "labelled-pairs",
+                null);
+        String german = "https://jobs.worldline.com/MeTS/job/Aachen-Legal-Counsel-MeTS-NW/1369005857/";
+        String french = "https://jobs.worldline.com/MeTS/job/Lyon-Alternance-DevOps-69/1354457857/";
+        String sitemap = "<urlset xmlns=\"http://www.google.com/schemas/sitemap/0.9\">"
+                + "<url><loc>" + german + "</loc><lastmod>2026-10-09</lastmod></url>"
+                + "<url><loc>" + french + "</loc><lastmod>2026-10-09</lastmod></url></urlset>";
+
+        Listing listing = new LabelledPairsSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.getText("https://jobs.worldline.com/sitemap.xml", sitemap, "application/xml"),
+                                Archived.redirected(
+                                        german + "?locale=en_US",
+                                        "https://jobs.worldline.com/MeTS/job/Aachen-Legal-Counsel-MeTS-NW/304717-de_DE/"
+                                                + "?locale=en_US",
+                                        fixture("sitemap/labelled-pairs-posting-de.html")),
+                                Archived.redirected(
+                                        french + "?locale=en_US",
+                                        "https://jobs.worldline.com/MeTS/job/Lyon-Alternance-DevOps-69/302956-fr_FR/"
+                                                + "?locale=en_US",
+                                        fixture("sitemap/labelled-pairs-posting-fr.html"))));
+
+        assertThat(listing.unreadPages().any()).isFalse();
+        PostingDraft inGerman = listing.postings().get(0).content().orElseThrow();
+        assertThat(inGerman.title()).isEqualTo("Legal Counsel - Employment & Labour Law DACH (m/w/d) - MeTS");
+        assertThat(inGerman.locations()).containsExactly("Germany - Aachen");
+        assertThat(inGerman.country()).contains("DE");
+        assertThat(inGerman.description().orElseThrow()).startsWith("Die Position");
+        assertThat(inGerman.fields())
+                .containsEntry(PostingField.WORKPLACE, "Hybrid")
+                .containsEntry(PostingField.EMPLOYMENT_TYPE, "Permanent")
+                .containsEntry(PostingField.DEPARTMENT, "Business Enablement");
+        assertThat(inGerman.published().orElseThrow().at())
+                .as("15.07.26 is the fifteenth of July")
+                .isEqualTo(Instant.parse("2026-07-15T00:00:00Z"));
+        assertThat(inGerman.url().orElseThrow()).isEqualTo(URI.create(german));
+        PostingDraft inFrench = listing.postings().get(1).content().orElseThrow();
+        assertThat(inFrench.title()).isEqualTo("Alternance - DevOps (F/H)");
+        assertThat(inFrench.country()).contains("FR");
+        assertThat(inFrench.fields())
+                .containsEntry(PostingField.WORKPLACE, "Hybride")
+                .containsEntry(PostingField.EMPLOYMENT_TYPE, "Apprentissage");
+        assertThat(inFrench.published().orElseThrow().at())
+                .as("05/06/2026 is the fifth of June in French, and would be the sixth of May read month first")
+                .isEqualTo(Instant.parse("2026-06-05T00:00:00Z"));
+    }
+
+    @Test
+    void doesNotReadAPageWithTheLabelsOfNoLanguageItKnows() {
+        Board board = Archived.board(
+                "sitemap:jobs.worldline.com",
+                "https://jobs.worldline.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                "labelled-pairs",
+                null);
+        String posting = "https://jobs.worldline.com/job/Madrid-Analista-M/1375550057/";
+        String sitemap = "<urlset xmlns=\"http://www.google.com/schemas/sitemap/0.9\"><url><loc>" + posting
+                + "</loc></url><url><loc>https://jobs.worldline.com/job/Bucharest-BI-developer-B/1370485357/</loc></url>"
+                + "</urlset>";
+        String spanish = fixture("sitemap/labelled-pairs-posting.html").replace("Request ID:", "ID de solicitud:");
+
+        Listing listing = new LabelledPairsSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.getText("https://jobs.worldline.com/sitemap.xml", sitemap, "application/xml"),
+                                Archived.getText(posting + "?locale=en_US", spanish, "text/html")));
+
+        // Listed and counted as unread, so a language that starts to appear shows in the report (invariant 11).
+        assertThat(listing.postings())
+                .allSatisfy(seen -> assertThat(seen.content()).isEmpty());
+        assertThat(listing.unreadPages().pages()).hasSize(1);
+    }
+
+    @Test
+    void namesAPageThatAnsweredWithNothingToReadButNotOneThatIsGone() {
+        Board board = Archived.board(
+                "sitemap:careers.example.org",
+                "https://careers.example.org/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                null,
+                null);
+        String sitemap = "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+                + "<url><loc>https://careers.example.org/jobs/refused</loc></url>"
+                + "<url><loc>https://careers.example.org/jobs/closed</loc></url>"
+                + "<url><loc>https://careers.example.org/jobs/not-asked</loc></url></urlset>";
+
+        Listing listing = new SchemaOrgSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.getText("https://careers.example.org/sitemap.xml", sitemap, "application/xml"),
+                                Archived.answered("https://careers.example.org/jobs/refused", 400),
+                                Archived.notFound("https://careers.example.org/jobs/closed")));
+
+        assertThat(listing.postings()).hasSize(3);
+        assertThat(listing.unreadPages().pages())
+                .as("a 404 says the posting is gone; a 400 says nothing, in every run it is asked")
+                .extracting(page -> page.address().getPath() + ": " + page.reason())
+                .containsExactly("/jobs/refused: the page answered 400 and nothing to read");
+        assertThat(listing.unreadPages().summary(2))
+                .isEqualTo("1 of 1 posting pages described no posting: the page answered 400 and nothing to read (1)");
+    }
+
+    private static String fixture(String path) {
+        return new String(Archived.fixture(path), StandardCharsets.UTF_8);
     }
 
     @Test

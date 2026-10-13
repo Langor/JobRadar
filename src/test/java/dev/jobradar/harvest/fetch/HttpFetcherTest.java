@@ -384,6 +384,42 @@ class HttpFetcherTest {
     }
 
     @Test
+    void followsARedirectWhoseAddressIsWrittenWithSpaces() {
+        // A careers site answers an address that held an encoded plus sign with a Location of raw spaces.
+        SERVER.stubFor(get("/job/C%2B%2B-Developer/1372794457/")
+                .willReturn(aResponse().withStatus(302).withHeader("Location", "/job/C  -Developer/305463-en_US/")));
+        SERVER.stubFor(get("/job/C%20%20-Developer/305463-en_US/")
+                .willReturn(aResponse().withBody(LISTING)));
+
+        FetchResult result = fetch("/job/C%2B%2B-Developer/1372794457/");
+
+        assertThat(result)
+                .isInstanceOfSatisfying(
+                        Archived.class,
+                        archived -> assertThat(pages())
+                                .containsExactly(
+                                        new PageRow(0, 302, null, "GET", url("/job/C%2B%2B-Developer/1372794457/")),
+                                        new PageRow(
+                                                1,
+                                                200,
+                                                archived.snapshot().value(),
+                                                "GET",
+                                                url("/job/C%20%20-Developer/305463-en_US/"))));
+    }
+
+    @Test
+    void aRedirectToNoAddressFailsTheRequest() {
+        SERVER.stubFor(get("/jobs").willReturn(aResponse().withStatus(302).withHeader("Location", "http://[nowhere")));
+
+        FetchResult result = fetch("/jobs");
+
+        assertThat(result)
+                .isInstanceOfSatisfying(
+                        Failed.class,
+                        failed -> assertThat(failed.detail()).isEqualTo("A redirect to an unusable address"));
+    }
+
+    @Test
     void aRedirectIntoADisallowedPathIsNotFollowed() {
         SERVER.stubFor(get("/robots.txt").willReturn(aResponse().withBody("User-agent: *\nDisallow: /private\n")));
         SERVER.stubFor(get("/jobs").willReturn(aResponse().withStatus(302).withHeader("Location", "/private/jobs")));

@@ -124,7 +124,10 @@ evidence (invariant 13). The provider is unconstrained text, because a board of 
 as data alone (ADR-0014, tier 1); whether the design can read it is the adapters' answer. Kind, provider
 and slug are a board's identity, and a board does not move between companies (ADR-0014 addendum).
 `declares_complete` is what the kind of listing allows, lowered where the file says so (ADR-0013
-addendum).
+addendum). `excluded_paths` (V13, `text[]`, empty by default) holds the path prefixes under which a
+sitemap's addresses are not posting pages, as the owner declared them; only a sitemap may have any
+(`board_excludes_paths_of_a_sitemap_only`), and they can only exclude (invariant 5, ADR-0021 addendum of
+2026-10-13).
 
 **`radar.board_scope`** — what a board claims to cover, as a history (ADR-0014 addendum): `id`,
 `board_id`, `effective_after_run_id` (the row applies to runs after this one; null: from the beginning;

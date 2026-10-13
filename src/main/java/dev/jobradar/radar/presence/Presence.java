@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -49,10 +51,18 @@ public class Presence {
      * Records the postings an attempt saw and, when its listing was complete, counts the board's other active
      * postings as missing once more. Part of the source's interpretation commit (ADR-0006), and only of a live
      * attempt: an attempt parsed again from the archive was counted when it ran.
+     *
+     * @param withheld the postings the listing counts and does not show: neither seen nor missing, so they are left
+     *     exactly as they were (invariant 3)
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void observe(
-            BoardId board, AttemptId attempt, Instant observedAt, List<Postings.Recorded> seen, boolean complete) {
+            BoardId board,
+            AttemptId attempt,
+            Instant observedAt,
+            List<Postings.Recorded> seen,
+            boolean complete,
+            Set<PostingId> withheld) {
         OffsetDateTime at = OffsetDateTime.ofInstant(observedAt, ZoneOffset.UTC);
         Long[] ids =
                 seen.stream().map(posting -> posting.id().value()).distinct().toArray(Long[]::new);
@@ -103,7 +113,11 @@ public class Presence {
                 WHERE id = ANY (CAST(:ids AS bigint[])) AND presence_state = 'active'""";
         jdbc.sql(confirm).param("at", at).param("ids", ids).update();
         if (complete) {
-            countMissing(board, at, ids)
+            Long[] accountedFor = Stream.concat(
+                            Arrays.stream(ids), withheld.stream().map(PostingId::value))
+                    .distinct()
+                    .toArray(Long[]::new);
+            countMissing(board, at, accountedFor)
                     .forEach(id -> events.add(new Event(new PostingId(id), Kind.DISAPPEARED, Optional.empty())));
         }
         record(attempt, at, events);

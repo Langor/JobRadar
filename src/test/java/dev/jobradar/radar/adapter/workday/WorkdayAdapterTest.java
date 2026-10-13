@@ -7,6 +7,7 @@ import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.radar.adapter.Archived;
 import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadableListing;
+import dev.jobradar.radar.adapter.Withheld;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.ExtractionKind;
 import dev.jobradar.radar.posting.PostingDraft;
@@ -75,22 +76,51 @@ class WorkdayAdapterTest {
     }
 
     @Test
-    void readsTheShownPostingsAndCallsAListingWithAHiddenOnePartial() {
+    void readsTheShownPostingsAndNamesTheHiddenOneAsWithheld() {
         Listing listing = adapter.parse(
                 CROWDSTRIKE_BOARD,
                 List.of(Archived.post(CROWDSTRIKE_JOBS, ROMANIA, "workday/search-hidden-posting.json")));
 
-        // The search counts three and shows two: the hidden one may be any posting, so no absence here is evidence.
-        assertThat(listing.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        // The search counts three and shows two; the third is told only by how its path would end.
+        assertThat(listing.completeness()).isEqualTo(Completeness.COMPLETE);
         assertThat(listing.postings()).extracting(SeenPosting::externalId).containsExactly(CHARLOTTE_AI, IAM_MANAGER);
+        assertThat(listing.withheld()).containsExactly(new Withheld(List.of("_R29780")));
+        assertThat(listing.withheld().getFirst().names("/job/Romania---Bucharest/Sales-Engineer_R29780"))
+                .isTrue();
+        assertThat(listing.withheld().getFirst().names(CHARLOTTE_AI)).isFalse();
     }
 
     @Test
-    void keepsAListingWithAHiddenPostingPartialAtTheDisplayCap() {
+    void offersEveryBulletFieldOfAHiddenPostingSinceTheirMeaningIsTheTenantsChoice() {
+        String placed = "{\"bulletFields\":[\"R00353278\",\"Bucharest\"]}";
+
+        Listing listing = searchedInRomania("{\"total\":2,\"jobPostings\":[" + SHOWN + "," + placed + "]}");
+
+        assertThat(listing.withheld()).containsExactly(new Withheld(List.of("_R00353278", "_Bucharest")));
+    }
+
+    @Test
+    void aHiddenPostingThatSaysNothingNamesNoPosting() {
+        Listing listing = searchedInRomania("{\"total\":2,\"jobPostings\":[" + SHOWN + ",{}]}");
+
+        assertThat(listing.withheld()).containsExactly(new Withheld(List.of()));
+        assertThat(listing.withheld().getFirst().names(CHARLOTTE_AI)).isFalse();
+    }
+
+    @Test
+    void aListingShortOfItsTotalEvenWithItsHiddenPostingsIsPartial() {
+        Listing listing = searchedInRomania("{\"total\":5,\"jobPostings\":[" + SHOWN + "," + HIDDEN + "]}");
+
+        assertThat(listing.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        assertThat(listing.postings()).extracting(SeenPosting::externalId).containsExactly(CHARLOTTE_AI);
+    }
+
+    @Test
+    void namesAHiddenPostingAtTheDisplayCapToo() {
         Listing listing = searchedInRomania("{\"total\":2000,\"jobPostings\":[" + SHOWN + "," + HIDDEN + "]}");
 
-        // A total of 2000 reads as whole by itself; the hidden posting must still make the listing partial.
-        assertThat(listing.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        // A total of 2000 says nothing by counting; the hidden posting must still be told before absences count.
+        assertThat(listing.withheld()).hasSize(1);
         assertThat(listing.postings()).extracting(SeenPosting::externalId).containsExactly(CHARLOTTE_AI);
     }
 

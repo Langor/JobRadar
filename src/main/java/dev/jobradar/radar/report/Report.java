@@ -44,8 +44,20 @@ record Report(
      * How one board fared.
      *
      * @param unreadPages the posting pages it read that described no posting
+     * @param unread those pages by name, as many as the report names of one board
      */
-    record Coverage(String board, String employer, String outcome, int postings, int unreadPages) {}
+    record Coverage(
+            String board,
+            String employer,
+            String outcome,
+            int postings,
+            int unreadPages,
+            List<Reports.UnreadPage> unread) {
+
+        Coverage {
+            unread = List.copyOf(unread);
+        }
+    }
 
     /**
      * The pages of one host a run followed links to.

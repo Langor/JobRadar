@@ -59,6 +59,7 @@ companies:
         state: active            # active (default), candidate, disabled, blocked_by_robots, closed
         verdict: ...             # why it is not polled; required for candidate and blocked_by_robots
         complete: false          # only ever lowers what the kind of listing allows
+        excluded-paths: [/en/professions/]  # a sitemap only: addresses under these are not posting pages
         politeness: { delay-ms: 5000, max-concurrency: 1 }
         terms: ...               # an obligation of the source's terms, such as a followed backlink
         evidence: ...            # the pointer the board rests on
@@ -113,7 +114,9 @@ addendum of 2026-10-02). The bot's token is not in any file: it is the deploymen
    configuration is applied whole or not at all, and the imports refuse to run outside a transaction.
 3. **Insert and update by key; never delete.** A company, board or intent missing from the file stays in the
    database and is listed in a warning, because silently dropping history is worse than a stale row. Switch a
-   board off with `state: disabled`.
+   board off with `state: disabled`. The hosts a run followed the links of copies to (`page:<host>`, ADR-0026)
+   are sources the runs registered, never the file's: the warning leaves them out, and the line about sources
+   says how many there are.
 4. **Change nothing when nothing changed.** Every statement writes only a row that differs, so a second start on
    the same files changes no row, and says so in the log.
 
@@ -123,6 +126,11 @@ addendum of 2026-10-02). The bot's token is not in any file: it is the deploymen
   them under the same key is refused: the new tenant is a new board with a new key, and the old one is disabled.
 - **Completeness only goes down.** The default comes from how a listing is built (ADR-0013 addendum); `complete:
   false` declares a board less complete, and claiming more is refused.
+- **Excluded paths only exclude, and only on a sitemap.** `excluded-paths` lists the starts of paths under which a
+  site keeps pages that read like postings and are none, such as the pages about its professions; an address under
+  one is neither read nor listed nor counted as unread. A path that does not start with `/`, or is `/` alone, is
+  refused, and so is the key on any other kind of board (ADR-0021 addendum of 2026-10-13). It is the owner's
+  statement about one site, written with its evidence, never something the application learns.
 - **Scope is a history.** A changed scope applies to the runs after the last run so far, and corrects the latest
   row in place if no run has read it yet (ADR-0014 addendum). `BoardScopes.inForce(board, run)` reads the scope a
   run was polled under.

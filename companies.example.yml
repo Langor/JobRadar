@@ -24,6 +24,9 @@ companies:
         kind: sitemap                # a complete listing; posting pages carry schema.org JobPosting
         url: https://careers.ing.com/sitemap.xml
         scope: {}                    # required; {} covers everything, a list restricts one axis
+        # Addresses under these paths are not posting pages, whatever they read like: a careers site may keep the
+        # pages about its professions beside its postings. Only a sitemap has them, and they can only exclude.
+        excluded-paths: [/en/professions/]
         evidence: sitemap declared in robots.txt; JSON-LD JobPosting on posting pages
 
   - key: uipath

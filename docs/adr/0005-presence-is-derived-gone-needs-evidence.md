@@ -117,3 +117,16 @@ schema.org markup with `validThrough` already past, a redirect to the site's hom
 closed. The first two end the posting at once; the other two only when the check before found a sign too. An unanswered
 check proves nothing, as rule 1 asks. Every check is kept in `radar.posting_check`, and a posting a check ended does not
 come back by a listing that is no evidence; a complete one still brings it back (rule 6).
+
+## Addendum, 2026-10-13: a posting a complete listing withholds
+
+Rule 1 speaks of a listing as a whole: complete, and every posting it does not show is missing once more; anything less,
+and none is. One provider's search can count a posting it does not show, which is neither.
+
+When such a posting is known for which it is (ADR-0022 addendum of 2026-10-13), the listing is complete for every other
+posting of the board, and for that one it is no evidence at all: `Presence.observe` takes the withheld postings beside
+the seen ones, leaves them out of the count of the missing, and does not confirm them either. Their streak, their state
+and the moment they were last confirmed stay as they were, and no event is recorded. Once the board no longer counts the
+posting, the next complete listing without it is evidence like any other.
+
+When it cannot be told which posting is withheld, nothing changes: the listing is partial and no absence counts.

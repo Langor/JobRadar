@@ -73,6 +73,14 @@ interpretation commit, calling `Postings`, `Presence`, `Understanding` (interpre
 the attempt's verdict; `RunReport` writes the report through `radar.report`. After the run closes,
 `harvest.archive.ArchiveRetention` prunes bodies past the window.
 
+As built in package 10: `radar.adapter.AttemptArchive` turns an attempt's recorded pages into requests by
+`harvest.fetch.RecordedPage.leadsTo`, the fetcher's own rule for where a redirect leads, so a redirect that was not
+followed ends its request (ADR-0022 addendum of 2026-10-13). A listing may name postings it withholds
+(`radar.adapter.Withheld`); `SourceInterpretation` tells each by the one posting of the board it fits and hands them to
+`Presence`, which leaves them as they were, or closes the attempt as partial when one cannot be told. `SourceScan` names
+a board's unread pages in its outcome and asks the archive, through `AttemptArchive`, in how many of the board's latest
+attempts in a row each was asked for.
+
 As built in package 7: once every board of a run or a rebuild is applied, `Scan` has `radar.posting.Linking` compute the
 similarity keys under the normalisation rules, record the cross-source links and regroup, as one transaction; the
 normalisation is interpretation's (`Normaliser`), the names companies go by `radar.company.Employers`. The report reads

@@ -146,3 +146,60 @@ count and the commonest reasons, the board's outcome in the report's Coverage sa
 gives the count, and the report's notes say how many boards read only part of their pages. A board whose pages all
 fail names the first page and its reason in its error, in place of "the template has changed". A board still fails
 only when no page reads: the count makes a partial failure visible, it does not turn one into a failed board.
+
+## Addendum, 2026-10-13: what the unread pages of two boards were
+
+The count of 2026-10-08 showed two boards read in part in run 14, and each was a different thing.
+
+### Addresses that are not posting pages
+
+Société Générale's 46 unread pages of 69 were the same 46 in every run since the board was added: the pages that
+describe its professions, `/en/jobs/<family>/<profession>`, beside postings under `/en/job-offers/`. Both fit the
+pattern of a posting page, none ever described a posting, and since an undescribed page is asked for again in the next
+run, each run fetched about 32 MB of them.
+
+- **A sitemap board may declare `excluded-paths`** in the company list: path prefixes under which an address is no
+  posting page. Such an address is neither read nor listed nor counted as unread. `radar.board.excluded_paths` (V13)
+  holds them, and a named CHECK allows them to a sitemap only.
+- **It can only exclude** (invariant 5). The file refuses a path that is not the start of one — a bare `/` would exclude
+  the site, and a prefix without the slash could match inside a segment.
+- **It is declared, not learned.** A rule that stopped asking for pages that never read would have hidden the board
+  whose title came twice (addendum of 2026-10-08) just as well: its 45 pages never read either, and the fault was the
+  reader's. Which paths of a site hold no postings is the owner's statement, with the evidence in the file.
+
+### A posting published in another language
+
+Worldline's 21 unread pages of 145 were postings published in German or French. The reader asks for every page in
+English (§6), and for a posting published in another language the site redirects to that language's page whatever was
+asked. Its labels are then that language's, and matched none the reader knew.
+
+- **The labelled-pairs reader holds the labels of each language a posting was seen in** — English, German, French, as
+  101 archived pages state them — and tells the language by the label of the request's number, not by the page's
+  declared language: labels are the content the reader already rests on (§5).
+- **A date is read in the order of that language.** `02.09.26` and `17/09/2026` are day first, `9/4/26` month first, and
+  nothing in the digits says which.
+- **A page with the labels of no language known here still describes no posting** and is counted as unread, so a new
+  language shows in the report rather than passing silently (invariant 11).
+
+Accepted for now: a requisition published in two languages is two addresses in the sitemap and so two postings of one
+board. The one in another language fails the language gate of the intents; for market slices it is a duplicate, and
+`docs/design/deferred.md` keeps it.
+
+### The pages by name
+
+A count per run does not say whether a page failed once or has never read: a posting is not recorded until its page
+describes it, so a posting whose page has failed in every run since it was listed was named nowhere.
+
+- **A board's outcome carries its unread pages by address,** each with its reason, and the report lists them folded
+  under Coverage, up to twenty for a board.
+- **Beside each stands the number of the board's latest reads in a row that asked for the page.** It is read from the
+  archive, not kept in a table: a page that describes its posting is asked for again only when its `lastmod` moves, so
+  a page asked for run after run has read in none of them. The pages asked for longest come first.
+
+- **A page that answered with nothing to read is named with them.** Until now only a page with a body could be
+  unread; one the host answered 400 to was merely not read, in every run, and its posting never described. It is named
+  with the status it answered. A 404 or a 410 is left out: that is an answer, that the posting is gone. Such pages
+  never fail a board, which still fails only when no page that answered describes a posting: a few postings closed
+  between the sitemap and the read are no template that changed.
+
+A table of unread pages waits until the counts stay above zero for reasons these decisions do not cover.

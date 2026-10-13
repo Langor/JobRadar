@@ -6,12 +6,17 @@ import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.harvest.run.FetchAttempts;
 import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.radar.adapter.Listing;
+import dev.jobradar.radar.adapter.Withheld;
 import dev.jobradar.radar.company.Board;
+import dev.jobradar.radar.posting.PostingId;
 import dev.jobradar.radar.posting.Postings;
 import dev.jobradar.radar.presence.Presence;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,13 +49,39 @@ public class SourceInterpretation {
     public Applied apply(
             Board board, RunId run, AttemptId attempt, Instant observedAt, Listing listing, boolean unchanged) {
         List<Postings.Recorded> recorded = postings.record(board.id(), run, listing.postings());
-        boolean complete = listing.completeness() == Completeness.COMPLETE;
-        presence.observe(board.id(), attempt, observedAt, recorded, complete);
+        // A listing that counts a posting it does not show is whole for the others only when that posting is known
+        // for which it is; one that could be any posting leaves every absence unproven (invariant 3).
+        Optional<Set<PostingId>> withheld =
+                named(listing.withheld(), postings.known(board.id()).values());
+        Completeness completeness = withheld.isPresent() ? listing.completeness() : Completeness.PARTIAL_TRUNCATED;
+        boolean complete = completeness == Completeness.COMPLETE;
+        presence.observe(board.id(), attempt, observedAt, recorded, complete, withheld.orElse(Set.of()));
         understanding.understand(board, recorded);
         AttemptOutcome outcome =
                 unchanged ? AttemptOutcome.NOT_MODIFIED : complete ? AttemptOutcome.OK_FULL : AttemptOutcome.OK_PARTIAL;
-        attempts.recordVerdict(run, board.source(), outcome, Optional.of(listing.completeness()));
-        return new Applied(outcome, recorded.size());
+        attempts.recordVerdict(run, board.source(), outcome, Optional.of(completeness));
+        return new Applied(outcome, recorded.size(), completeness);
+    }
+
+    /**
+     * The postings of a board that a listing withholds, each named by exactly one withheld record; empty when a
+     * record names no posting the board is known to hold, or more than one. Nothing is guessed (invariant 13): what a
+     * record says is tested against identifiers already recorded, and a record that fits none of them, as one of a
+     * posting never seen would, settles nothing.
+     */
+    static Optional<Set<PostingId>> named(List<Withheld> withheld, Collection<Postings.Known> known) {
+        Set<PostingId> named = new HashSet<>();
+        for (Withheld one : withheld) {
+            List<PostingId> fitting = known.stream()
+                    .filter(posting -> one.names(posting.externalId()))
+                    .map(Postings.Known::id)
+                    .toList();
+            if (fitting.size() != 1) {
+                return Optional.empty();
+            }
+            named.add(fitting.getFirst());
+        }
+        return Optional.of(named);
     }
 
     /**
@@ -64,6 +95,11 @@ public class SourceInterpretation {
         return recorded.size();
     }
 
-    /** The verdict an attempt was closed with, and how many postings its listing showed. */
-    public record Applied(AttemptOutcome outcome, int postings) {}
+    /**
+     * The verdict an attempt was closed with, and how many postings its listing showed.
+     *
+     * @param completeness the listing's completeness as the attempt was closed with it, which is the adapter's unless
+     *     the listing withheld a posting that could not be told
+     */
+    public record Applied(AttemptOutcome outcome, int postings, Completeness completeness) {}
 }

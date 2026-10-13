@@ -76,14 +76,25 @@ public final class Archived {
     }
 
     public static ArchivedExchange notFound(String url) {
+        return answered(url, 404);
+    }
+
+    /** A GET that answered with this status and no body to keep. */
+    public static ArchivedExchange answered(String url, int status) {
         RecordedPage page = new RecordedPage(
-                0, URI.create(url), HttpMethod.GET, new byte[0], 404, Map.of(), RECEIVED, Optional.empty());
+                0, URI.create(url), HttpMethod.GET, new byte[0], status, Map.of(), RECEIVED, Optional.empty());
         return new ArchivedExchange(URI.create(url), HttpMethod.GET, new byte[0], page, answered -> {
-            throw new IllegalStateException("No body behind a 404");
+            throw new IllegalStateException("No body behind a " + status);
         });
     }
 
     public static Board board(String key, String address, ExtractionKind kind, String provider, String slug) {
+        return board(key, address, kind, provider, slug, List.of());
+    }
+
+    /** A sitemap board whose owner declared that addresses under these paths are not posting pages. */
+    public static Board board(
+            String key, String address, ExtractionKind kind, String provider, String slug, List<String> excluded) {
         return new Board(
                 new BoardId(1),
                 new SourceId(1),
@@ -93,7 +104,8 @@ public final class Archived {
                 Optional.ofNullable(provider),
                 Optional.ofNullable(slug),
                 true,
-                Optional.of("Example"));
+                Optional.of("Example"),
+                excluded);
     }
 
     public static byte[] fixture(String path) {

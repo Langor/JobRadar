@@ -155,7 +155,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| A hidden posting keeps a listing partial | Workday's search can count a posting it does not show, a record holding only `bulletFields`; the listing is then partial, so none of that tenant's postings can reach `GONE` while the record stays. Seen twice in 124 archived pages, so far each in a single run | A Workday board reading `partial_truncated` in Coverage for a week of runs, or the targeted checks of incomplete sources, which answer it | ADR-0022 addendum of 2026-10-05, ADR-0005 rule 3 |
+| A hidden posting keeps a listing partial | **Narrowed** (package 10): a hidden record that fits exactly one posting the board is known to hold no longer makes the listing partial; that posting is left as it was. A record that fits none — a posting hidden before it was ever seen, or a tenant whose bullet fields do not name it — still does, for as long as it stays | A board of that provider reading `partial_truncated` with "counted and not shown" in Coverage for a week of runs | ADR-0022 addendum of 2026-10-13, ADR-0005 addendum of 2026-10-13 |
 
 ## Open threads from linking
 
@@ -193,8 +193,12 @@ known of it.
 | Russian phrases that require a language | "Знание румынского обязательно" is not read as a requirement: Russian postings are few and an unread requirement excludes nothing | When a Russian posting requiring another language reaches the matches | ADR-0018 addendum of 2026-10-08 |
 | The reach of a remote posting in other words | The cues are English and Russian; "remoto desde", "à distance depuis" and their like are not read, and their postings are mostly excluded by their language anyway | When such a posting reaches the remote matches | ADR-0018 addendum of 2026-10-08 |
 
-## Open threads from unread pages
+## Open threads from unread pages and source fidelity
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| Postings listed for runs and never described | A sitemap board now counts the pages of a run that described no posting, but a posting whose page failed in every run since it was listed is not named anywhere: the count is per run, not per posting | When a board's "Pages unread" stays above zero for a week of runs, or a vacancy is found on a board's site that the report never showed | ADR-0021 addendum of 2026-10-08 |
+| Postings listed for runs and never described | **Closed** (package 10): the report names a board's unread pages with the number of its latest reads in a row that asked for each | — | ADR-0021 addendum of 2026-10-13 |
+| A table of unread pages | The streak is read from the archive at report time and reaches thirty attempts back; nothing keeps the history past the archive's window, and nothing says a page stopped being listed | When a board's "Pages unread" stays above zero for reasons the package's three fixes do not cover | ADR-0021 addendum of 2026-10-13 |
+| A posting published in two languages | One board lists a requisition once per language, so it is two postings of one board; the one outside the intents' languages fails their gate, and a market slice would count it twice | Market slices over that board (ADR-0017), or a second language reaching a report | ADR-0021 addendum of 2026-10-13 |
+| Labels of a language not seen yet | The labelled-pairs reader knows English, German and French; a page in another language describes no posting and is counted as unread | Such pages named under Coverage | ADR-0021 addendum of 2026-10-13 |
+| A learned exclusion of paths | Excluded paths are declared per board by the owner; nothing proposes them | A second board whose unread pages are one family of addresses run after run: then propose the path in the report, still for the owner to declare | ADR-0021 addendum of 2026-10-13 |

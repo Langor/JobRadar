@@ -193,3 +193,63 @@ Rejected:
 
 The cost: while a hidden posting stays in a tenant's listing, none of that tenant's postings can reach `GONE`. It is an
 open thread in `docs/design/deferred.md`; the targeted checks of ADR-0005 rule 3 would answer it.
+
+## Addendum, 2026-10-13: a redirect that was not followed, and a hidden posting that can be told
+
+Run 14 left two things about reading what the transport recorded.
+
+### A redirect is paired only with the page it leads to
+
+A redirected request is several recorded pages, and the archive read them back as one request by taking every redirect
+with the page recorded next. That holds only while the redirect was followed. One careers site answers an address that
+held an encoded plus sign, or an encoded accented letter, with a `Location` of raw spaces or raw UTF-8: no address could
+be made of it, the fetcher refused the hop, and the page recorded next belonged to the next request. Read back, the
+refused request was answered by its neighbour's page. Seven postings of that board were described by other postings'
+pages, a different one each time the page was read, in twenty content versions since run 3; the neighbour lost its own
+answer. Nothing failed, so nothing showed it but a posting whose title did not fit its address.
+
+Decided:
+
+- **A page continues a request only when the redirect before it leads to it:** a GET of the address the redirect's
+  `Location` resolves to. A redirect that was not followed — its target no address, disallowed by robots.txt, or one hop
+  too many — is the last page of its request and the answer it got. The rule is `RecordedPage.leadsTo`, and the address
+  is computed by `RedirectTarget`, which the fetcher follows redirects with too, so the two cannot disagree. Measured on
+  the archive: 2269 redirects that were followed pair as before, and the 22 that were not no longer take another answer.
+- **The fetcher follows a `Location` a browser would follow.** What may not stand in an address is percent-encoded: the
+  ASCII characters a URI refuses, and a byte of raw UTF-8 that arrives as a control character or a no-break space (a
+  header's bytes are read as Latin-1, so a character up to 0xFF is the byte the host sent). Only a `Location` a URI
+  refuses is changed, and one it accepts not at all: the archive holds the addresses of the redirects followed so far
+  as they were asked, and encoding those would make every one of them stop pairing. Where one byte of raw UTF-8 must
+  be encoded, every byte above ASCII in that `Location` is: run 15 encoded only the refused byte of an "É", and the
+  host answered 400 to half a letter; asked whole, as `%C3%89`, the same address answers 200.
+- **No column says which request a page belongs to.** It would be explicit and blind for everything archived so far; the
+  `Location` is already recorded with each redirect, and re-reading old attempts is the normal path (invariant 2).
+
+The content versions read from a neighbour's page are not history worth keeping: they are a parse of the wrong body.
+They were removed from the one database there is, by hand and with the owner's say, so that the postings are read again
+as new.
+
+### A hidden posting is told by what the board already holds
+
+The addendum of 2026-10-05 made a listing that holds a hidden record partial, and rejected matching the record's
+requisition number to a known posting as guessing. Its stated cost came due: in run 14 Accenture's search counted 92,
+showed 91 and one hidden record, and six postings that had left the listing could not start towards `GONE`.
+
+What was rejected was reading `bulletFields` as a requisition number, since what they hold is each tenant's choice. That
+stands. What is decided now reads nothing into them:
+
+- **The adapter offers each bullet field of a hidden record as the ending of a path** (`_R00353278`, and `_Bucharest`
+  where the tenant puts the place there too), and counts the record towards the total. It still judges nothing else: a
+  listing short of its total even with its hidden records is truncated as before.
+- **The interpretation commit looks for the one posting of the board each record fits.** When every hidden record fits
+  exactly one, the listing is evidence for all the others, and the posting it withholds is left exactly as it was:
+  not observed, not confirmed, not counted missing (invariant 3 for that one posting). A path ends with its requisition
+  after the last underscore, so a place never fits one.
+- **A record that fits no posting, or two, settles nothing,** and the listing stays partial: a posting hidden before it
+  was ever seen cannot be told from one the tenant's fields do not name, and calling the listing whole would let the
+  wrong posting gather a missing streak. This is a test against identifiers already recorded, not a guess
+  (invariant 13); anything it cannot decide keeps the behaviour of 2026-10-05.
+- **The board's outcome says how many postings were counted and not shown,** whichever way that turned the verdict.
+
+Still open, in `docs/design/deferred.md`: a hidden record of a posting never seen keeps its tenant's listing partial for
+as long as it stays.

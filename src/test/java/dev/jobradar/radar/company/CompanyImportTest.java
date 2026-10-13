@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.jobradar.harvest.run.RunId;
+import dev.jobradar.harvest.source.HostPolicy;
+import dev.jobradar.harvest.source.SourceRegistry;
 import dev.jobradar.harvest.source.SourceState;
 import dev.jobradar.radar.company.CompanyFile.BoardEntry;
 import dev.jobradar.radar.company.CompanyFile.Careers;
@@ -14,6 +16,7 @@ import dev.jobradar.radar.interpretation.Normaliser;
 import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.HarvestRows;
 import java.net.URI;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +39,12 @@ class CompanyImportTest {
 
     @Autowired
     private BoardScopes scopes;
+
+    @Autowired
+    private Boards boards;
+
+    @Autowired
+    private SourceRegistry registry;
 
     @Autowired
     private JdbcClient jdbc;
@@ -174,6 +183,20 @@ class CompanyImportTest {
     }
 
     @Test
+    void doesNotCallAHostARunFollowedMissingFromTheFile() {
+        int followedBefore = count("SELECT count(*) FROM harvest.source WHERE origin = 'followed'");
+        registry.registerFollowed(
+                URI.create("https://careers.employer.example.org/jobs/42"), new HostPolicy(Duration.ofSeconds(1), 1));
+
+        CompanyImport.Summary summary = companyImport.importFile(file(null, jobBoard(ROMANIA)));
+
+        assertThat(summary.sourcesNotInFile())
+                .as("the file never listed it: a run registered it by following a copy's link (ADR-0026)")
+                .doesNotContain("page:careers.employer.example.org");
+        assertThat(summary.sourcesFollowed()).isEqualTo(followedBefore + 1);
+    }
+
+    @Test
     void refusesToChangeABoardsIdentityUnderTheSameKey() {
         companyImport.importFile(file(bank("Example Bank", "https://careers.bank.example.org/", ROMANIA)));
         CompanyFile renamedTenant = file(new CompanyEntry(
@@ -231,6 +254,7 @@ class CompanyImportTest {
                 null,
                 null,
                 null,
+                null,
                 null);
 
         assertThat(companyImport.problems(file(company(unknownVendor))))
@@ -253,6 +277,48 @@ class CompanyImportTest {
         assertThat(row("SELECT declares_complete FROM radar.board WHERE id = "
                         + boardOf("greenhouse:examplebank").value()))
                 .containsEntry("declares_complete", false);
+    }
+
+    @Test
+    void keepsThePathsASitemapExcludesAndCountsAChangeOfThem() {
+        companyImport.importFile(file(null, jobBoard(ROMANIA)));
+
+        CompanyImport.Summary changed =
+                companyImport.importFile(file(null, jobBoard(ROMANIA, "/en/professions/", "/en/teams/")));
+
+        assertThat(changed.boards()).isEqualTo(new CompanyImport.Tally(0, 1, 0));
+        assertThat(boards.find(boardOf("sitemap:jobs.board.example.org"))
+                        .orElseThrow()
+                        .excludedPaths())
+                .containsExactly("/en/professions/", "/en/teams/");
+        assertThat(companyImport
+                        .importFile(file(null, jobBoard(ROMANIA, "/en/professions/", "/en/teams/")))
+                        .boards())
+                .as("the same paths again change nothing")
+                .isEqualTo(new CompanyImport.Tally(0, 0, 1));
+    }
+
+    @Test
+    void refusesExcludedPathsOnAFeedAndAPathThatIsNoStartOfOne() {
+        assertThatThrownBy(() -> new BoardEntry(
+                        "greenhouse:examplebank",
+                        ExtractionKind.ATS_FEED,
+                        "greenhouse",
+                        "examplebank",
+                        URI.create("https://feeds.example.org/"),
+                        Scope.EVERYTHING,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of("/jobs/")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("only a sitemap can");
+        // The whole site, and a prefix that could match in the middle of a segment.
+        assertThatThrownBy(() -> jobBoard(ROMANIA, "/")).hasMessageContaining("the start of a path");
+        assertThatThrownBy(() -> jobBoard(ROMANIA, "en/professions/")).hasMessageContaining("the start of a path");
     }
 
     @Test
@@ -289,7 +355,8 @@ class CompanyImportTest {
                 null,
                 null,
                 null,
-                "the careers page script fetches this board");
+                "the careers page script fetches this board",
+                null);
         SourceEntry unconnected = new SourceEntry(
                 "site:cariere.bank.example.org",
                 URI.create("https://cariere.bank.example.org/"),
@@ -327,10 +394,11 @@ class CompanyImportTest {
                 complete,
                 null,
                 null,
+                null,
                 null);
     }
 
-    private static BoardEntry jobBoard(Scope scope) {
+    private static BoardEntry jobBoard(Scope scope, String... excludedPaths) {
         return new BoardEntry(
                 "sitemap:jobs.board.example.org",
                 ExtractionKind.SITEMAP,
@@ -343,7 +411,8 @@ class CompanyImportTest {
                 null,
                 null,
                 null,
-                null);
+                null,
+                List.of(excludedPaths));
     }
 
     private static SourceEntry blockedSource() {

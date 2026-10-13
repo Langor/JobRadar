@@ -176,7 +176,11 @@ public class CompanyImport {
                 scopesDeclared,
                 sourcesByState(file),
                 missing("SELECT canonical_key FROM radar.company", "canonical_key", companyIds.keySet().stream()),
-                missing("SELECT key FROM harvest.source", "key", sourceKeys(file)));
+                // A source a run registered by following a copy's link was never the file's to list (ADR-0026).
+                missing("SELECT key FROM harvest.source WHERE origin = 'declared'", "key", sourceKeys(file)),
+                jdbc.sql("SELECT count(*) FROM harvest.source WHERE origin = 'followed'")
+                        .query(Integer.class)
+                        .single());
     }
 
     private long upsertCompany(CompanyEntry company, Counter tally) {
@@ -235,14 +239,18 @@ public class CompanyImport {
                 && !Boolean.FALSE.equals(board.complete());
         String upsert = """
                 INSERT INTO radar.board AS existing (company_id, harvest_source_id, extraction_kind, provider, slug,
-                                                     declares_complete, discovery_state, discovery_evidence)
-                VALUES (:company, :source, :kind, :provider, :slug, :complete, 'confirmed', CAST(:evidence AS jsonb))
+                                                     declares_complete, discovery_state, discovery_evidence,
+                                                     excluded_paths)
+                VALUES (:company, :source, :kind, :provider, :slug, :complete, 'confirmed', CAST(:evidence AS jsonb),
+                        :excludedPaths)
                 ON CONFLICT (harvest_source_id) DO UPDATE
                 SET declares_complete = excluded.declares_complete, discovery_state = excluded.discovery_state,
-                    discovery_evidence = excluded.discovery_evidence
-                WHERE (existing.declares_complete, existing.discovery_state, existing.discovery_evidence)
+                    discovery_evidence = excluded.discovery_evidence, excluded_paths = excluded.excluded_paths
+                WHERE (existing.declares_complete, existing.discovery_state, existing.discovery_evidence,
+                       existing.excluded_paths)
                       IS DISTINCT FROM
-                      (excluded.declares_complete, excluded.discovery_state, excluded.discovery_evidence)
+                      (excluded.declares_complete, excluded.discovery_state, excluded.discovery_evidence,
+                       excluded.excluded_paths)
                 RETURNING id, xmax = 0 AS inserted""";
         Optional<long[]> written = jdbc.sql(upsert)
                 .param("company", companyId)
@@ -254,6 +262,7 @@ public class CompanyImport {
                 .param(
                         "evidence",
                         board.evidence() == null ? null : JSON.writeValueAsString(Map.of("note", board.evidence())))
+                .param("excludedPaths", board.excludedPaths().toArray(String[]::new))
                 .query((row, n) -> new long[] {row.getLong("id"), row.getBoolean("inserted") ? 1 : 0})
                 .optional();
         if (written.isPresent()) {
@@ -295,7 +304,8 @@ public class CompanyImport {
     }
 
     private List<String> missing(String select, String column, Stream<String> present) {
-        String sql = select + " WHERE NOT (" + column + " = ANY(:present)) ORDER BY " + column;
+        String sql = select + (select.contains(" WHERE ") ? " AND" : " WHERE") + " NOT (" + column
+                + " = ANY(:present)) ORDER BY " + column;
         return jdbc.sql(sql)
                 .param("present", present.toArray(String[]::new))
                 .query(String.class)
@@ -373,6 +383,9 @@ public class CompanyImport {
      * What an import did, and what the database holds that the file no longer lists.
      *
      * @param sourcesByState how many sources the file declares in each state, boards and plain sources together
+     * @param sourcesNotInFile the declared sources the file no longer lists
+     * @param sourcesFollowed how many sources the runs registered themselves, the hosts the links of copies led to:
+     *     the file never listed them, so they are no difference from it
      */
     public record Summary(
             Tally companies,
@@ -381,7 +394,8 @@ public class CompanyImport {
             int scopesDeclared,
             Map<String, Integer> sourcesByState,
             List<String> companiesNotInFile,
-            List<String> sourcesNotInFile) {
+            List<String> sourcesNotInFile,
+            int sourcesFollowed) {
 
         public Summary {
             sourcesByState = Map.copyOf(sourcesByState);

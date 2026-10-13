@@ -18,7 +18,8 @@ import org.springframework.util.MimeTypeUtils;
 /**
  * One exchange of an attempt as the archive recorded it: the request that was sent and what answered, with a
  * reference to the body when there was one. A redirect is a page of its own, so a request that was redirected is
- * several pages in a row, the last of which carries the answer.
+ * several pages in a row, the last of which carries the answer; a redirect that was not followed is the last page of
+ * its request.
  *
  * <p>The page's own headers are the ones to decode its body with: a snapshot shared by two responses keeps the
  * content type of the first (ADR-0003).
@@ -51,6 +52,20 @@ public record RecordedPage(
 
     public boolean isRedirect() {
         return status / 100 == 3 && status != 304;
+    }
+
+    /**
+     * Whether the page recorded next is this redirect's next hop: a GET of the address its {@code Location} names. A
+     * redirect that was not followed — its target refused, disallowed or one hop too many — is the last page of its
+     * request, and the page after it belongs to another.
+     */
+    public boolean leadsTo(RecordedPage next) {
+        return isRedirect()
+                && next.method() == HttpMethod.GET
+                && header("location")
+                        .flatMap(location -> RedirectTarget.of(url, location))
+                        .filter(next.url()::equals)
+                        .isPresent();
     }
 
     public Optional<String> header(String name) {

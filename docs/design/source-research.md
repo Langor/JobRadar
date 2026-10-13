@@ -125,6 +125,30 @@ The sitemaps of the SuccessFactors Recruiting Marketing family — Worldline, Vo
 use the pre-2006 namespace `http://www.google.com/schemas/sitemap/0.9`, not `sitemaps.org`. A parser
 that knows only the current namespace reads them as empty. That needs a fixture.
 
+What run 14 showed of three of these boards (13 October 2026; the decisions are in the ADR-0021 and ADR-0022
+addenda of that date):
+
+- **Société Générale lists its profession pages beside its postings.** 46 addresses under
+  `/en/jobs/<family>/<profession>` — `/en/jobs/legal/tax-expert` — describe a profession, carry JSON-LD that is no
+  `JobPosting`, and never became a posting in any run; postings are under `/en/job-offers/`. The board declares
+  `excluded-paths: [/en/jobs/]`.
+- **Worldline answers in the language a posting was published in.** The sitemap lists `/job/<slug>/<number>/`; the
+  site redirects to `/job/<slug>/<requisition>-<locale>/`, and for a posting published in German or French the
+  locale is `de_DE` or `fr_FR` and the page is in that language whatever `?locale=en_US` asked. Labels seen on 101
+  archived pages: `Request ID` / `Anfrage ID` / `Identifiant de la demande`, `Posting Start Date` /
+  `Startdatum der Ausschreibung` / `Date de début de publication`, `Job Area` / `Job-Bereich` / `Domaine d’emploi`,
+  `Work Site` / `Arbeitsort` / `Site de travail`, `Contract Type` / `Vertragsart` / `Type de contrat`, `Brand` /
+  `Marke` / `Marque`, `Job Location` / `Stellenstandort` / `Site de l’emploi`. Dates: `9/4/26` month first in
+  English, `02.09.26` in German, `17/09/2026` in French. The place is `Country - City` with the country in English
+  in all three. A requisition published in two languages is two addresses in the sitemap.
+- **Worldline's redirect mangles what the address had encoded.** For an address with `%2B` the `Location` has a raw
+  space where the plus sign was (`/job/Pune-C  -Developer-MH/305463-en_US/`), and for one with `%C3%89` the raw
+  UTF-8 bytes. Seven addresses in the archive, 22 redirects in runs 3 to 14, none followed before 13 October.
+- **Accenture's search hides a posting it still counts.** Run 14: `total` 92, 91 records with a path and one of
+  `{"bulletFields":["R00353278","Bucharest"]}`, a posting that was listed in full the day before. The paging loses
+  nothing: 97 the day before, six gone from the listing, one new, one hidden. Accenture's bullet fields hold the
+  requisition and the place, CrowdStrike's the requisition alone.
+
 On erstegroup-careers.com the pages of the sub-sites (`/bcr/job/`, `/EBS/job/`, `/sparkasseBiH/job/`,
 `/bankasparkasse/job/`, 45 of the sitemap's 385 addresses in October 2026) render the title twice, for the
 desktop and the mobile layout, each `itemprop="title"`; the pages under `/job/` render it once. Until the

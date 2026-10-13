@@ -74,7 +74,13 @@ abstract class SitemapAdapter implements BoardAdapter {
         }
         Map<String, Postings.Known> known = requests.known();
         ElsewhereByUrl elsewhere = ElsewhereByUrl.learn(known.values(), requests.scopeCountries());
-        List<Sitemap.Entry> worth = postings(entries).values().stream()
+        long excluded = entries.stream()
+                .filter(entry -> board.excludes(entry.location().getRawPath()))
+                .count();
+        if (excluded > 0) {
+            LOG.info("{}: {} address(es) under the paths the board excludes are not read", board.key(), excluded);
+        }
+        List<Sitemap.Entry> worth = postings(board, entries).values().stream()
                 .filter(entry -> worthReading(entry, known.get(externalId(entry.location()))))
                 .toList();
         List<Sitemap.Entry> toRead = worth.stream()
@@ -130,7 +136,7 @@ abstract class SitemapAdapter implements BoardAdapter {
             sitemap.entries().forEach(entry -> listedBy.put(entry.location(), root));
             entries.addAll(sitemap.entries());
         }
-        Map<String, Sitemap.Entry> postings = postings(entries);
+        Map<String, Sitemap.Entry> postings = postings(board, entries);
         if (postings.isEmpty()) {
             throw new UnreadableListing(
                     "The sitemap of " + board.key() + " lists no posting pages among " + entries.size() + " addresses");
@@ -138,12 +144,20 @@ abstract class SitemapAdapter implements BoardAdapter {
         List<SeenPosting> seen = new ArrayList<>();
         int pagesRead = 0;
         List<UnreadPages.UnreadPage> unread = new ArrayList<>();
+        List<UnreadPages.UnreadPage> unanswered = new ArrayList<>();
         for (Map.Entry<String, Sitemap.Entry> posting : postings.entrySet()) {
             Sitemap.Entry entry = posting.getValue();
             ArchivedExchange page = byRequest.get(pageRequest(entry.location()));
             ArchivedExchange listing = listedBy.get(entry.location());
             if (page == null || !page.hasBody()) {
                 // Listed, and its page not read in this attempt: present, with what was read before still standing.
+                // A page that was asked for and answered with nothing to read is named with the pages that
+                // described no posting: an address the host answers 400 to in every run is a posting never read,
+                // and nothing else would say so. A 404 or a 410 is an answer, that the posting is gone.
+                if (page != null && page.status() != 404 && page.status() != 410) {
+                    unanswered.add(new UnreadPages.UnreadPage(
+                            page.requested(), "the page answered " + page.status() + " and nothing to read"));
+                }
                 seen.add(SeenPosting.listed(
                         posting.getKey(), listing.requireSnapshot(), listing.receivedAt(), Optional.empty()));
                 continue;
@@ -168,12 +182,15 @@ abstract class SitemapAdapter implements BoardAdapter {
             seen.add(new SeenPosting(
                     posting.getKey(), draft, page.requireSnapshot(), page.receivedAt(), entry.lastmod(), false));
         }
-        UnreadPages pages = new UnreadPages(pagesRead, unread);
+        // The board fails only by pages that answered and described nothing: a few postings closed between the
+        // sitemap and the read answer 404, and that is no template that changed.
         if (pagesRead >= 3 && unread.size() == pagesRead) {
             UnreadPages.UnreadPage first = unread.getFirst();
             throw new UnreadableListing("None of the " + pagesRead + " posting pages of " + board.key()
                     + " could be read; the first, " + first.address() + ": " + first.reason());
         }
+        unread.addAll(unanswered);
+        UnreadPages pages = new UnreadPages(pagesRead + unanswered.size(), unread);
         Listing read;
         if (cut) {
             read = Listing.truncated(seen);
@@ -191,11 +208,14 @@ abstract class SitemapAdapter implements BoardAdapter {
         return location;
     }
 
-    // One entry per posting, however many locales or duplicates the sitemap lists it under.
-    private static Map<String, Sitemap.Entry> postings(List<Sitemap.Entry> entries) {
+    // One entry per posting, however many locales or duplicates the sitemap lists it under. An address under a path
+    // the board's owner excluded is no posting page, whatever it reads like: one careers site keeps the pages about
+    // its professions under /jobs/ and its postings under /job-offers/.
+    private static Map<String, Sitemap.Entry> postings(Board board, List<Sitemap.Entry> entries) {
         Map<String, Sitemap.Entry> postings = new LinkedHashMap<>();
         for (Sitemap.Entry entry : entries) {
-            if (POSTING_PATH.matcher(entry.location().getRawPath()).find()) {
+            String path = entry.location().getRawPath();
+            if (POSTING_PATH.matcher(path).find() && !board.excludes(path)) {
                 postings.putIfAbsent(externalId(entry.location()), entry);
             }
         }
