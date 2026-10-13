@@ -147,7 +147,11 @@ public class ConfigurationImport {
             profiles.forEach((name, version) -> lines.add("Scoring profile " + name + ": " + describe(version)));
             lines.add("Companies: " + companies.companies());
             lines.add("Boards: " + companies.boards() + "; scopes declared: " + companies.scopesDeclared());
-            lines.add("Sources: " + companies.sources() + "; by state: " + companies.sourcesByState());
+            lines.add("Sources: " + companies.sources() + "; by state: " + companies.sourcesByState()
+                    + (companies.sourcesFollowed() == 0
+                            ? ""
+                            : "; besides them, " + companies.sourcesFollowed()
+                                    + " host(s) the runs followed the links of copies to"));
             lines.add("Person: " + intents.person().name().toLowerCase(Locale.ROOT) + "; intents: "
                     + intents.inserted() + " inserted, " + intents.updated() + " updated, " + intents.unchanged()
                     + " unchanged; subscriptions: " + intents.subscriptions());

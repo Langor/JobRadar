@@ -327,7 +327,8 @@ public class Linking {
      * @param byIdentifier links recorded because a page stated an identifier another posting holds
      * @param bySimilarity links recorded because two postings were alike on two boards that had one such each
      * @param continued postings recorded as continuing one their board published before
-     * @param rekeyed postings whose similarity key changed
+     * @param rekeyed postings whose similarity key was written for the first time or changed: every new posting is
+     *     one, so a run without a change of rules still counts its new postings here
      * @param regrouped postings moved to another vacancy group
      */
     public record Linked(

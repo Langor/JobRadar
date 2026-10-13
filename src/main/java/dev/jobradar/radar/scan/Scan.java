@@ -136,7 +136,7 @@ public class Scan {
         Linking.Linked linked = linking.link(inForce.normaliser(), inForce.normalisation(), inForce.attributes());
         LOG.info(
                 "Linked {} posting(s) by address, {} by identifier and {} by likeness, {} as continuing another;"
-                        + " {} similarity key(s) changed, {} posting(s) regrouped",
+                        + " {} similarity key(s) written or changed, {} posting(s) regrouped",
                 linked.byAddress(),
                 linked.byIdentifier(),
                 linked.bySimilarity(),
