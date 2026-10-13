@@ -18,6 +18,7 @@ import dev.jobradar.radar.posting.SeenPosting;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -300,6 +301,93 @@ class SitemapAdapterTest {
                 .containsEntry(PostingField.EMPLOYMENT_TYPE, "Permanent");
         assertThat(draft.published()).isPresent();
         assertThat(draft.url().orElseThrow().toString()).doesNotContain("locale=");
+    }
+
+    @Test
+    void readsLabelledPairsInTheLanguageThePostingWasPublishedIn() {
+        // A posting published in German or French answers in that language whatever locale was asked for.
+        Board board = Archived.board(
+                "sitemap:jobs.worldline.com",
+                "https://jobs.worldline.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                "labelled-pairs",
+                null);
+        String german = "https://jobs.worldline.com/MeTS/job/Aachen-Legal-Counsel-MeTS-NW/1369005857/";
+        String french = "https://jobs.worldline.com/MeTS/job/Lyon-Alternance-DevOps-69/1354457857/";
+        String sitemap = "<urlset xmlns=\"http://www.google.com/schemas/sitemap/0.9\">"
+                + "<url><loc>" + german + "</loc><lastmod>2026-10-09</lastmod></url>"
+                + "<url><loc>" + french + "</loc><lastmod>2026-10-09</lastmod></url></urlset>";
+
+        Listing listing = new LabelledPairsSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.getText("https://jobs.worldline.com/sitemap.xml", sitemap, "application/xml"),
+                                Archived.redirected(
+                                        german + "?locale=en_US",
+                                        "https://jobs.worldline.com/MeTS/job/Aachen-Legal-Counsel-MeTS-NW/304717-de_DE/"
+                                                + "?locale=en_US",
+                                        fixture("sitemap/labelled-pairs-posting-de.html")),
+                                Archived.redirected(
+                                        french + "?locale=en_US",
+                                        "https://jobs.worldline.com/MeTS/job/Lyon-Alternance-DevOps-69/302956-fr_FR/"
+                                                + "?locale=en_US",
+                                        fixture("sitemap/labelled-pairs-posting-fr.html"))));
+
+        assertThat(listing.unreadPages().any()).isFalse();
+        PostingDraft inGerman = listing.postings().get(0).content().orElseThrow();
+        assertThat(inGerman.title()).isEqualTo("Legal Counsel - Employment & Labour Law DACH (m/w/d) - MeTS");
+        assertThat(inGerman.locations()).containsExactly("Germany - Aachen");
+        assertThat(inGerman.country()).contains("DE");
+        assertThat(inGerman.description().orElseThrow()).startsWith("Die Position");
+        assertThat(inGerman.fields())
+                .containsEntry(PostingField.WORKPLACE, "Hybrid")
+                .containsEntry(PostingField.EMPLOYMENT_TYPE, "Permanent")
+                .containsEntry(PostingField.DEPARTMENT, "Business Enablement");
+        assertThat(inGerman.published().orElseThrow().at())
+                .as("15.07.26 is the fifteenth of July")
+                .isEqualTo(Instant.parse("2026-07-15T00:00:00Z"));
+        assertThat(inGerman.url().orElseThrow()).isEqualTo(URI.create(german));
+        PostingDraft inFrench = listing.postings().get(1).content().orElseThrow();
+        assertThat(inFrench.title()).isEqualTo("Alternance - DevOps (F/H)");
+        assertThat(inFrench.country()).contains("FR");
+        assertThat(inFrench.fields())
+                .containsEntry(PostingField.WORKPLACE, "Hybride")
+                .containsEntry(PostingField.EMPLOYMENT_TYPE, "Apprentissage");
+        assertThat(inFrench.published().orElseThrow().at())
+                .as("05/06/2026 is the fifth of June in French, and would be the sixth of May read month first")
+                .isEqualTo(Instant.parse("2026-06-05T00:00:00Z"));
+    }
+
+    @Test
+    void doesNotReadAPageWithTheLabelsOfNoLanguageItKnows() {
+        Board board = Archived.board(
+                "sitemap:jobs.worldline.com",
+                "https://jobs.worldline.com/sitemap.xml",
+                ExtractionKind.SITEMAP,
+                "labelled-pairs",
+                null);
+        String posting = "https://jobs.worldline.com/job/Madrid-Analista-M/1375550057/";
+        String sitemap = "<urlset xmlns=\"http://www.google.com/schemas/sitemap/0.9\"><url><loc>" + posting
+                + "</loc></url><url><loc>https://jobs.worldline.com/job/Bucharest-BI-developer-B/1370485357/</loc></url>"
+                + "</urlset>";
+        String spanish = fixture("sitemap/labelled-pairs-posting.html").replace("Request ID:", "ID de solicitud:");
+
+        Listing listing = new LabelledPairsSitemapAdapter()
+                .parse(
+                        board,
+                        List.of(
+                                Archived.getText("https://jobs.worldline.com/sitemap.xml", sitemap, "application/xml"),
+                                Archived.getText(posting + "?locale=en_US", spanish, "text/html")));
+
+        // Listed and counted as unread, so a language that starts to appear shows in the report (invariant 11).
+        assertThat(listing.postings())
+                .allSatisfy(seen -> assertThat(seen.content()).isEmpty());
+        assertThat(listing.unreadPages().pages()).hasSize(1);
+    }
+
+    private static String fixture(String path) {
+        return new String(Archived.fixture(path), StandardCharsets.UTF_8);
     }
 
     @Test

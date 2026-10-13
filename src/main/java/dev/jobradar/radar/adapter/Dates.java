@@ -24,6 +24,7 @@ public final class Dates {
 
     private static final Pattern YEAR_FIRST = Pattern.compile("(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})");
     private static final Pattern MONTH_FIRST = Pattern.compile("(\\d{1,2})/(\\d{1,2})/(\\d{2}|\\d{4})");
+    private static final Pattern DAY_FIRST = Pattern.compile("(\\d{1,2})[./](\\d{1,2})[./](\\d{2}|\\d{4})");
     // Java's own Date.toString, as SuccessFactors pages print it: Fri Sep 25 00:00:00 UTC 2026.
     private static final DateTimeFormatter JAVA_DATE =
             DateTimeFormatter.ofPattern("EEE MMM d HH:mm:ss zzz yyyy", Locale.ENGLISH);
@@ -74,6 +75,22 @@ public final class Dates {
         }
         String year = matcher.group(3).length() == 2 ? "20" + matcher.group(3) : matcher.group(3);
         return date(year, matcher.group(1), matcher.group(2));
+    }
+
+    /**
+     * A day-first date such as {@code 02.09.26} or {@code 17/09/2026}, as German and French pages write them; only
+     * where the source is known to write them, since nothing in the digits says which comes first.
+     */
+    public static Optional<Instant> parseDayFirst(String text) {
+        if (text == null) {
+            return Optional.empty();
+        }
+        Matcher matcher = DAY_FIRST.matcher(text.strip());
+        if (!matcher.matches()) {
+            return parse(text);
+        }
+        String year = matcher.group(3).length() == 2 ? "20" + matcher.group(3) : matcher.group(3);
+        return date(year, matcher.group(2), matcher.group(1));
     }
 
     private static Optional<Instant> timestamp(String value) {
