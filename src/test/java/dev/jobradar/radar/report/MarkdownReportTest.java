@@ -16,13 +16,22 @@ class MarkdownReportTest {
                 List.of(),
                 List.of(),
                 List.of(
-                        new Report.Coverage("peviitor:java", "many employers", "ok partial", 297, 0),
+                        new Report.Coverage("peviitor:java", "many employers", "ok partial", 297, 0, List.of()),
                         new Report.Coverage(
                                 "sitemap:careers.example.org",
                                 "Example",
                                 "ok full: complete; 45 of 385 posting pages described no posting",
                                 385,
-                                45)),
+                                45,
+                                List.of(
+                                        new Reports.UnreadPage(
+                                                "https://careers.example.org/job/Aachen-Payroll-(wmd)/1371/?locale=en_US",
+                                                "the page carries no posting",
+                                                9),
+                                        new Reports.UnreadPage(
+                                                "https://careers.example.org/job/Lyon-DevOps/1354/",
+                                                "A JobPosting without a title on the page",
+                                                1)))),
                 List.of(
                         new Report.Followed("www.hipo.ro", "allowed", 80, 70, 4, 0),
                         new Report.Followed("careers.employer.example.org", "blocked", 3, 0, 0, 3)),
@@ -37,6 +46,15 @@ class MarkdownReportTest {
                 .contains(
                         "| sitemap:careers.example.org | Example | ok full: complete; 45 of 385 posting pages described"
                                 + " no posting | 385 | 45 | 0 |")
+                .contains("### Pages that described no posting")
+                .contains("<details><summary>sitemap:careers.example.org: 45 page(s)</summary>")
+                .contains("| [/job/Aachen-Payroll-(wmd)/1371/ ↗]"
+                        + "(<https://careers.example.org/job/Aachen-Payroll-(wmd)/1371/?locale=en_US>)"
+                        + " | the page carries no posting | 9 |")
+                .contains("| [/job/Lyon-DevOps/1354/ ↗](<https://careers.example.org/job/Lyon-DevOps/1354/>)"
+                        + " | A JobPosting without a title on the page | 1 |")
+                .contains("And 43 more, asked for no longer than these.")
+                .doesNotContain("peviitor:java: ")
                 .contains("### Pages the copies link to")
                 .contains("83 pages on 2 hosts: 70 described their copy, 4 said it is closed or may be.")
                 .contains("<details><summary>Every host (2)</summary>")

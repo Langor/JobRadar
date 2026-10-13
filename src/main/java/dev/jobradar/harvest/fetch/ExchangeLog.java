@@ -9,11 +9,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.TreeMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -70,6 +74,46 @@ public class ExchangeLog {
                             archived);
                 })
                 .list();
+    }
+
+    /**
+     * For each of these addresses, in how many of the source's latest attempts in a row it was asked for, the latest
+     * first: a page asked for run after run is one that never read, since a page that did is asked for again only
+     * when its listing says it changed. Looks no further back than {@code attempts}.
+     */
+    public Map<URI, Integer> askedInARow(SourceId source, Collection<URI> addresses, int attempts) {
+        if (addresses.isEmpty()) {
+            return Map.of();
+        }
+        String sql = """
+                WITH latest AS (
+                    SELECT a.id, row_number() OVER (ORDER BY a.id DESC) AS back
+                    FROM harvest.fetch_attempt a
+                    WHERE a.source_id = :source
+                      AND EXISTS (SELECT 1 FROM harvest.fetch_page p WHERE p.fetch_attempt_id = a.id))
+                SELECT DISTINCT p.url, l.back
+                FROM harvest.fetch_page p
+                JOIN latest l ON l.id = p.fetch_attempt_id
+                WHERE l.back <= :attempts AND p.url = ANY (:urls)""";
+        Map<URI, Set<Integer>> asked = new HashMap<>();
+        jdbc.sql(sql)
+                .param("source", source.value())
+                .param("attempts", attempts)
+                .param("urls", addresses.stream().map(URI::toString).toArray(String[]::new))
+                .query((row, n) -> Map.entry(URI.create(row.getString("url")), row.getInt("back")))
+                .list()
+                .forEach(entry -> asked.computeIfAbsent(entry.getKey(), url -> new HashSet<>())
+                        .add(entry.getValue()));
+        Map<URI, Integer> inARow = new HashMap<>();
+        for (URI address : addresses) {
+            Set<Integer> backs = asked.getOrDefault(address, Set.of());
+            int row = 0;
+            while (backs.contains(row + 1)) {
+                row++;
+            }
+            inARow.put(address, row);
+        }
+        return inARow;
     }
 
     /**

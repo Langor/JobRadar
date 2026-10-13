@@ -13,10 +13,12 @@ import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadPages;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
+import java.net.URI;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
@@ -35,6 +37,8 @@ public class SourceScan {
 
     private static final Logger LOG = LoggerFactory.getLogger(SourceScan.class);
     private static final int REASONS_SHOWN = 2;
+    private static final int UNREAD_NAMED = 20;
+    private static final int ATTEMPTS_LOOKED_BACK = 30;
 
     private final Adapters adapters;
     private final AttemptArchive archive;
@@ -83,14 +87,15 @@ public class SourceScan {
             if (listing.unreadPages().any()) {
                 LOG.warn("Board {}: {}", board.key(), listing.unreadPages().summary(REASONS_SHOWN));
             }
-            return SourceOutcome.of(
+            return new SourceOutcome(
                     board,
-                    applied.outcome(),
+                    Optional.of(applied.outcome()),
                     applied.postings(),
                     applied.completeness().name().toLowerCase(Locale.ROOT)
                             + withheld(listing)
                             + unread(listing.unreadPages()),
-                    listing.unreadPages().pages().size());
+                    listing.unreadPages().pages().size(),
+                    named(board, listing.unreadPages()));
         } catch (UnreadableListing e) {
             LOG.warn("Board {} could not be read: {}", board.key(), e.getMessage());
             attempts.recordVerdict(run, board.source(), AttemptOutcome.PARSE_ERROR, Optional.empty());
@@ -110,7 +115,7 @@ public class SourceScan {
     public SourceOutcome replay(Board board, BoardAdapter adapter) {
         List<FetchAttempts.RecordedAttempt> recorded = attempts.recorded(board.source());
         if (recorded.isEmpty()) {
-            return new SourceOutcome(board, Optional.empty(), 0, "never read", 0);
+            return new SourceOutcome(board, Optional.empty(), 0, "never read", 0, List.of());
         }
         int postings = 0;
         int unreadable = 0;
@@ -136,7 +141,28 @@ public class SourceScan {
                 "replayed " + recorded.size() + " attempt(s)"
                         + (unreadable == 0 ? "" : ", " + unreadable + " unreadable")
                         + (unreadPages.any() ? "; in the last read: " + unreadPages.summary(REASONS_SHOWN) : ""),
-                unreadPages.pages().size());
+                unreadPages.pages().size(),
+                named(board, unreadPages));
+    }
+
+    // The pages by name, so that one that has never read can be opened and looked at: the count says a board is read
+    // in part, and only the address says which posting stays undescribed. Those asked for longest come first.
+    private List<SourceOutcome.Unread> named(Board board, UnreadPages pages) {
+        if (!pages.any()) {
+            return List.of();
+        }
+        Map<URI, Integer> asked = archive.askedInARow(
+                board.source(),
+                pages.pages().stream().map(UnreadPages.UnreadPage::address).toList(),
+                ATTEMPTS_LOOKED_BACK);
+        return pages.pages().stream()
+                .map(page ->
+                        new SourceOutcome.Unread(page.address(), page.reason(), asked.getOrDefault(page.address(), 0)))
+                .sorted(Comparator.comparingInt(SourceOutcome.Unread::runsInARow)
+                        .reversed()
+                        .thenComparing(unread -> unread.address().toString()))
+                .limit(UNREAD_NAMED)
+                .toList();
     }
 
     // A posting the board counts and does not show is said beside the verdict, whichever way it turned it.

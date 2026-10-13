@@ -108,7 +108,8 @@ public class Reports {
                                 board.employer(),
                                 board.outcome(),
                                 board.postings(),
-                                board.unreadPages()))
+                                board.unreadPages(),
+                                board.unread()))
                         .toList(),
                 data.followed(request.run()),
                 proposals());
@@ -239,6 +240,21 @@ public class Reports {
      * How one board fared in the run, for the coverage section.
      *
      * @param unreadPages the posting pages it read that described no posting
+     * @param unread those pages by name, the ones asked for longest first; fewer than {@code unreadPages} when a
+     *     board has more than the report names
      */
-    public record BoardOutcome(String board, String employer, String outcome, int postings, int unreadPages) {}
+    public record BoardOutcome(
+            String board, String employer, String outcome, int postings, int unreadPages, List<UnreadPage> unread) {
+
+        public BoardOutcome {
+            unread = List.copyOf(unread);
+        }
+    }
+
+    /**
+     * A posting page that described no posting.
+     *
+     * @param runsInARow in how many of the board's latest reads in a row the page was asked for
+     */
+    public record UnreadPage(String address, String reason, int runsInARow) {}
 }

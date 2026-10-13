@@ -39,7 +39,11 @@ public class RunReport {
                                                 + (outcome.detail().isBlank() ? "" : ": " + outcome.detail()))
                                 .orElse(outcome.detail()),
                         outcome.postings(),
-                        outcome.unreadPages()))
+                        outcome.unreadPages(),
+                        outcome.unread().stream()
+                                .map(page -> new Reports.UnreadPage(
+                                        page.address().toString(), page.reason(), page.runsInARow()))
+                                .toList()))
                 .toList();
         List<String> notes = new ArrayList<>();
         long failed = result.outcomes().stream()

@@ -417,8 +417,48 @@ final class MarkdownReport {
                     + shown.getOrDefault(board.board(), 0) + " |");
         }
         line();
+        unread(report.coverage());
         followed(report.followed());
         proposals(report.proposals());
+    }
+
+    // The pages behind the "Pages unread" column, by name and folded: a count says a board is read in part, and only
+    // an address can be opened to see why (ADR-0021 addendum of 2026-10-13).
+    private void unread(List<Report.Coverage> boards) {
+        List<Report.Coverage> partly =
+                boards.stream().filter(board -> !board.unread().isEmpty()).toList();
+        if (partly.isEmpty()) {
+            return;
+        }
+        line("### Pages that described no posting");
+        line();
+        line("A page asked for in several runs in a row described no posting in any of them: a page that did is read"
+                + " again only when its listing says it changed.");
+        line();
+        for (Report.Coverage board : partly) {
+            line("<details><summary>" + cell(board.board()) + ": " + board.unreadPages() + " page(s)</summary>");
+            line();
+            line("| Page | Why | Runs in a row |");
+            line("|---|---|--:|");
+            for (Reports.UnreadPage page : board.unread()) {
+                line("| [" + cell(shortPath(page.address())) + " ↗](<" + page.address() + ">) | " + cell(page.reason())
+                        + " | " + page.runsInARow() + " |");
+            }
+            int more = board.unreadPages() - board.unread().size();
+            if (more > 0) {
+                line();
+                line("And " + more + " more, asked for no longer than these.");
+            }
+            line();
+            line("</details>");
+            line();
+        }
+    }
+
+    // An address as its path: the host is the board's, and a query only pins the locale.
+    private static String shortPath(String address) {
+        String path = address.replaceFirst("^[a-z]+://[^/]+", "").replaceFirst("[?#].*$", "");
+        return path.isEmpty() ? address : path;
     }
 
     // The hosts the links of copies led to (ADR-0026), folded: there are dozens, and most read one page or two.

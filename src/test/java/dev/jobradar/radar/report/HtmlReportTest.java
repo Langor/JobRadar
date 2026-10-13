@@ -41,6 +41,27 @@ class HtmlReportTest {
     }
 
     @Test
+    void linksAnUnreadPageWhoseAddressHasBracketsAndAQuery() {
+        String markdown = """
+                <details><summary>sitemap:careers.example.org: 1 page(s)</summary>
+
+                | Page | Why | Runs in a row |
+                |---|---|--:|
+                | [/job/Aachen-Payroll-(wmd)/1371/ ↗](<https://careers.example.org/job/Aachen-Payroll-(wmd)/1371/?locale=en_US>) | the page carries no posting | 9 |
+
+                </details>
+                """;
+
+        String page = HtmlReport.render(markdown, "JobRadar");
+
+        assertThat(page)
+                .contains("<a rel=\"nofollow\""
+                        + " href=\"https://careers.example.org/job/Aachen-Payroll-(wmd)/1371/?locale=en_US\">"
+                        + "/job/Aachen-Payroll-(wmd)/1371/ ↗</a>")
+                .contains("<td align=\"right\">9</td>");
+    }
+
+    @Test
     void showsMarkupABoardWroteAsText() {
         String markdown = """
                 | Vacancy |

@@ -6,12 +6,15 @@ import dev.jobradar.harvest.archive.StoredSnapshot;
 import dev.jobradar.harvest.fetch.ExchangeLog;
 import dev.jobradar.harvest.fetch.RecordedPage;
 import dev.jobradar.harvest.run.AttemptId;
+import dev.jobradar.harvest.source.SourceId;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
 import java.nio.charset.UnsupportedCharsetException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
@@ -64,6 +67,15 @@ public class AttemptArchive {
             exchanges.add(exchange(first, last, reader));
         }
         return exchanges;
+    }
+
+    /**
+     * In how many of the source's latest attempts in a row each of these pages was asked for: a page asked for run
+     * after run never described its posting, since one that did is asked for again only when its listing says it
+     * changed (ADR-0021 addendum of 2026-10-13).
+     */
+    public Map<URI, Integer> askedInARow(SourceId source, Collection<URI> pages, int attempts) {
+        return log.askedInARow(source, pages, attempts);
     }
 
     private static ArchivedExchange exchange(

@@ -1,6 +1,7 @@
 package dev.jobradar.radar.scan;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okForContentType;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -155,6 +156,38 @@ class SourceScanTest {
         assertThat(streakOf(registered, kotlinPath))
                 .as("no longer counted by the board: its absence is evidence now")
                 .isEqualTo(1);
+    }
+
+    @Test
+    void namesAPageThatDescribesNoPostingAndCountsTheRunsItWasAskedFor() throws IOException {
+        String sitemap = "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+                + "<url><loc>" + SERVER.baseUrl() + "/jobs/java-developer</loc></url>"
+                + "<url><loc>" + SERVER.baseUrl() + "/jobs/never-a-posting</loc></url></urlset>";
+        SERVER.stubFor(get(urlPathEqualTo("/sitemap.xml")).willReturn(okForContentType("application/xml", sitemap)));
+        SERVER.stubFor(get(urlPathEqualTo("/jobs/java-developer"))
+                .willReturn(okForContentType("text/html", fixture("sitemap/json-ld-posting.html"))));
+        SERVER.stubFor(get(urlPathEqualTo("/jobs/never-a-posting"))
+                .willReturn(okForContentType("text/html", "<html><body>About our teams</body></html>")));
+        RadarRows.Registered registered =
+                new RadarRows(jdbc).board(URI.create(SERVER.baseUrl() + "/sitemap.xml"), "feedvendor");
+        jdbc.sql("UPDATE radar.board SET extraction_kind = 'sitemap', provider = NULL, slug = NULL WHERE id = :board")
+                .param("board", registered.board().value())
+                .update();
+        Board board = boards.find(registered.board()).orElseThrow();
+
+        SourceOutcome first = scan.scan(board, adapters.of(board).orElseThrow(), runs.start(RunTrigger.MANUAL));
+        scan.scan(board, adapters.of(board).orElseThrow(), runs.start(RunTrigger.MANUAL));
+        SourceOutcome third = scan.scan(board, adapters.of(board).orElseThrow(), runs.start(RunTrigger.MANUAL));
+
+        URI unread = URI.create(SERVER.baseUrl() + "/jobs/never-a-posting");
+        assertThat(first.outcome()).contains(AttemptOutcome.OK_FULL);
+        assertThat(first.unreadPages()).isEqualTo(1);
+        assertThat(first.unread()).containsExactly(new SourceOutcome.Unread(unread, "the page carries no posting", 1));
+        assertThat(third.unread())
+                .as("asked for in each of three runs: the page that reads is not asked for again")
+                .containsExactly(new SourceOutcome.Unread(unread, "the page carries no posting", 3));
+        SERVER.verify(1, getRequestedFor(urlPathEqualTo("/jobs/java-developer")));
+        SERVER.verify(3, getRequestedFor(urlPathEqualTo("/jobs/never-a-posting")));
     }
 
     private SourceOutcome scanned(Board board, String jobs, int total, String... records) {
