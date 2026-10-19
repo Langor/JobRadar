@@ -83,3 +83,32 @@ written: peviitor.ro names four Deutsche Bank postings, whose addresses are Deut
 address outweighs a name. And their work arrangement is often a default: their "on-site" was hybrid or remote at the
 employer in 35 of 36 linked copies, so it fills no unknown of a group. A posting no employer board carries still reads
 it as stated, which can place a remote vacancy as an office one (docs/design/deferred.md).
+
+## Addendum, 2026-10-19: Himalayas closes its paging to robots
+
+Run 18 found Himalayas blocked: the fetcher refused `…/jobs/api/search?q=java&country=Romania&page=1`. Its
+robots.txt (read by hand on 19 October) now has, for every user agent, `Disallow: /jobs*&page=` and
+`Disallow: /jobs/*?page=` — every address under `/jobs` that carries `page=`. The API itself is not closed: the search
+without `page=` and the browse feed with `cursor=` are allowed. The search pages only by `page=`; the API page says so.
+
+Decided:
+
+- **Only the first page of the search is read, sorted by `recent`** (`HimalayasAdapter`), unless the board's address
+  states another order. It holds twenty postings; on 19 October they spanned the last four days of Java postings open
+  to Romania, of 253 the search counts. Runs a day apart see what was published between them, which is what the remote
+  intent asks of this board.
+- **That listing is a part of the board by the source's rule, `partial_structural`, not truncated**: nothing failed,
+  and the rest may not be asked for. `PagedJsonAdapter.pagesReadable` says how many pages a source allows; a listing
+  that read all of them short of its total is structurally partial. Its absences prove nothing (invariant 3), as they
+  proved nothing before, when most reads were truncated anyway.
+- **Attempts archived before 19 October are still read back**: they asked for page 1 as `page=1`, and
+  `PagedJsonAdapter.archivedPages` lets an adapter name the addresses a page was asked under before (invariant 2).
+
+Rejected:
+
+- **Walking the browse feed with `cursor=`**, which robots.txt allows and the API page names as the way to collect
+  every job for a country: the feed holds 128,782 jobs, twenty to a request, about 6,400 requests a run to keep some
+  hundreds. That is no use of a shared public allowance, and the archive would grow by the whole feed.
+- **Asking for later pages any other way**: whatever the parameter is called, robots.txt says what may be asked, and a
+  path around it is a bypass (invariant 13).
+- **An API key**: it raises the rate limit, not what robots.txt allows, and creating one is the owner's account.

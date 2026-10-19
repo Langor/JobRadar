@@ -221,6 +221,10 @@ Worth knowing before the first change:
 - **The labelled-pairs reader knows the labels of English, German and French** and tells the language by the label of
   the request's number; a date is read in that language's order (`Dates.parseDayFirst`, `parseMonthFirst`), since
   nothing in `9/4/26` says which is the month. A page in a language it does not know is counted as unread.
+- **Himalayas is read one page a run, the newest first** (ADR-0024 addendum of 2026-10-19): its robots.txt closes every
+  `/jobs` address carrying `page=`. `PagedJsonAdapter.pagesReadable` says how many pages a source allows, and a listing
+  that read them all short of its total is `partial_structural`, not truncated; `archivedPages` names the addresses a
+  page was asked under before, so older attempts still read back. Never page it another way.
 - The microdata reader takes a property repeated with the same value as one value: some pages render the title once
   for the desktop layout and once for the mobile one, and as two values it read as no title at all.
 - The reports directory keeps the latest fourteen reports (`jobradar.report.keep`); retention touches only files named

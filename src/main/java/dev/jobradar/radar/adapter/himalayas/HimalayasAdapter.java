@@ -19,6 +19,10 @@ import tools.jackson.databind.JsonNode;
  * Himalayas, a board of remote postings, through its documented search API: the site's terms forbid scraping the
  * site, and the API is the channel they offer (ADR-0024). Its terms ask for a link back to the posting on Himalayas
  * and a mention of Himalayas as the source; the report gives both. Twenty postings a page, a total per query.
+ *
+ * <p>Its robots.txt closes every address under {@code /jobs} that carries {@code page=}, the search's only way to
+ * page, so only the first page is read, the newest first: a part of the board by the source's rule, whose absences
+ * prove nothing (ADR-0024 addendum of 2026-10-19). Runs a day apart see what was published between them.
  */
 @Component
 class HimalayasAdapter extends PagedJsonAdapter {
@@ -31,8 +35,28 @@ class HimalayasAdapter extends PagedJsonAdapter {
 
     @Override
     protected URI page(Board board, int index) {
+        if (index > 0) {
+            throw new IllegalArgumentException("Himalayas' robots.txt closes every page after the first");
+        }
         String address = board.address().toString();
-        return URI.create(address + (address.contains("?") ? "&" : "?") + "page=" + (index + 1));
+        return address.contains("sort=") ? board.address() : URI.create(address + joiner(address) + "sort=recent");
+    }
+
+    @Override
+    protected int pagesReadable() {
+        return 1;
+    }
+
+    // Until 19 October each page was asked with page=N, the first page too, and those attempts are still read back.
+    @Override
+    protected List<URI> archivedPages(Board board, int index) {
+        String address = board.address().toString();
+        URI paged = URI.create(address + joiner(address) + "page=" + (index + 1));
+        return index == 0 ? List.of(page(board, 0), paged) : List.of(paged);
+    }
+
+    private static String joiner(String address) {
+        return address.contains("?") ? "&" : "?";
     }
 
     @Override
