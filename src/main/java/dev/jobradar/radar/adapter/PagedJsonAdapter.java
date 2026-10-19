@@ -41,7 +41,7 @@ public abstract class PagedJsonAdapter implements BoardAdapter {
         Board board = requests.board();
         Map<String, JsonNode> listed = new LinkedHashMap<>();
         long total = -1;
-        for (int index = 0; index < MAX_PAGES; index++) {
+        for (int index = 0; index < Math.min(pagesReadable(), MAX_PAGES); index++) {
             Fetched fetched = requests.get(page(board, index), headers(), BoardRequests.LARGE);
             if (!(fetched instanceof Fetched.Received received)) {
                 if (index == 0) {
@@ -89,11 +89,17 @@ public abstract class PagedJsonAdapter implements BoardAdapter {
         Map<String, ArchivedExchange> pageOf = new HashMap<>();
         long total = -1;
         boolean cut = false;
+        int pagesSeen = 0;
         for (int index = 0; index < MAX_PAGES; index++) {
-            ArchivedExchange page = byRequest.get(page(board, index));
+            ArchivedExchange page = archivedPages(board, index).stream()
+                    .map(byRequest::get)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(null);
             if (page == null) {
                 break;
             }
+            pagesSeen++;
             if (!page.hasBody()) {
                 cut = true;
                 break;
@@ -138,11 +144,33 @@ public abstract class PagedJsonAdapter implements BoardAdapter {
         if (total < 0) {
             throw new UnreadableListing("The listing of " + board.key() + " states no total");
         }
-        return !cut && listed.size() >= total ? whole(postings) : Listing.truncated(postings);
+        if (!cut && listed.size() >= total) {
+            return whole(postings);
+        }
+        // Every page the source lets be read was read, and the total lies beyond them: the listing is a part of the
+        // board by the source's own rule, not one cut short by a failure.
+        boolean byRule = !cut && pagesReadable() < MAX_PAGES && pagesSeen == pagesReadable();
+        return byRule ? Listing.structurallyPartial(postings) : Listing.truncated(postings);
     }
 
     /** The address of the listing's page with this index, counting from zero. */
     protected abstract URI page(Board board, int index);
+
+    /**
+     * How many pages the source lets be read: all of them unless its robots.txt or its terms close the rest. A listing
+     * that stops there is partial by the source's rule, and its absences prove nothing (invariant 3).
+     */
+    protected int pagesReadable() {
+        return MAX_PAGES;
+    }
+
+    /**
+     * The addresses this page may have been asked under, the current one first: an attempt archived before an
+     * adapter changed how it asks is still read back (invariant 2).
+     */
+    protected List<URI> archivedPages(Board board, int index) {
+        return List.of(page(board, index));
+    }
 
     /** How many postings a full page holds; a shorter page is the last. */
     protected abstract int pageSize();

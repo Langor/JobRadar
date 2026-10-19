@@ -63,7 +63,7 @@ passed robots.txt for the listing and for posting pages.
 | UiPath | Ashby · `uipath` | uipath.com/careers links jobs.ashbyhq.com/uipath | 104 · 18 · 6 (text) | Full payload 1.45 MB |
 | Bitdefender | Greenhouse · `scbitdefendersrl` | bitdefender.com careers script fetches `boards-api.greenhouse.io/v1/boards/scbitdefendersrl/offices` | 56 · 34 · 3 (text) | New in this sweep |
 | Alchemy | Ashby · `alchemy` | careers page links the board | 19 · 3 · 2 (text) | From the prototype |
-| Amdaris | Greenhouse · `amdaris` | prototype only: the careers page now redirects to an image | 9 · 2 · 1 (text) | Pointer no longer visible on the company site |
+| Amdaris | Greenhouse · `amdaris` | prototype only: the careers page now redirects to an image | 9 · 2 · 1 (text) | Pointer no longer visible on the company site. **404 since run 18 (19 October 2026)** on `boards-api.greenhouse.io` and on `job-boards(.eu).greenhouse.io`; amdaris.com/jobs, rendered by a Greenhouse plugin, lists no postings and links no other board. Kept active, since a board can be unpublished for a while; closed if it still answers 404 after a week of runs |
 | Signicat | Teamtailor · `signicat` | prototype; `/careers` now 404 | 10 · 1 · 0 | Top-of-board feed, structurally incomplete |
 | FlowX.AI | Workable · `flowxai` | flowx.ai links apply.workable.com/flowxai | 22 · 4 · 0 | |
 | Mindera | Workable · `minderacraft` | public board | 90 · 46 · 30 (text) | One posting per city for the same role |
@@ -246,6 +246,12 @@ their own need bespoke parsing of heavy pages. The one exception is Himalayas fo
 remote-from-Romania employers seldom appear in the company list, and 155 postings is more than any
 single company source offers that intent. Connecting it would be the first layer-2 source, so it is a
 proposal for an ADR, to be made when the remote intent's yield from company sources has been measured.
+
+**Himalayas, 19 October 2026.** robots.txt now disallows every `/jobs` address carrying `page=` (`/jobs*&page=`,
+`/jobs/*?page=`), which closes the search's paging and nothing else: the search without `page=` and the browse feed
+with `cursor=` are allowed. The search counts 253 Java postings open to Romania; the first page sorted by `recent`
+held postings of the last four days. The browse feed holds 128,782 jobs. The board reads the first page only (ADR-0024
+addendum of 2026-10-19).
 
 **Superseded on 2026-09-30 by the owner's decision, ADR-0024:** coverage matters more than provenance, so boards
 of many employers are sources like any other, and duplicates wait for cross-source linking. The measurements above
