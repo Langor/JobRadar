@@ -63,7 +63,7 @@ passed robots.txt for the listing and for posting pages.
 | UiPath | Ashby · `uipath` | uipath.com/careers links jobs.ashbyhq.com/uipath | 104 · 18 · 6 (text) | Full payload 1.45 MB |
 | Bitdefender | Greenhouse · `scbitdefendersrl` | bitdefender.com careers script fetches `boards-api.greenhouse.io/v1/boards/scbitdefendersrl/offices` | 56 · 34 · 3 (text) | New in this sweep |
 | Alchemy | Ashby · `alchemy` | careers page links the board | 19 · 3 · 2 (text) | From the prototype |
-| Amdaris | Greenhouse · `amdaris` | prototype only: the careers page now redirects to an image | 9 · 2 · 1 (text) | Pointer no longer visible on the company site. **Closed 19 October 2026:** the board answers 404 on `boards-api.greenhouse.io` since run 18 and on `job-boards(.eu).greenhouse.io`; amdaris.com/jobs, rendered by a Greenhouse plugin, lists no postings and links no other board |
+| Amdaris | Greenhouse · `amdaris` | prototype only: the careers page now redirects to an image | 9 · 2 · 1 (text) | Pointer no longer visible on the company site. **404 since run 18 (19 October 2026)** on `boards-api.greenhouse.io` and on `job-boards(.eu).greenhouse.io`; amdaris.com/jobs, rendered by a Greenhouse plugin, lists no postings and links no other board. Kept active, since a board can be unpublished for a while; closed if it still answers 404 after a week of runs |
 | Signicat | Teamtailor · `signicat` | prototype; `/careers` now 404 | 10 · 1 · 0 | Top-of-board feed, structurally incomplete |
 | FlowX.AI | Workable · `flowxai` | flowx.ai links apply.workable.com/flowxai | 22 · 4 · 0 | |
 | Mindera | Workable · `minderacraft` | public board | 90 · 46 · 30 (text) | One posting per city for the same role |
