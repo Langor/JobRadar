@@ -148,6 +148,9 @@ addenda of that date):
   `{"bulletFields":["R00353278","Bucharest"]}`, a posting that was listed in full the day before. The paging loses
   nothing: 97 the day before, six gone from the listing, one new, one hidden. Accenture's bullet fields hold the
   requisition and the place, CrowdStrike's the requisition alone.
+- **Accenture's tenant refused runs 19 to 21 with HTTP 429** (20 to 22 October), no `Retry-After`, with the same six
+  searches a run as before and every other tenant answering; its detail reads were never refused. The pause a 429
+  asks for and the tenant's own pace are in the ADR-0013 addendum of 2026-10-22.
 
 On erstegroup-careers.com the pages of the sub-sites (`/bcr/job/`, `/EBS/job/`, `/sparkasseBiH/job/`,
 `/bankasparkasse/job/`, 45 of the sitemap's 385 addresses in October 2026) render the title twice, for the

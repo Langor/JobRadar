@@ -204,3 +204,9 @@ known of it.
 | A learned exclusion of paths | Excluded paths are declared per board by the owner; nothing proposes them | A second board whose unread pages are one family of addresses run after run: then propose the path in the report, still for the owner to declare | ADR-0021 addendum of 2026-10-13 |
 | A board whose listing answers 404 | Amdaris' Greenhouse board answers 404 on both hosts since run 18 (19 October), and the company's jobs page lists nothing. It is kept active, since a board can be unpublished for a while: each run reads it `not found` and ends with errors, and its postings stay as last seen, a 404 being no evidence (invariant 3) | Still 404 after a week of runs: declare it `closed` with that verdict, and decide whether its postings' own pages are checked to end them (ADR-0005 rule 3) | ADR-0005, source-research.md |
 | Himalayas beyond its first page | robots.txt closes the search's paging; one page a run, newest first, is read | A remote vacancy found on Himalayas that no report showed, or the robots.txt opening again | ADR-0024 addendum of 2026-10-19 |
+
+## Open threads from rate limits
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Accenture's tenant refusing at a slow pace | A 429 now holds the host back for 30 seconds and the board asks every ten; if the refusals came from something other than our pace, the board keeps reading `transient_error` and its postings stay as last seen | Still 429 in the first request of runs after the change: then archive the body of a 429 to learn who refuses, and put the board's frequency to the owner | ADR-0013 addendum of 2026-10-22 |

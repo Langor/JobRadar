@@ -122,6 +122,9 @@ Worth knowing before the first change:
 - **A fetch refuses to run inside a database transaction** (ADR-0022 addendum of 2026-09-29): its intake
   commits on its own so a failed parse cannot roll the archive back. Tests that fetch are therefore not
   `@Transactional`; `HttpFetcherTest` removes the rows of its WireMock hosts after each test instead.
+- **A 429 holds its host back** for every caller: by its `Retry-After`, or for `rate-limited-pause` (30 s) when it names
+  none (ADR-0013 addendum of 2026-10-22, from Accenture's tenant refusing runs 19 to 21). A test that wants a 429 to
+  stand at once sends `Retry-After: 3600`, past the longest the fetcher waits out.
 - Transport tests use WireMock through `WireMockExtension` with `gzipDisabled(true)`, so compression is
   what the stub says, and never leave the loopback interface. WireMock serves `localhost` and `127.0.0.1`
   as two hosts, which is how cross-host redirects are tested.
