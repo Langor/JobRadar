@@ -23,6 +23,7 @@ import dev.jobradar.harvest.fetch.FetchResult.BlockedByRobots;
 import dev.jobradar.harvest.fetch.FetchResult.Failed;
 import dev.jobradar.harvest.fetch.FetchResult.NotFound;
 import dev.jobradar.harvest.fetch.FetchResult.NotModified;
+import dev.jobradar.harvest.fetch.FetchResult.RobotsUnreadable;
 import dev.jobradar.harvest.fetch.FetchResult.Skipped;
 import dev.jobradar.harvest.source.SourceId;
 import dev.jobradar.harvest.source.SourceRegistry;
@@ -372,13 +373,16 @@ class HttpFetcherTest {
     }
 
     @Test
-    void aHostWhoseRobotsTxtCannotBeReadIsNotFetched() {
+    void aHostWhoseRobotsTxtCannotBeReadIsNotFetchedNorCalledBlocked() {
         SERVER.stubFor(get("/robots.txt").willReturn(aResponse().withStatus(503)));
+        String before = robotsStateOf(source);
 
         FetchResult result = fetch("/jobs");
 
-        assertThat(result).isInstanceOf(BlockedByRobots.class);
+        // RFC 9309 disallows everything, but that is a failure to learn the host's policy, not its policy.
+        assertThat(result).isInstanceOf(RobotsUnreadable.class);
         SERVER.verify(exactly(0), getRequestedFor(urlEqualTo("/jobs")));
+        assertThat(robotsStateOf(source)).isEqualTo(before);
     }
 
     @Test

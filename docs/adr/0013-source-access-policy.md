@@ -144,6 +144,33 @@ Himalayas and a mention of Himalayas as the source, and forbids resubmitting its
 report links every posting to its Himalayas page and names the board, and nothing is resubmitted. peviitor.ro
 publishes no terms, on its site or in the repository of its API. Both are recorded with the source.
 
+## Addendum, 2026-10-22: a robots.txt that could not be read
+
+Run 21 found Deutsche Bank's board `blocked_by_robots`, and the log said robots.txt disallowed the search. It did not.
+Read by hand the same morning, robots.txt on the API host answered 404, as it did when the source was researched: there
+is no file, so nothing is disallowed. At 06:50 the run's own read of it had met no usable answer (a 5xx, a 429 or no
+answer; nothing kept which), and RFC 9309 makes such a file "disallow all". The run 20 answer, "no file", had expired a
+few minutes earlier, and only an expired *file* was kept through a failed read, so one failed read closed the host whole.
+
+Decided:
+
+- **A host's last answer stands while robots.txt cannot be read**, whether it was a file or that there is none: RFC
+  9309 allows a cached copy while the file is unreachable, and "no file" is as much the host's answer as a file is. It
+  stands for the hour after which an unreadable file is asked for again, as before. Only a host never heard from is
+  closed whole.
+- **That refusal is not a block.** The fetcher answers `RobotsUnreadable`, the attempt reads `transient_error` with
+  "robots.txt of <host> could not be read", and the source's `robots_state` is left as it was. Neither outcome is
+  evidence of absence (invariant 3); what changes is that Coverage no longer tells the owner a host closed what it never
+  closed.
+- **The gate logs what the read met**, a status or the transport's detail, since the cache keeps only what it came to.
+
+Rejected:
+
+- **Retrying the read within the fetch.** With the last answer kept, a failed read costs only a host never read before,
+  and a host that cannot answer robots.txt is unlikely to answer the request after it.
+- **Treating "no file" as allowing everything for good.** A host can publish a file at any time; the answer is trusted
+  for the usual day and kept through failures only, as a file is.
+
 ## Addendum, 2026-10-22: a 429 that names no pause
 
 Accenture's ATS tenant answered HTTP 429 in runs 19, 20 and 21, after answering every run before. What the archive

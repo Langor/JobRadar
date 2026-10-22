@@ -125,6 +125,10 @@ public class HttpFetcher implements Fetcher {
                 return new FetchResult.Skipped();
             }
             RobotsVerdict verdict = robots.check(hop.url());
+            if (verdict.unreadable()) {
+                // Not the host's policy but a failure to learn it, so the source's robots state is left as it was.
+                return new FetchResult.RobotsUnreadable(host.name());
+            }
             if (redirects == 0) {
                 sources.recordRobotsVerdict(context.source(), verdict.allowed());
             }
