@@ -109,7 +109,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 |---|---|---|---|
 | Abandoned runs | **Closed.** A run, holding the lock, first marks every run still `running` as abandoned | — | ADR-0006 addendum of 2026-10-01 |
 | Robots verdict and source state | **Closed.** A person sets the state through the configuration, `blocked_by_robots` included; the fetcher only records `robots_state` | — | ADR-0014 addendum of 2026-09-30 |
-| robots.txt is not retried | One failed read marks the host unreachable for an hour, and so disallowed, unless an earlier copy is cached. Conservative, and cheap to change | The first real source that loses a run to it | RFC 9309, ADR-0013 |
+| robots.txt is not retried | **Narrowed** (22 October, after Deutsche Bank lost run 21 to it): a failed read keeps the host's last answer, a file or that it has none, and an attempt refused for want of one is a transient error, not a block. A host never read before is still closed for an hour by one failed read | A source that loses a run to a host it never read before | RFC 9309, ADR-0013 addendum of 2026-10-22 |
 | A host's limit is sized once | A host's semaphore takes the concurrency of the first policy it meets; a policy changed while the application runs takes effect after a restart | When policies change at run time, i.e. with an admin UI for sources | ADR-0019 |
 | Content type of a shared snapshot | **Closed.** An adapter decodes a body by its own page's `Content-Type`, then the snapshot's, then UTF-8 | — | ADR-0003 |
 

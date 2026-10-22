@@ -225,6 +225,9 @@ Worth knowing before the first change:
   `/jobs` address carrying `page=`. `PagedJsonAdapter.pagesReadable` says how many pages a source allows, and a listing
   that read them all short of its total is `partial_structural`, not truncated; `archivedPages` names the addresses a
   page was asked under before, so older attempts still read back. Never page it another way.
+- **A robots.txt that could not be read is no block** (ADR-0013 addendum of 2026-10-22): the host's last answer, a file or
+  that it has none, stands through a failed read; a host never heard from is closed for an hour, and the attempt reads
+  `transient_error` with `robots_state` untouched. Run 21 showed Deutsche Bank "blocked" when its robots.txt was a 404.
 - The microdata reader takes a property repeated with the same value as one value: some pages render the title once
   for the desktop layout and once for the mobile one, and as two values it read as no title at all.
 - The reports directory keeps the latest fourteen reports (`jobradar.report.keep`); retention touches only files named
