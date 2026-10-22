@@ -48,6 +48,18 @@ public sealed interface FetchResult {
     /** robots.txt disallows the address for this agent, so nothing was requested (ADR-0013). */
     record BlockedByRobots() implements FetchResult {}
 
+    /**
+     * robots.txt of this host could not be read and the host never answered it before, so RFC 9309 disallows
+     * everything and nothing was requested. A failure to learn the policy, not a block (ADR-0013 addendum of
+     * 2026-10-22).
+     */
+    record RobotsUnreadable(String host) implements FetchResult {
+
+        public RobotsUnreadable {
+            Objects.requireNonNull(host, "host");
+        }
+    }
+
     /** No usable response; {@code httpStatus} is empty when the exchange never produced one. */
     record Failed(FetchErrorKind kind, OptionalInt httpStatus, String detail) implements FetchResult {
 
