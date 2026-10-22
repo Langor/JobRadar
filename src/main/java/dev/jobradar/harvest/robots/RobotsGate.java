@@ -14,6 +14,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -24,10 +26,15 @@ import org.springframework.stereotype.Component;
  * <p>The three states of RFC 9309 decide what an answer means: a file that was read has rules; a 4xx means
  * there is none, so everything is allowed; a 5xx or no answer means the file could not be read, so everything
  * is disallowed. A 429 is treated as the latter: a host asking for less traffic is not a host without rules.
- * When a host cannot be reached but an earlier file is cached, that file keeps applying, as the RFC permits.
+ *
+ * <p>When the file cannot be read but the host answered before, its last answer keeps applying, as the RFC permits
+ * of a cached copy: its file, or that it has none. Only a host never heard from is closed whole, and that refusal
+ * is told apart from a host's rules (ADR-0013 addendum of 2026-10-22).
  */
 @Component
 public class RobotsGate {
+
+    private static final Logger LOG = LoggerFactory.getLogger(RobotsGate.class);
 
     private final RobotsCache cache;
     private final RobotsDownloader downloader;
@@ -44,13 +51,17 @@ public class RobotsGate {
 
     public RobotsVerdict check(URI address) {
         if ("/robots.txt".equals(address.getRawPath())) {
-            return new RobotsVerdict(true, Optional.empty());
+            return RobotsVerdict.of(true, Optional.empty());
         }
-        RobotsRules rules = rulesFor(address);
-        return new RobotsVerdict(rules.allows(address), rules.crawlDelay());
+        Entry entry = entryFor(address);
+        if (entry.availability() == Availability.UNREACHABLE) {
+            return RobotsVerdict.fileUnreadable();
+        }
+        RobotsRules rules = rulesOf(entry);
+        return RobotsVerdict.of(rules.allows(address), rules.crawlDelay());
     }
 
-    private RobotsRules rulesFor(URI address) {
+    private Entry entryFor(URI address) {
         Host host = Host.of(address);
         ReentrantLock lock = locks.computeIfAbsent(host, ignored -> new ReentrantLock());
         lock.lock();
@@ -58,11 +69,11 @@ public class RobotsGate {
             OffsetDateTime now = OffsetDateTime.now(clock);
             Optional<Entry> cached = cache.find(host);
             if (cached.isPresent() && cached.get().expiresAt().isAfter(now)) {
-                return rulesOf(cached.get());
+                return cached.get();
             }
             Entry fresh = read(robotsFileOf(address), cached, now);
             cache.save(host, fresh);
-            return rulesOf(fresh);
+            return fresh;
         } finally {
             lock.unlock();
         }
@@ -80,13 +91,26 @@ public class RobotsGate {
             // A 3xx here is a redirect chain the downloader gave up on: RFC 9309 lets it count as unavailable.
             return entry("", Availability.UNAVAILABLE, now, properties.timeToLive());
         }
-        return cached.filter(entry -> entry.availability() == Availability.AVAILABLE)
-                .map(stale -> new Entry(
+        Optional<Entry> last = cached.filter(entry -> entry.availability() != Availability.UNREACHABLE);
+        // Logged because nothing else keeps what the read met: the cache holds only what it came to.
+        LOG.warn(
+                "robots.txt at {} could not be read ({}); {}",
+                robotsFile,
+                describe(download),
+                last.isPresent() ? "the host's last answer stands for now" : "nothing on the host is asked for now");
+        return last.map(stale -> new Entry(
                         stale.body(),
-                        Availability.AVAILABLE,
+                        stale.availability(),
                         stale.fetchedAt(),
                         now.plus(properties.unreachableTimeToLive())))
                 .orElseGet(() -> entry("", Availability.UNREACHABLE, now, properties.unreachableTimeToLive()));
+    }
+
+    private static String describe(RobotsDownload download) {
+        return switch (download) {
+            case RobotsDownload.Answered answered -> "HTTP " + answered.status();
+            case RobotsDownload.NoAnswer noAnswer -> noAnswer.detail();
+        };
     }
 
     private static Entry entry(String body, Availability availability, OffsetDateTime now, Duration lifetime) {

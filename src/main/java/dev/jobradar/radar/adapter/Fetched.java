@@ -18,6 +18,11 @@ public sealed interface Fetched {
             case FetchResult.NotFound notFound -> new Absent(notFound.httpStatus());
             case FetchResult.BlockedByRobots blocked ->
                 new Refused(AttemptOutcome.BLOCKED_BY_ROBOTS, "robots.txt disallows " + url);
+            case FetchResult.RobotsUnreadable unreadable ->
+                new Refused(
+                        AttemptOutcome.TRANSIENT_ERROR,
+                        "robots.txt of " + unreadable.host() + " could not be read, which disallows everything there"
+                                + " until it can (RFC 9309)");
             case FetchResult.Failed failed ->
                 new Refused(
                         AttemptOutcome.TRANSIENT_ERROR,

@@ -12,6 +12,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -38,7 +39,7 @@ class RobotsGateTest {
         RobotsGate gate = gate(DataSize.ofKilobytes(500));
 
         assertThat(gate.check(JOBS).allowed()).isTrue();
-        assertThat(gate.check(PRIVATE).allowed()).isFalse();
+        assertThat(gate.check(PRIVATE)).isEqualTo(RobotsVerdict.of(false, Optional.empty()));
     }
 
     @Test
@@ -52,21 +53,21 @@ class RobotsGateTest {
     void aFileThatCannotBeReadDisallowsEverything() {
         downloader.answers(new RobotsDownload.NoAnswer("connection refused"));
 
-        assertThat(gate(DataSize.ofKilobytes(500)).check(JOBS).allowed()).isFalse();
+        assertThat(gate(DataSize.ofKilobytes(500)).check(JOBS)).isEqualTo(RobotsVerdict.fileUnreadable());
     }
 
     @Test
     void aServerErrorDisallowsEverything() {
         downloader.answers(new RobotsDownload.Answered(503, new byte[0]));
 
-        assertThat(gate(DataSize.ofKilobytes(500)).check(JOBS).allowed()).isFalse();
+        assertThat(gate(DataSize.ofKilobytes(500)).check(JOBS)).isEqualTo(RobotsVerdict.fileUnreadable());
     }
 
     @Test
     void aHostAskingForLessTrafficIsNotAHostWithoutRules() {
         downloader.answers(new RobotsDownload.Answered(429, new byte[0]));
 
-        assertThat(gate(DataSize.ofKilobytes(500)).check(JOBS).allowed()).isFalse();
+        assertThat(gate(DataSize.ofKilobytes(500)).check(JOBS)).isEqualTo(RobotsVerdict.fileUnreadable());
     }
 
     @Test
@@ -97,7 +98,49 @@ class RobotsGateTest {
 
         // RFC 9309 lets an expired copy stand while the file cannot be read, rather than disallowing everything.
         assertThat(gate.check(JOBS).allowed()).isTrue();
-        assertThat(gate.check(PRIVATE).allowed()).isFalse();
+        assertThat(gate.check(PRIVATE)).isEqualTo(RobotsVerdict.of(false, Optional.empty()));
+    }
+
+    @Test
+    void aHostWithoutAFileThatStopsAnsweringStillHasNone() {
+        downloader.answers(
+                new RobotsDownload.Answered(404, new byte[0]), new RobotsDownload.Answered(503, new byte[0]));
+        RobotsGate gate = gate(DataSize.ofKilobytes(500));
+        gate.check(JOBS);
+
+        clock.advance(Duration.ofHours(25));
+
+        // Run 21 lost a board this way: its host had answered 404 the day before, and one failed read closed it whole.
+        assertThat(gate.check(PRIVATE)).isEqualTo(RobotsVerdict.of(true, Optional.empty()));
+    }
+
+    @Test
+    void aLastAnswerKeptThroughAFailedReadIsAskedAgainSoon() {
+        downloader.answers(
+                new RobotsDownload.Answered(404, new byte[0]),
+                new RobotsDownload.NoAnswer("timeout"),
+                new RobotsDownload.Answered(200, "User-agent: *\nDisallow: /\n".getBytes(UTF_8)));
+        RobotsGate gate = gate(DataSize.ofKilobytes(500));
+        gate.check(JOBS);
+        clock.advance(Duration.ofHours(25));
+        gate.check(JOBS);
+
+        clock.advance(Duration.ofMinutes(61));
+
+        assertThat(gate.check(JOBS).allowed()).isFalse();
+        assertThat(downloader.asked()).hasSize(3);
+    }
+
+    @Test
+    void aHostNeverHeardFromStaysClosedThroughAnotherFailedRead() {
+        downloader.answers(new RobotsDownload.NoAnswer("timeout"), new RobotsDownload.NoAnswer("timeout"));
+        RobotsGate gate = gate(DataSize.ofKilobytes(500));
+        gate.check(JOBS);
+
+        clock.advance(Duration.ofMinutes(61));
+
+        assertThat(gate.check(JOBS)).isEqualTo(RobotsVerdict.fileUnreadable());
+        assertThat(downloader.asked()).hasSize(2);
     }
 
     @Test

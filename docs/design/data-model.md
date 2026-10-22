@@ -73,8 +73,9 @@ day.
 
 **`harvest.robots_cache`** — `host`, `body`, `availability`, `fetched_at`, `expires_at`. `availability` is the
 RFC 9309 state: `available` (read; its rules apply), `unavailable` (4xx; everything allowed) or
-`unreachable` (5xx, 429 or no answer; everything disallowed). Only an available file keeps a body. A file
-is trusted for 24 hours; when its host stops answering, an expired available copy keeps applying.
+`unreachable` (5xx, 429 or no answer; everything disallowed). Only an available file keeps a body. An answer
+is trusted for 24 hours; when its host stops answering, an expired answer keeps applying, a file or that there is none,
+and is asked for again after an hour. `unreachable` is stored only for a host never heard from.
 
 **`shedlock`** — the standard ShedLock table (ADR-0006).
 
