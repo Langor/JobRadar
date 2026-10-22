@@ -301,6 +301,43 @@ class HttpFetcherTest {
     }
 
     @Test
+    void holdsTheWholeHostBackOnATooManyRequestsThatNamesNoPause() {
+        SERVER.stubFor(get("/jobs")
+                .inScenario("busy")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(aResponse().withStatus(429))
+                .willSetStateTo("rested"));
+        SERVER.stubFor(get("/jobs")
+                .inScenario("busy")
+                .whenScenarioStateIs("rested")
+                .willReturn(aResponse().withBody(LISTING)));
+
+        FetchResult result = fetch("/jobs");
+
+        // A 429 asks for less traffic: repeating it after the retry's own seconds would be barely slower.
+        assertThat(result).isInstanceOf(Archived.class);
+        assertThat(harness.sleeper.waits()).contains(FetchSettings.RATE_LIMITED_PAUSE);
+    }
+
+    @Test
+    void aServerErrorIsRepeatedWithoutHoldingTheHostBack() {
+        SERVER.stubFor(get("/jobs")
+                .inScenario("down")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(aResponse().withStatus(503))
+                .willSetStateTo("up"));
+        SERVER.stubFor(get("/jobs")
+                .inScenario("down")
+                .whenScenarioStateIs("up")
+                .willReturn(aResponse().withBody(LISTING)));
+
+        FetchResult result = fetch("/jobs");
+
+        assertThat(result).isInstanceOf(Archived.class);
+        assertThat(harness.sleeper.waits()).doesNotContain(FetchSettings.RATE_LIMITED_PAUSE);
+    }
+
+    @Test
     void doesNotWaitOutARetryAfterLongerThanTheLongestAllowed() {
         SERVER.stubFor(get("/jobs").willReturn(aResponse().withStatus(429).withHeader("Retry-After", "3600")));
 

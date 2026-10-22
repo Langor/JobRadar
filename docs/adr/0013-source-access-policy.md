@@ -170,3 +170,44 @@ Rejected:
   and a host that cannot answer robots.txt is unlikely to answer the request after it.
 - **Treating "no file" as allowing everything for good.** A host can publish a file at any time; the answer is trusted
   for the usual day and kept through failures only, as a file is.
+
+## Addendum, 2026-10-22: a 429 that names no pause
+
+Accenture's ATS tenant answered HTTP 429 in runs 19, 20 and 21, after answering every run before. What the archive
+shows:
+
+- **No `Retry-After`** in any of the three. The answers carry `server: cloudflare` and a `cf-ray`, and also the ATS's
+  own request id and session cookie and a JSON content type, so they passed through the ATS's application; which of
+  the two refused cannot be told, since the bodies of answers other than 2xx are not archived.
+- **Our traffic did not change.** Every run sends six search requests to the tenant (one without a filter, to find the
+  country filter, then five pages of twenty) and a detail read per posting not yet described; at the same hour of the
+  day; and the five other tenants of the provider, on other hosts, answered every request. Detail reads were never
+  refused: run 19's three, sent right after its 429, answered 200.
+- **The refusals began before they showed.** A retried exchange is logged, not archived, but the gaps between pages
+  show it: none in run 18; 2.3 to 6.5 seconds in run 19, the retry's two- and four-second waits, so nearly every search
+  met a 429 before passing. Run 20's first request of the day met three in a row; run 21's first passed after about ten
+  seconds, its second did not.
+
+Not known: whether the provider tightened a limit for that tenant's cluster, or counts other traffic from the same
+address. A refusal of the first request a day after the last run is not explained by our pace alone.
+
+Decided:
+
+- **A 429 that names no pause holds the host back for a configured one** (`jobradar.harvest.fetch.retry.rate-limited-
+  pause`, 30 seconds), for every caller, as a `Retry-After` of that length would. Before, the request was repeated
+  after the retry's own two and four seconds, barely slower than the traffic that was refused, and the next request of
+  the run was not slowed at all. A 5xx keeps the retry's own waits: it says the host failed, not that it is asked too
+  much.
+- **The owner sets the tenant's pace**: its board declares `politeness: { delay-ms: 10000 }`, which spreads the six
+  searches over a minute. The default stays one second (addendum of 2026-10-01).
+- **A 429 stays no evidence** (invariant 3): on the first request the attempt is a `transient_error`, in the middle of
+  a search the listing is `partial_truncated`. Both are tested through a whole scan.
+
+Rejected:
+
+- **Skipping the request that finds the country filter** by reusing the one found before: it saves one request in six,
+  the refusals reached the first request anyway, and it would take back the ADR-0022 addendum of 2026-10-01.
+- **Archiving the body of a 429** to learn who refused: it changes what the archive keeps for one diagnosis. Worth it
+  only if the refusals go on at the slower pace.
+- **Anything that avoids the limit** rather than meets it: another address, another identity, spreading the reads over
+  hosts. A 429 is the host asking for less traffic.

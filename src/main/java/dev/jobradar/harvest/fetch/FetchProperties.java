@@ -35,7 +35,9 @@ public record FetchProperties(
 
     /**
      * Retries with exponential backoff and jitter, from the platform (ADR-0019). {@code longestRetryAfter} is
-     * the longest pause a host may ask for and still be retried within the same fetch.
+     * the longest pause a host may ask for and still be retried within the same fetch. {@code rateLimitedPause} is
+     * the pause a 429 that names none asks for: without it the request would be repeated after seconds, barely
+     * slower than the traffic that was refused (ADR-0013 addendum of 2026-10-22).
      */
     public record Retry(
             @DefaultValue("2") int maxRetries,
@@ -43,19 +45,22 @@ public record FetchProperties(
             @DefaultValue("2.0") double multiplier,
             @DefaultValue("30s") Duration maxDelay,
             @DefaultValue("500ms") Duration jitter,
-            @DefaultValue("60s") Duration longestRetryAfter) {
+            @DefaultValue("60s") Duration longestRetryAfter,
+            @DefaultValue("30s") Duration rateLimitedPause) {
 
         public Retry {
             Objects.requireNonNull(delay, "delay");
             Objects.requireNonNull(maxDelay, "maxDelay");
             Objects.requireNonNull(jitter, "jitter");
             Objects.requireNonNull(longestRetryAfter, "longestRetryAfter");
+            Objects.requireNonNull(rateLimitedPause, "rateLimitedPause");
             if (maxRetries < 0
                     || multiplier < 1
                     || delay.isNegative()
                     || jitter.isNegative()
                     || maxDelay.compareTo(delay) < 0
-                    || longestRetryAfter.isNegative()) {
+                    || longestRetryAfter.isNegative()
+                    || rateLimitedPause.isNegative()) {
                 throw new IllegalArgumentException("Inconsistent retry settings: " + this);
             }
         }
