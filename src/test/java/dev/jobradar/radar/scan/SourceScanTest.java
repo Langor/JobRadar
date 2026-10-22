@@ -1,7 +1,10 @@
 package dev.jobradar.radar.scan;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.okForContentType;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -9,6 +12,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import dev.jobradar.harvest.run.AttemptOutcome;
 import dev.jobradar.harvest.run.RunId;
@@ -24,6 +28,8 @@ import java.io.InputStream;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -112,14 +118,10 @@ class SourceScanTest {
 
     @Test
     void aPostingTheBoardCountsAndDoesNotShowIsNeitherSeenNorMissing() {
-        String tenant = "tenant" + UUID.randomUUID().toString().replace("-", "");
-        String jobs = "/wday/cxs/" + tenant + "/careers/jobs";
-        RadarRows.Registered registered = new RadarRows(jdbc).board(URI.create(SERVER.baseUrl()), "workday");
-        jdbc.sql("UPDATE radar.board SET slug = :slug WHERE id = :board")
-                .param("slug", tenant + "/careers")
-                .param("board", registered.board().value())
-                .update();
-        Board board = boards.find(registered.board()).orElseThrow();
+        Tenant tenant = tenant();
+        RadarRows.Registered registered = tenant.registered();
+        Board board = tenant.board();
+        String jobs = tenant.jobs();
         String kotlinPath = "/job/Bucharest/Kotlin-Developer_R1002";
         String java = "{\"title\":\"Java Developer\",\"externalPath\":\"/job/Bucharest/Java-Developer_R1001\"}";
         String kotlin = "{\"title\":\"Kotlin Developer\",\"externalPath\":\"" + kotlinPath + "\"}";
@@ -188,6 +190,87 @@ class SourceScanTest {
                 .containsExactly(new SourceOutcome.Unread(unread, "the page carries no posting", 3));
         SERVER.verify(1, getRequestedFor(urlPathEqualTo("/jobs/java-developer")));
         SERVER.verify(3, getRequestedFor(urlPathEqualTo("/jobs/never-a-posting")));
+    }
+
+    @Test
+    void aTooManyRequestsOnTheFirstSearchIsATransientErrorAndNoEvidence() {
+        Tenant tenant = tenant();
+        String javaPath = "/job/Bucharest/Java-Developer_R1001";
+        scanned(
+                tenant.board(),
+                tenant.jobs(),
+                1,
+                "{\"title\":\"Java Developer\",\"externalPath\":\"" + javaPath + "\"}");
+        SERVER.stubFor(post(urlPathEqualTo(tenant.jobs())).willReturn(tooManyRequests()));
+
+        SourceOutcome refused =
+                scan.scan(tenant.board(), adapters.of(tenant.board()).orElseThrow(), runs.start(RunTrigger.MANUAL));
+
+        assertThat(refused.outcome()).contains(AttemptOutcome.TRANSIENT_ERROR);
+        assertThat(streakOf(tenant.registered(), javaPath))
+                .as("a host asking for less traffic says nothing of its postings")
+                .isZero();
+        assertThat(count("""
+                        SELECT count(*) FROM radar.presence_event e JOIN radar.posting p ON p.id = e.posting_id
+                        WHERE p.board_id = :board AND e.kind <> 'appeared'""", tenant.registered())).isZero();
+    }
+
+    @Test
+    void aTooManyRequestsInTheMiddleOfTheSearchLeavesAPartialListing() {
+        Tenant tenant = tenant();
+        String page = "/job/Bucharest/Developer_R%d";
+        String firstPage = IntStream.range(0, 20)
+                .mapToObj(n -> record("Developer " + n, page.formatted(n)))
+                .collect(Collectors.joining(","));
+        String lastPath = page.formatted(20);
+        stubPage(tenant.jobs(), 0, 21, firstPage);
+        stubPage(tenant.jobs(), 20, 21, record("Developer 20", lastPath));
+        SourceOutcome whole =
+                scan.scan(tenant.board(), adapters.of(tenant.board()).orElseThrow(), runs.start(RunTrigger.MANUAL));
+        SERVER.stubFor(post(urlPathEqualTo(tenant.jobs()))
+                .withRequestBody(matchingJsonPath("$.offset", equalTo("20")))
+                .willReturn(tooManyRequests()));
+
+        SourceOutcome cut =
+                scan.scan(tenant.board(), adapters.of(tenant.board()).orElseThrow(), runs.start(RunTrigger.MANUAL));
+
+        assertThat(whole.outcome()).contains(AttemptOutcome.OK_FULL);
+        assertThat(whole.postings()).isEqualTo(21);
+        assertThat(cut.outcome()).contains(AttemptOutcome.OK_PARTIAL);
+        assertThat(cut.detail()).startsWith("partial_truncated");
+        assertThat(streakOf(tenant.registered(), lastPath))
+                .as("on the page the host refused, so not missing")
+                .isZero();
+    }
+
+    // Retry-After past the longest the fetcher waits out, so the refusal stands at once instead of being waited for.
+    private static ResponseDefinitionBuilder tooManyRequests() {
+        return aResponse().withStatus(429).withHeader("Retry-After", "3600");
+    }
+
+    private static String record(String title, String path) {
+        return "{\"title\":\"" + title + "\",\"externalPath\":\"" + path + "\"}";
+    }
+
+    private void stubPage(String jobs, int offset, int total, String records) {
+        String answer = "{\"total\":" + total + ",\"jobPostings\":[" + records + "],\"facets\":[]}";
+        SERVER.stubFor(post(urlPathEqualTo(jobs))
+                .withRequestBody(matchingJsonPath("$.offset", equalTo(String.valueOf(offset))))
+                .willReturn(okForContentType("application/json", answer)));
+    }
+
+    private record Tenant(RadarRows.Registered registered, Board board, String jobs) {}
+
+    // A board of an ATS tenant of its own, so a test's stubs and rows meet no other test's.
+    private Tenant tenant() {
+        String tenant = "tenant" + UUID.randomUUID().toString().replace("-", "");
+        RadarRows.Registered registered = new RadarRows(jdbc).board(URI.create(SERVER.baseUrl()), "workday");
+        jdbc.sql("UPDATE radar.board SET slug = :slug WHERE id = :board")
+                .param("slug", tenant + "/careers")
+                .param("board", registered.board().value())
+                .update();
+        return new Tenant(
+                registered, boards.find(registered.board()).orElseThrow(), "/wday/cxs/" + tenant + "/careers/jobs");
     }
 
     private SourceOutcome scanned(Board board, String jobs, int total, String... records) {

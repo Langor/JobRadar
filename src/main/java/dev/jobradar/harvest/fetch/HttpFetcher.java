@@ -69,6 +69,7 @@ public class HttpFetcher implements Fetcher {
     private final Clock clock;
     private final RetryTemplate retries;
     private final Duration longestRetryAfter;
+    private final Duration rateLimitedPause;
     private final int maxRedirects;
 
     HttpFetcher(
@@ -101,6 +102,7 @@ public class HttpFetcher implements Fetcher {
                 .predicate(RetryableExchange.class::isInstance)
                 .build());
         this.longestRetryAfter = retry.longestRetryAfter();
+        this.rateLimitedPause = retry.rateLimitedPause();
         this.maxRedirects = properties.maxRedirects();
     }
 
@@ -262,14 +264,17 @@ public class HttpFetcher implements Fetcher {
     }
 
     /**
-     * A host that says how long to wait is obeyed for every request to it, not only this one. A pause longer
-     * than the configured longest is not waited out within this fetch.
+     * A host that says how long to wait is obeyed for every request to it, not only this one. A 429 that names no
+     * pause is given the configured one, since too many requests is a statement about the host's traffic, not about
+     * this request. A pause longer than the configured longest is not waited out within this fetch.
      */
     private boolean honourRetryAfter(Exchange exchange, Host host) {
         if (!(exchange instanceof Answered answered)) {
             return true;
         }
-        Optional<Duration> pause = answered.header("Retry-After").flatMap(this::parseRetryAfter);
+        Optional<Duration> pause = answered.header("Retry-After")
+                .flatMap(this::parseRetryAfter)
+                .or(() -> answered.status() == 429 ? Optional.of(rateLimitedPause) : Optional.empty());
         if (pause.isEmpty()) {
             return true;
         }

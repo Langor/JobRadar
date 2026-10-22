@@ -9,6 +9,9 @@ final class FetchSettings {
 
     static final DataSize BODY_CAP = DataSize.ofKilobytes(4);
 
+    // Recorded by the harness's sleeper, never slept.
+    static final Duration RATE_LIMITED_PAUSE = Duration.ofSeconds(30);
+
     static final FetchTimeouts QUICK =
             new FetchTimeouts(Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofSeconds(3));
 
@@ -19,7 +22,13 @@ final class FetchSettings {
                 BODY_CAP,
                 5,
                 new FetchProperties.Retry(
-                        2, Duration.ofMillis(1), 1.0, Duration.ofMillis(5), Duration.ZERO, Duration.ofSeconds(60)),
+                        2,
+                        Duration.ofMillis(1),
+                        1.0,
+                        Duration.ofMillis(5),
+                        Duration.ZERO,
+                        Duration.ofSeconds(60),
+                        RATE_LIMITED_PAUSE),
                 new FetchProperties.RobotsTimeouts(
                         Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofSeconds(3)));
     }
