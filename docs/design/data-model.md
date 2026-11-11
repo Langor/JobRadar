@@ -300,41 +300,46 @@ Recomputation writes only to `radar`, so it cannot reach these (invariant 7).
 ## Elasticsearch document
 
 One document per **vacancy group**, not per posting, so market metrics are not inflated by duplicates.
-Rebuilt from Postgres at any time (ADR-0007).
+Rebuilt from Postgres at any time (ADR-0007). As built (ADR-0007 addendum of 2026-11-11): the fields are those of
+`src/main/resources/search/vacancies-index.json`, whose mapping is strict, and the document is the vacancy
+`radar.report.Catalogue` assembles, the same one a report shows.
 
 ```
 {
-  "vacancy_id":          "...",
-  "company":             { "id": "...", "name": "...", "normalised": "...", "country": "RO", "sector": "bank" },
+  "vacancy_id":          4711,                      // the vacancy group
   "title":               "Senior Java Developer (Java 21, GCP)",
-  "title_normalised":    "senior java developer (java 21, gcp)",
-  "city":                "Bucharest",
-  "country":             "RO",
+  "employer":            "Example Bank",            // employer.key: the same, folded, for counting employers
+  "company_id":          12,                        // when the leading posting's board is an employer's own
+  "board":               "sitemap:careers.example.com",
+  "also_on":             [ "hipo.ro" ],
+  "url":                 "https://...",
+  "locations":           [ "Bucharest, Romania" ],  // as the posting wrote them
+  "city":                [ "bucharest" ],
+  "country":             [ "RO" ],
   "work_arrangement":    "hybrid",
-  "remote_scope":        null,
+  "remote_scope":        [],
   "employment_type":     "permanent",
   "seniority":           "senior",
   "role_family":         "backend",
   "role_stack":          "jvm",
-  "language":            "en",
-  "language_required":   [ { "language": "ro", "strength": "required" } ],
+  "languages":           [ "en" ],                  // written in, or asked for
 
-  "published_at":        "2026-09-01",
-  "published_estimated": false,
-  "first_observed_at":   "2026-09-02",
+  "published_at":        "2026-09-01T00:00:00Z",
+  "published_estimated": false,                     // true: no date stated, placed by first_seen_at
+  "first_seen_at":       "2026-09-02T08:00:00Z",
+  "last_confirmed_at":   "2026-11-11T11:24:00Z",
   "gone_at":             null,
-  "presence":            "active",
+  "active":              true,
 
-  "skills":              [ "java", "spring", "kubernetes", "openshift", "kafka" ],
+  "skills":              [ "java", "spring-boot", "kubernetes", "kafka" ],
   "skills_in_title":     [ "java" ],
-  "dictionary_version":  7,
-  "gate_pass":           { "market_gate_version": 3, "passes": true },
+  "dictionary_version":  87,
+  "gate":                { "version": 210, "passes": true, "certain": true, "unknown": [] },
 
-  "scores":              [ { "profile_version": 12, "total": 36, "outcome": "scored" } ],
+  "scores":              [ { "profile_version": 211, "excluded": false, "total": 36 } ],   // nested
   "flags":               [ "incomplete_source" ],
-  "source":              { "board_id": "...", "kind": "ats_feed", "declares_complete": false },
-  "url":                 "https://...",
-  "description":         "full text, analysed"
+  "description":         "full text; .english and .russian are stemmed",
+  "generation":          "the pass that wrote it"
 }
 ```
 
@@ -343,8 +348,13 @@ Why these fields and not others:
 - `published_at`, `first_observed_at` and `gone_at` make both analytics modes pure aggregations:
   **flow** filters on `published_at`, **stock at a date** filters the life interval (ADR-0017).
 - `skills` is a flat keyword array, so the vacancy metric is a `terms` aggregation and the company
-  metric is the same aggregation with a `cardinality` sub-aggregation on `company.id` — the two
-  metrics the analytics feature exists for.
+  metric is the same aggregation with a `cardinality` sub-aggregation on `employer.key` — the two
+  metrics the analytics feature exists for. The employer's name counts, not `company_id`: a board of
+  many employers has no company.
+- `gate.certain` is what a slice filters on: passes with nothing taken on trust (ADR-0017 addendum of
+  2026-11-11). `gate.passes` with `gate.unknown` says how many more passed on an unknown.
+- `generation` names the indexing pass; a pass removes the documents it did not write, which is how a
+  vacancy whose group is no more leaves the index.
 - `scores` is a list keyed by profile version, so a profile change does not alter the document shape;
   re-indexing after a recompute takes seconds (ADR-0008).
 - `description` is analysed with the analyser chosen by `language`, and it is the only field that

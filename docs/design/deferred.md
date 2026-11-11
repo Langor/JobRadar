@@ -39,7 +39,7 @@ connected — is in [source-research.md](source-research.md).
 | Snapshot retention | **Built** (package 5): a body is kept while it is the latest answer to its request or younger than thirty days | — | ADR-0003 addendum of 2026-10-01 |
 | Moving bodies to object storage | Same archive abstraction, different backend | When the compressed archive approaches a few gigabytes; it is a change inside `harvest`, invisible to the domain | ADR-0003 |
 | Application-level snapshot compression | **Built** (package 5): zstd against a dictionary per host, ×89 on posting pages | — | ADR-0003 addendum of 2026-10-01 |
-| Pruning old result layers | Deleting scores and skill mentions computed with retired rule versions | When storage or query time actually suffers | ADR-0008 |
+| Pruning old result layers | **Built** (package 11): the layers in force and the ones before them are kept, older ones removed after a run or a rebuild | — | ADR-0008 addendum of 2026-11-11 |
 | Outbox for the search index | Queue-based decoupling of indexing | When a rebuild stops being cheap: millions of documents, or sub-second latency requirements | ADR-0007 |
 | Cross-source linking | **Built** (package 7): links by address and by a one-to-one likeness, groups as their projection, a vacancy shown once through the employer's own posting | — | ADR-0004 addendum of 2026-10-05 |
 | Continuation linking | **Built** (package 8): on a board with complete listings, a posting published again within fourteen days of the one its listing went without continues it | — | ADR-0004 addendum of 2026-10-05 (package 8) |
@@ -212,6 +212,17 @@ known of it.
 | A listing truncated run after run | **Closed** for Luxoft (11 November): a 404 past its last page ends its listing, unless the last page read links a later one. The report's notes name any board cut short in each of its last five runs | — | ADR-0022 addendum of 2026-11-11 |
 | An end rule never seen live | Luxoft's old rule came from a probe, not from the archive. The other adapters that page a listing with no total were not audited against their archived ends; none reads truncated run after run today | A board named by the report's note | ADR-0022 addendum of 2026-11-11 |
 | A rebuilt report carries no such note | The count is taken when a board is polled; a rebuild polls nothing | When a rebuild's report is read in place of a run's | ADR-0022 addendum of 2026-11-11 |
+
+## Open threads from the search index
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| The health endpoint | The lag of the index in runs is in the log and in a run's report; nothing serves it, since runs are started by hand with no web server | The deployment | ADR-0007 addendum of 2026-11-11 |
+| A sign-in for the search page | `/search` and `/api/search` show a profile's scores to whoever reaches them; the server listens on the loopback interface only | The deployment, or the web interface | ADR-0007 addendum of 2026-11-11 |
+| The search controller has no test of its own | The index and the search are tested against a real engine; the mapping of request parameters to a query was checked by hand on the archive of run 33 | The web interface, which brings the web test setup | ADR-0007 addendum of 2026-11-11 |
+| Words in other languages | The description is stemmed as English and as Russian; a Romanian or German posting is found by its plain words only | A search that misses a posting for its inflection | ADR-0007 addendum of 2026-11-11 |
+| The index past a year of vacancies | Gone vacancies stay in the index, for stock slices and for search; it grows by about two thousand groups a month, 84 MB at 14,444 | When the index passes half a gigabyte: drop the description of vacancies gone for a year | ADR-0007 addendum of 2026-11-11 |
+| A first pruning returns no disk | Removed rows free space inside the tables; `VACUUM FULL` by hand returns it to the disk once | The deployment's first import of an old database | ADR-0008 addendum of 2026-11-11 |
 
 ## Open threads from rate limits
 

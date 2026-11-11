@@ -11,7 +11,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param mode {@code off} to wait for nothing but requests; {@code run} to poll the boards once, write the report,
  *     queue and deliver the digest, and exit; {@code rebuild} to re-read the latest attempts from the archive,
  *     recompute and write the report without touching the network or delivering anything, and exit; {@code deliver}
- *     to send what is waiting in the queue, and exit
+ *     to send what is waiting in the queue, and exit; {@code reindex} to write the search index from what the
+ *     database holds, and exit
  * @param lockAtMostFor how long a run's lock outlives a process that died holding it
  */
 @ConfigurationProperties("jobradar.scan")
@@ -28,6 +29,7 @@ public record ScanProperties(
         OFF,
         RUN,
         REBUILD,
-        DELIVER
+        DELIVER,
+        REINDEX
     }
 }

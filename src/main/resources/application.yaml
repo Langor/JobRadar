@@ -1,3 +1,7 @@
+server:
+  # The search page shows scores under a person's profile and asks for no sign-in yet, so the application answers
+  # on this machine only unless the deployment says otherwise.
+  address: ${JOBRADAR_BIND_ADDRESS:127.0.0.1}
 spring:
   application:
     name: jobradar
@@ -9,10 +13,6 @@ spring:
     password: ${JOBRADAR_DB_PASSWORD:jobradar}
   elasticsearch:
     uris: ${JOBRADAR_ES_URL:http://localhost:9200}
-  thymeleaf:
-    # The template engine waits for the web interface; until there is a template, the check for their directory
-    # only warns on every start (ADR-0019 addendum of 2026-10-13).
-    check-template-location: false
 jobradar:
   configuration:
     # The private configuration files: the working directory unless told otherwise (docs/design/configuration.md).

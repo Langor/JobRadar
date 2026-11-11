@@ -91,3 +91,26 @@ attributes are stored once per content version and attribute rules version. So t
 attribute rules is the hash of the rules file together with the hash of the dictionary it reads: a new dictionary is
 new attribute rules, and a rebuild derives the attributes again. The price is that every dictionary edit re-derives
 every attribute, which takes seconds.
+
+## Addendum, 2026-11-11: two layers are kept, the older ones go
+
+Results of earlier versions stay so that versions can be compared. Nothing said for how long, and every edit of the
+rules or the dictionary adds a layer: on 11 November `radar.attribute` held thirteen layers in 293 MB of an 830 MB
+database, twelve of them retired, and the scores as many. The deployment's disk is small, and
+what is compared in practice is a change of rules with what it replaced.
+
+Decided, with the owner's say on 11 November:
+
+- **The layers in force and the ones before them are kept; older ones are removed** once a run or a rebuild has
+  interpreted, linked and so no longer needs anything else (`RetiredLayers`). Attributes go by their rules version,
+  skill mentions by their dictionary version, and a score when any of its three versions is retired.
+- **"Before" is by registration, among the versions that still have rows.** The layer in force is kept by name: a
+  rule file put back as it was is found again by its hash under its old, lower number, and must not be taken for the
+  oldest. A profile's previous version is the latest other version carrying the same profile name.
+- **Rule set versions themselves are never removed.** A saved market slice names its versions, and the content of a
+  retired version is what would compute its layer again.
+- **Everything removed is derivable**: a layer is a function of content and versions (invariant 6 for scores), and
+  manual annotations live in `person` and are untouched (invariant 7).
+
+Removing rows returns their space to the table, not to the disk; the first pruning of an old database is followed by
+one `VACUUM FULL` by hand. From then on the tables stay at two layers.

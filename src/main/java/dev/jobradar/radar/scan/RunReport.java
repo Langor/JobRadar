@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -27,8 +28,9 @@ public class RunReport {
 
     /**
      * @param review whether the report marks what it shows as reviewed; only a report after a run does (ADR-0016)
+     * @param searchNote what to say of the search index when this run could not bring it up to date
      */
-    public Reports.Written write(Scan.Result result, boolean review) {
+    public Reports.Written write(Scan.Result result, boolean review, Optional<String> searchNote) {
         RulesInForce.Rules inForce = rules.current();
         List<Reports.BoardOutcome> boards = result.outcomes().stream()
                 .sorted(Comparator.comparing(outcome -> outcome.board().key()))
@@ -47,8 +49,10 @@ public class RunReport {
                                         page.address().toString(), page.reason(), page.runsInARow()))
                                 .toList()))
                 .toList();
-        Reports.Written written = reports.write(new Reports.Request(
-                result.run(), inForce.dictionary(), inForce.attributes(), boards, notes(result.outcomes()), review));
+        List<String> notes = notes(result.outcomes());
+        searchNote.ifPresent(notes::add);
+        Reports.Written written = reports.write(
+                new Reports.Request(result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review));
         LOG.info("Report written to {}", written.markdown().toAbsolutePath());
         return written;
     }

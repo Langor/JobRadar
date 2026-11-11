@@ -60,7 +60,8 @@ dev.jobradar
 | Normalisation, skills, attributes, flags | `radar.interpretation` | interpretation commit |
 | Scores and terms | `radar.scoring` | interpretation commit |
 | Similarity keys, cross-source links, vacancy groups | `radar.posting` | linking commit, once every board is read |
-| Index what this run touched | `radar.search` | after the run closes |
+| Remove the layers older than the one before those in force | `radar.interpretation`, `radar.scoring`, called by `radar.scan.RetiredLayers` | two commits, after linking |
+| Write the search index whole from `radar.report.Catalogue` | `radar.search`, called by `radar.scan.Indexing` | after the run closes; the watermark in its own commit |
 | Delta, digest, queue rows | `radar.report`, `radar.notify` | after the run closes |
 
 Two commits per source, and a run is not a transaction (ADR-0006). A failing source produces an
@@ -100,6 +101,12 @@ what a page described goes into its copy through `Postings` and `Understanding`,
 records. A rebuild has `Following.replay` read the followed attempts again from the archive. Linking then matches the
 identifiers pages state and records continuations, and the report's coverage names the followed hosts and the boards
 copies point to, which `radar.adapter` recognises from their addresses through `Providers.boardAt`.
+
+The search index (ADR-0007 addendum of 2026-11-11) is written by `radar.search.SearchIndex` from the vacancies
+`radar.report.Catalogue` assembles, each with the verdict of `radar.market.MarketGate`; so `radar.search` depends on
+`radar.report` and `radar.market`, and neither depends on it. `radar.scan.Indexing` calls it after a run or a rebuild
+and for `--jobradar.scan.mode=reindex`, and moves the watermark through `ProjectionState`. `radar.web.SearchController`
+serves `VacancySearch` as JSON and as one page; it reads the intents only to name the profile whose score is shown.
 
 ## Who writes each table
 

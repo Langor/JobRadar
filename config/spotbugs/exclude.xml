@@ -32,7 +32,18 @@
             <Field type="dev.jobradar.radar.adapter.Body"/>
             <Field type="dev.jobradar.radar.person.IntentImport"/>
             <Field type="dev.jobradar.radar.notify.Digests"/>
+            <Field type="dev.jobradar.radar.search.SearchIndex"/>
         </Or>
+    </Match>
+    <!--
+        The typed search client is the one library type excepted from the exposure detectors: Spring Boot constructs
+        it, and the components that search or write the index are handed that one shared client on purpose, as they
+        are handed the JdbcClient. The domain may not construct one of its own (ADR-0011 rule 4), so there is no
+        private copy to hold.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Field type="co.elastic.clients.elasticsearch.ElasticsearchClient"/>
     </Match>
     <!--
         A run started by hand, and later by a schedule, ends with a status its starter can read: a digest that was not

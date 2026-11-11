@@ -145,3 +145,18 @@ missing, on a run with no web application as on any other.
 `spring.thymeleaf.check-template-location` is `false` in `application.yaml`. The dependency stays, by the owner's
 decision of 2026-10-13: the interface will use it, and removing and re-adding it would only move this note. The setting
 goes when the first template arrives, since from then on a missing directory is worth a warning again.
+
+## Addendum, 2026-11-11: the search engine in tests, and the first template
+
+`org.testcontainers:testcontainers-elasticsearch`, test scope, version from the Testcontainers BOM Boot manages
+(2.0.5). It starts the image `compose.yaml` runs, `elasticsearch:9.5.3`, once for the search tests, with a 512 MB
+heap and security off. It is no part of the shared test context: `SearchEngine` starts it on first use and the tests
+build `SearchIndex` and `VacancySearch` by hand around its client, so no other test starts an engine or needs one
+(ADR-0012). The container adds about half a minute to the suite.
+
+The production code uses the typed client Boot constructs (`ElasticsearchClient`, 9.4.5 as managed) and constructs
+no client itself (ADR-0011 rule 4). Documents are written as maps and read back as `JsonData`, so nothing depends on
+which JSON mapper Boot hands the client.
+
+`spring.thymeleaf.check-template-location: false` is removed, as the addendum of 2026-10-13 said it would be when the
+first template arrived: `templates/search.html`.

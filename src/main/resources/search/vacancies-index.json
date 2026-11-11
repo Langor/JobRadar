@@ -1,0 +1,74 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "normalizer": {
+        "folded": { "type": "custom", "filter": ["lowercase", "asciifolding"] }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "vacancy_id": { "type": "long" },
+      "title": {
+        "type": "text",
+        "fields": { "english": { "type": "text", "analyzer": "english" } }
+      },
+      "employer": {
+        "type": "text",
+        "fields": { "key": { "type": "keyword", "normalizer": "folded" } }
+      },
+      "company_id": { "type": "long" },
+      "board": { "type": "keyword" },
+      "also_on": { "type": "keyword" },
+      "url": { "type": "keyword", "index": false },
+      "locations": { "type": "text" },
+      "city": { "type": "keyword" },
+      "country": { "type": "keyword" },
+      "work_arrangement": { "type": "keyword" },
+      "remote_scope": { "type": "keyword" },
+      "employment_type": { "type": "keyword" },
+      "seniority": { "type": "keyword" },
+      "role_family": { "type": "keyword" },
+      "role_stack": { "type": "keyword" },
+      "languages": { "type": "keyword" },
+      "published_at": { "type": "date" },
+      "published_estimated": { "type": "boolean" },
+      "first_seen_at": { "type": "date" },
+      "last_confirmed_at": { "type": "date" },
+      "gone_at": { "type": "date" },
+      "active": { "type": "boolean" },
+      "skills": { "type": "keyword" },
+      "skills_in_title": { "type": "keyword" },
+      "dictionary_version": { "type": "long" },
+      "gate": {
+        "properties": {
+          "version": { "type": "long" },
+          "passes": { "type": "boolean" },
+          "certain": { "type": "boolean" },
+          "unknown": { "type": "keyword" }
+        }
+      },
+      "scores": {
+        "type": "nested",
+        "properties": {
+          "profile_version": { "type": "long" },
+          "excluded": { "type": "boolean" },
+          "exclusion": { "type": "keyword" },
+          "total": { "type": "integer" }
+        }
+      },
+      "flags": { "type": "keyword" },
+      "description": {
+        "type": "text",
+        "fields": {
+          "english": { "type": "text", "analyzer": "english" },
+          "russian": { "type": "text", "analyzer": "russian" }
+        }
+      },
+      "generation": { "type": "keyword" }
+    }
+  }
+}
