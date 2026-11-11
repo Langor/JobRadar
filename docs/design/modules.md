@@ -62,6 +62,7 @@ dev.jobradar
 | Similarity keys, cross-source links, vacancy groups | `radar.posting` | linking commit, once every board is read |
 | Remove the layers older than the one before those in force | `radar.interpretation`, `radar.scoring`, called by `radar.scan.RetiredLayers` | two commits, after linking |
 | Write the search index whole from `radar.report.Catalogue` | `radar.search`, called by `radar.scan.Indexing` | after the run closes; the watermark in its own commit |
+| The flow slice of thirty days, saved, and each profile against it | `radar.market`, counted by `radar.search.IndexCounts`, assembled by `radar.scan.MarketSection` | after the index is written; the snapshot in its own commit |
 | Delta, digest, queue rows | `radar.report`, `radar.notify` | after the run closes |
 
 Two commits per source, and a run is not a transaction (ADR-0006). A failing source produces an
@@ -107,6 +108,11 @@ The search index (ADR-0007 addendum of 2026-11-11) is written by `radar.search.S
 `radar.report` and `radar.market`, and neither depends on it. `radar.scan.Indexing` calls it after a run or a rebuild
 and for `--jobradar.scan.mode=reindex`, and moves the watermark through `ProjectionState`. `radar.web.SearchController`
 serves `VacancySearch` as JSON and as one page; it reads the intents only to name the profile whose score is shown.
+
+A market slice (ADR-0017 addendum of 2026-11-11) is `radar.market.MarketSlices` asking `MarketIndex`, an interface
+of `radar.market` that `radar.search.IndexCounts` implements: the engine's package depends on the market for the
+gate, so the market reaches the index through its own interface and not through that package. The report's types
+for the section are `radar.report`'s own; `radar.scan.MarketSection` fills them, so the report depends on neither.
 
 ## Who writes each table
 

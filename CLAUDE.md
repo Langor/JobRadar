@@ -8,9 +8,9 @@ skill-frequency analytics. One modular monolith, one deployable.
 adapter for every configured provider, parsed from a compressed and bounded archive, recorded as postings with
 presence and its events, interpreted, scored, the links of copies followed to their own pages and checked there, linked
 across sources into vacancy groups, indexed whole into Elasticsearch and searchable, written as a Markdown report with
-its HTML copy, and delivered as a digest to Telegram with the report attached. Not built yet: scheduled runs and the
-deployment (waiting for the VPS; the owner asks for it), email delivery, market slices and their report section, the
-web interface beyond one search page.** Twenty-six decisions are recorded in
+its HTML copy with a market slice, and delivered as a digest to Telegram with the report attached. Not built yet:
+scheduled runs and the deployment (waiting for the VPS; the owner asks for it), email delivery, the web interface
+beyond one search page.** Twenty-six decisions are recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
 
@@ -25,7 +25,8 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Vacancy identity, cross-source links, vacancy groups, continuation links | 0004 and its addenda of 2026-10-05, 0024 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
 | Run orchestration, transactions, partial failure | 0006 |
-| Search index, projections, notification queue | 0007 and its addendum of 2026-11-11, 0017 |
+| Search index, projections, notification queue | 0007 and its addendum of 2026-11-11 |
+| Market gate, slices, the report's Market section | 0017 and its addenda of 2026-11-11 |
 | Configuration files, their import, versioned rule sets | 0008, 0009, and `docs/design/configuration.md` |
 | Scoring, exclusions, derived attributes | 0010, 0018 |
 | Module boundaries and dependency rules | 0011 |
@@ -304,6 +305,11 @@ Worth knowing before the first change:
   index reads the test's uncommitted rows on the test's connection.
 - **The market gate judges; a slice counts the certain** (ADR-0017 addendum of 2026-11-11): `MarketGate.judge` lets
   an unknown pass and names it, and `gate.certain` in the index is a pass with nothing unknown.
+- **The report's Market section is the flow of thirty days over the certain vacancies** (ADR-0017 addendum of
+  2026-11-11): `MarketSlices` asks `MarketIndex`, which `radar.search.IndexCounts` answers with aggregations, and
+  saves each slice to `radar.market_snapshot`. A change is shown only when both periods hold twenty vacancies, and
+  below five points it reads "noise". The section is computed only when the run wrote the index; never show a
+  slice from an index the run did not write.
 - A test must not assert that a committed rule file is *newly* registered: a test that fetches cannot roll back and
   leaves it registered, so such an assertion passes or fails by the order of the classes, which differs on CI.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
