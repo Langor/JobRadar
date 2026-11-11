@@ -10,6 +10,7 @@ import dev.jobradar.radar.interpretation.RoleStack;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.interpretation.Seniority;
 import dev.jobradar.radar.market.MarketGate;
+import dev.jobradar.radar.market.MarketIndex;
 import dev.jobradar.radar.report.Catalogue;
 import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.SearchEngine;
@@ -172,6 +173,39 @@ class SearchIndexTest {
                 .isInstanceOf(SearchUnavailable.class)
                 .hasMessageStartingWith("The search index could not be written");
         assertThatThrownBy(() -> new VacancySearch(nowhere).search(words(mark))).isInstanceOf(SearchUnavailable.class);
+    }
+
+    @Test
+    void countsTheVacanciesTheGateIsCertainOfAndStatesTheOnesItPassedOnTrust() {
+        vacancy("Senior Java Developer " + mark, "Kafka.", "jvm", 36);
+        vacancy("Software Engineer " + mark, "Nothing says which stack.", "unknown", 12);
+        vacancy("Senior Python Developer " + mark, "Airflow.", "python", 4);
+        index.fill(dictionary, attributes, GATE, gateVersion);
+        IndexCounts counts = new IndexCounts(SearchEngine.client());
+        MarketIndex.Period september =
+                new MarketIndex.Period(LocalDate.parse("2026-09-01"), LocalDate.parse("2026-09-30"));
+
+        MarketIndex.Population population = counts.population(september, 10);
+        MarketIndex.Standing standing = counts.standing(september, profile);
+
+        assertThat(population.vacancies())
+                .as("the JVM vacancy; the Python one fails the gate")
+                .isEqualTo(1);
+        assertThat(population.onTrust())
+                .as("the one with no stack passes, and is stated beside the count, not in it")
+                .isEqualTo(1);
+        assertThat(population.employers()).isEqualTo(1);
+        assertThat(population.undated()).isZero();
+        assertThat(population.skills()).containsExactly(new MarketIndex.Skill("java", 1, 1));
+        assertThat(standing.scored()).isEqualTo(1);
+        assertThat(standing.excluded()).isZero();
+        assertThat(standing.median()).hasValue(36.0);
+        assertThat(List.of(standing.from10(), standing.from20(), standing.from30()))
+                .containsExactly(1L, 1L, 1L);
+        assertThat(counts.population(september.before(), 10).vacancies())
+                .as("published on 10 September, so not in the thirty days before the month")
+                .isZero();
+        assertThat(counts.standing(september.before(), profile).median()).isEmpty();
     }
 
     private VacancySearch.Query words(String text) {
