@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.radar.adapter.Archived;
+import dev.jobradar.radar.adapter.ArchivedExchange;
 import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.company.Board;
 import dev.jobradar.radar.company.ExtractionKind;
@@ -42,5 +43,54 @@ class LuxoftAdapterTest {
         assertThat(described.provisional()).isFalse();
         assertThat(described.content().orElseThrow().description()).isPresent();
         assertThat(listing.postings().get(1).provisional()).isTrue();
+    }
+
+    @Test
+    void endsAtA404ForThePageAfterTheLastOneWithCards() {
+        Listing listing = new LuxoftAdapter()
+                .parse(
+                        BOARD,
+                        List.of(
+                                Archived.get(LISTING + "&page=1", "luxoft/listing-first-page.html", "text/html"),
+                                Archived.get(LISTING + "&page=2", "luxoft/listing-last-page.html", "text/html"),
+                                // What the site has answered past its last page in every run archived.
+                                Archived.notFound(LISTING + "&page=3")));
+
+        assertThat(listing.completeness()).isEqualTo(Completeness.COMPLETE);
+        assertThat(listing.postings())
+                .extracting(SeenPosting::externalId)
+                .containsExactly(
+                        "/jobs/senior-iam-analyst-29205",
+                        "/jobs/senior-iam-analyst-29204",
+                        "/jobs/senior-java-dev-28815");
+    }
+
+    @Test
+    void staysTruncatedWhenThePageAfterAnswersAnythingButA404() {
+        ArchivedExchange first = Archived.get(LISTING + "&page=1", "luxoft/listing-first-page.html", "text/html");
+        ArchivedExchange last = Archived.get(LISTING + "&page=2", "luxoft/listing-last-page.html", "text/html");
+
+        Listing failed =
+                new LuxoftAdapter().parse(BOARD, List.of(first, last, Archived.answered(LISTING + "&page=3", 500)));
+        Listing notAsked = new LuxoftAdapter().parse(BOARD, List.of(first, last));
+
+        // An error or a page never asked says nothing of the listing's end, so neither is evidence of absence.
+        assertThat(failed.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        assertThat(notAsked.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        assertThat(failed.postings()).hasSize(3);
+    }
+
+    @Test
+    void staysTruncatedWhenA404ContradictsThePaginationOfTheLastPageRead() {
+        Listing listing = new LuxoftAdapter()
+                .parse(
+                        BOARD,
+                        List.of(
+                                // The first page links a second, so a 404 for the second is not the listing's end.
+                                Archived.get(LISTING + "&page=1", "luxoft/listing-first-page.html", "text/html"),
+                                Archived.notFound(LISTING + "&page=2")));
+
+        assertThat(listing.completeness()).isEqualTo(Completeness.PARTIAL_TRUNCATED);
+        assertThat(listing.postings()).hasSize(2);
     }
 }
