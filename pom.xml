@@ -133,6 +133,13 @@
             <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The search engine behind the search and market tests only: the rest of the suite needs none, which is
+             itself the proof that collection works without it (ADR-0012, ADR-0019 addendum of 2026-11-11). -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-elasticsearch</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- The standalone jar shades its Jetty 11, which would otherwise meet the Jetty version Boot manages. -->
         <dependency>
             <groupId>org.wiremock</groupId>

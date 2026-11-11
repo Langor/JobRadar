@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 public class MarketRows {
 
-    static final OffsetDateTime NOON = OffsetDateTime.parse("2026-09-13T12:00:00Z");
+    public static final OffsetDateTime NOON = OffsetDateTime.parse("2026-09-13T12:00:00Z");
 
     private final JdbcClient jdbc;
     private final AtomicInteger sequence = new AtomicInteger();
