@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 public class RunReport {
 
     private static final Logger LOG = LoggerFactory.getLogger(RunReport.class);
+    // A week of weekday runs: long enough that a host's bad days are over, short enough to be seen within the week.
+    private static final int TRUNCATED_RUNS_TO_NOTE = 5;
 
     private final Reports reports;
     private final RulesInForce rules;
@@ -45,8 +47,16 @@ public class RunReport {
                                         page.address().toString(), page.reason(), page.runsInARow()))
                                 .toList()))
                 .toList();
+        Reports.Written written = reports.write(new Reports.Request(
+                result.run(), inForce.dictionary(), inForce.attributes(), boards, notes(result.outcomes()), review));
+        LOG.info("Report written to {}", written.markdown().toAbsolutePath());
+        return written;
+    }
+
+    /** What a reader should know before the vacancies: the boards this run could not rely on, and why. */
+    static List<String> notes(List<SourceOutcome> outcomes) {
         List<String> notes = new ArrayList<>();
-        long failed = result.outcomes().stream()
+        long failed = outcomes.stream()
                 .filter(outcome -> outcome.outcome()
                         .filter(verdict -> !verdict.succeeded())
                         .isPresent())
@@ -55,16 +65,25 @@ public class RunReport {
             notes.add(
                     failed + " board(s) could not be read in this run; their postings are as last seen. See Coverage.");
         }
-        long partly = result.outcomes().stream()
-                .filter(outcome -> outcome.unreadPages() > 0)
-                .count();
+        long partly =
+                outcomes.stream().filter(outcome -> outcome.unreadPages() > 0).count();
         if (partly > 0) {
             notes.add(partly + " board(s) read pages that described no posting; those postings keep what was read"
                     + " of them before, or stay undescribed. See Pages unread in Coverage.");
         }
-        Reports.Written written = reports.write(
-                new Reports.Request(result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review));
-        LOG.info("Report written to {}", written.markdown().toAbsolutePath());
-        return written;
+        // A truncated listing is no evidence of absence, and that is right for one read. Run after run it means the
+        // listing's end is not recognised: one board read so for thirty-one runs, its closed postings shown as open,
+        // with nothing failing. The table alone did not say it, since a partial listing is normal for other boards.
+        List<String> cutShort = outcomes.stream()
+                .filter(outcome -> outcome.truncatedInARow() >= TRUNCATED_RUNS_TO_NOTE)
+                .map(outcome -> outcome.board().key())
+                .sorted()
+                .toList();
+        if (!cutShort.isEmpty()) {
+            notes.add(cutShort.size() + " board(s) had their listing cut short in each of their last "
+                    + TRUNCATED_RUNS_TO_NOTE + " runs or more, so no posting of theirs can be found gone and closed"
+                    + " ones stay as open: " + String.join(", ", cutShort) + ". See Coverage.");
+        }
+        return notes;
     }
 }

@@ -69,6 +69,31 @@ public class FetchAttempts {
                 .list();
     }
 
+    /**
+     * In how many of the source's latest attempts in a row its listing was cut short, the latest first, looking no
+     * further back than {@code attempts}. One truncated listing is a bad day; a source truncated run after run has a
+     * listing whose end is not recognised, and then none of its postings can ever be found absent (invariant 3).
+     */
+    public int truncatedInARow(SourceId source, int attempts) {
+        String sql = """
+                SELECT COALESCE(a.completeness, '')
+                FROM harvest.fetch_attempt a
+                WHERE a.source_id = :source
+                ORDER BY a.run_id DESC
+                LIMIT :attempts""";
+        List<String> latest = jdbc.sql(sql)
+                .param("source", source.value())
+                .param("attempts", attempts)
+                .query(String.class)
+                .list();
+        String truncated = lowerCase(Completeness.PARTIAL_TRUNCATED);
+        int row = 0;
+        while (row < latest.size() && truncated.equals(latest.get(row))) {
+            row++;
+        }
+        return row;
+    }
+
     /** An attempt and the run it belongs to. */
     public record RecordedAttempt(AttemptId attempt, RunId run) {}
 

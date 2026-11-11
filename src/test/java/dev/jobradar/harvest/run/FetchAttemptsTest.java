@@ -97,6 +97,29 @@ class FetchAttemptsTest {
         assertThat(health()).isEqualTo("0 never");
     }
 
+    @Test
+    void countsTheLatestAttemptsInARowWhoseListingWasCutShort() {
+        HarvestRows rows = new HarvestRows(jdbc);
+        Optional<Completeness> truncated = Optional.of(Completeness.PARTIAL_TRUNCATED);
+        attempts.recordVerdict(run, source, AttemptOutcome.OK_PARTIAL, truncated);
+        attempts.recordVerdict(rows.run(), source, AttemptOutcome.OK_FULL, Optional.of(Completeness.COMPLETE));
+        attempts.recordVerdict(rows.run(), source, AttemptOutcome.OK_PARTIAL, truncated);
+        attempts.recordVerdict(rows.run(), source, AttemptOutcome.OK_PARTIAL, truncated);
+
+        // The complete listing between them ends the row; the truncated one before it is not counted.
+        assertThat(attempts.truncatedInARow(source, 30)).isEqualTo(2);
+        assertThat(attempts.truncatedInARow(source, 1)).isEqualTo(1);
+    }
+
+    @Test
+    void anAttemptThatReadNoListingEndsTheRowOfTruncatedOnes() {
+        HarvestRows rows = new HarvestRows(jdbc);
+        attempts.recordVerdict(run, source, AttemptOutcome.OK_PARTIAL, Optional.of(Completeness.PARTIAL_TRUNCATED));
+        attempts.recordVerdict(rows.run(), source, AttemptOutcome.TRANSIENT_ERROR, Optional.empty());
+
+        assertThat(attempts.truncatedInARow(source, 30)).isZero();
+    }
+
     private String column(String name) {
         String sql = "SELECT " + name + " FROM harvest.fetch_attempt WHERE run_id = :run AND source_id = :source";
         return jdbc.sql(sql)
