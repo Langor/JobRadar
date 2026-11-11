@@ -56,6 +56,7 @@ public class Scan {
     private final ArchiveRetention retention;
     private final Linking linking;
     private final Following following;
+    private final RetiredLayers retired;
 
     public Scan(
             Runs runs,
@@ -70,7 +71,8 @@ public class Scan {
             SnapshotStore snapshots,
             ArchiveRetention retention,
             Linking linking,
-            Following following) {
+            Following following,
+            RetiredLayers retired) {
         this.runs = runs;
         this.selection = selection;
         this.boards = boards;
@@ -84,6 +86,7 @@ public class Scan {
         this.retention = retention;
         this.linking = linking;
         this.following = following;
+        this.retired = retired;
     }
 
     /** Polls every board the intents need, once, and closes the run with a status derived from its attempts. */
@@ -111,6 +114,7 @@ public class Scan {
                     followed.ended(),
                     followed.refused());
             link();
+            retired.prune();
             int pruned = retention.prune();
             LOG.info("Retention removed {} archived bodies past the window", pruned);
             return new Result(Optional.of(run), outcomes);
@@ -125,6 +129,7 @@ public class Scan {
             List<SourceOutcome> outcomes = eachBoard(boards.active(), sources::replay);
             LOG.info("Pages followed before described {} copies again", following.replay());
             link();
+            retired.prune();
             return new Result(Optional.empty(), outcomes);
         });
     }

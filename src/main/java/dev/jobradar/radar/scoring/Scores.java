@@ -4,6 +4,7 @@ import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.posting.ContentId;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -66,6 +67,58 @@ public class Scores {
                     .param("evidence", json.writeValueAsString(each.evidence()))
                     .update();
         }
+    }
+
+    /**
+     * Removes the scores computed under a retired layer: one whose attribute rules or dictionary are not among those
+     * kept, or whose profile is neither in force nor the version of the same profile before it. A score is a function
+     * of its content and versions (invariant 6), so nothing is lost that the kept rules cannot compute again.
+     *
+     * @param profilesInForce the profile versions the intents name
+     * @param attributes the attribute rule versions whose layers were kept
+     * @param dictionaries the dictionary versions whose layers were kept
+     * @return how many scores went, their terms with them
+     */
+    @Transactional
+    public int pruneRetired(
+            Collection<RuleSetVersionId> profilesInForce,
+            Collection<RuleSetVersionId> attributes,
+            Collection<RuleSetVersionId> dictionaries) {
+        Long[] inForce = numbers(profilesInForce);
+        // A profile is one file entry registered again at each edit, so its versions share the name they carry.
+        String kept = """
+                SELECT now.id FROM radar.rule_set_version now WHERE now.id = ANY (:inForce)
+                UNION
+                SELECT max(before.id)
+                FROM radar.rule_set_version now
+                JOIN radar.rule_set_version before
+                  ON before.kind = now.kind AND before.id <> now.id
+                 AND before.content ->> 'name' = now.content ->> 'name'
+                WHERE now.id = ANY (:inForce) AND before.id <> ALL (:inForce)
+                GROUP BY now.id""";
+        Long[] profiles = jdbc.sql(kept)
+                .param("inForce", inForce)
+                .query(Long.class)
+                .list()
+                .toArray(Long[]::new);
+        String retired = """
+                NOT (profile_version_id = ANY (:profiles)
+                     AND attributes_version_id = ANY (:attributes)
+                     AND dictionary_version_id = ANY (:dictionaries))""";
+        jdbc.sql("DELETE FROM radar.score_term WHERE score_id IN (SELECT id FROM radar.score WHERE " + retired + ")")
+                .param("profiles", profiles)
+                .param("attributes", numbers(attributes))
+                .param("dictionaries", numbers(dictionaries))
+                .update();
+        return jdbc.sql("DELETE FROM radar.score WHERE " + retired)
+                .param("profiles", profiles)
+                .param("attributes", numbers(attributes))
+                .param("dictionaries", numbers(dictionaries))
+                .update();
+    }
+
+    private static Long[] numbers(Collection<RuleSetVersionId> versions) {
+        return versions.stream().map(RuleSetVersionId::value).toArray(Long[]::new);
     }
 
     /** The rule versions a score is computed under. */

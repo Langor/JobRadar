@@ -2,6 +2,8 @@ package dev.jobradar.radar.interpretation;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -99,6 +101,69 @@ public class Interpretations {
                 .param("reasons", json.writeValueAsString(reasons))
                 .param("computedAt", OffsetDateTime.now(clock))
                 .update());
+    }
+
+    /**
+     * Removes the attribute and skill layers that are neither the ones in force nor the latest before them. A layer
+     * is kept per rule version so two versions can be compared (ADR-0008); every edit of the rules adds one, and
+     * twelve retired layers were 85% of the largest table. The previous one stays for that comparison, and the one
+     * in force is kept by name: a rule file put back as it was is found again under its old, lower number.
+     *
+     * @return the versions whose layers stay, for the scores computed under them, and how many rows went
+     */
+    @Transactional
+    public Kept pruneRetired(RuleSetVersionId attributes, RuleSetVersionId dictionary) {
+        String previousAttributes = """
+                SELECT COALESCE(max(rules_version_id), :current) FROM radar.attribute
+                WHERE rules_version_id <> :current""";
+        long attributesBefore = jdbc.sql(previousAttributes)
+                .param("current", attributes.value())
+                .query(Long.class)
+                .single();
+        String retiredAttributes = """
+                DELETE FROM radar.attribute
+                WHERE rules_version_id <> :current AND rules_version_id <> :before""";
+        int attributeRows = jdbc.sql(retiredAttributes)
+                .param("current", attributes.value())
+                .param("before", attributesBefore)
+                .update();
+        String previousDictionary = """
+                SELECT COALESCE(max(dictionary_version_id), :current) FROM radar.skill_mention
+                WHERE dictionary_version_id <> :current""";
+        long dictionaryBefore = jdbc.sql(previousDictionary)
+                .param("current", dictionary.value())
+                .query(Long.class)
+                .single();
+        String retiredMentions = """
+                DELETE FROM radar.skill_mention
+                WHERE dictionary_version_id <> :current AND dictionary_version_id <> :before""";
+        int mentionRows = jdbc.sql(retiredMentions)
+                .param("current", dictionary.value())
+                .param("before", dictionaryBefore)
+                .update();
+        return new Kept(
+                List.copyOf(new LinkedHashSet<>(List.of(attributes, new RuleSetVersionId(attributesBefore)))),
+                List.copyOf(new LinkedHashSet<>(List.of(dictionary, new RuleSetVersionId(dictionaryBefore)))),
+                attributeRows,
+                mentionRows);
+    }
+
+    /**
+     * The layers pruning left, and what it removed.
+     *
+     * @param attributes the attribute rule versions whose layers stay: the one in force, then the one before it
+     * @param dictionaries the dictionary versions whose skill mentions stay, in the same order
+     */
+    public record Kept(
+            List<RuleSetVersionId> attributes,
+            List<RuleSetVersionId> dictionaries,
+            int attributeRows,
+            int mentionRows) {
+
+        public Kept {
+            attributes = List.copyOf(attributes);
+            dictionaries = List.copyOf(dictionaries);
+        }
     }
 
     /** Mirrors radar.posting_flag.flag. */

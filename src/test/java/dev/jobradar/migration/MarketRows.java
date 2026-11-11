@@ -12,14 +12,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * Inserts the smallest valid row of each harvest and radar table, so a schema test spells out only the row
  * it is about. Every method returns the new row's id.
  */
-class MarketRows {
+public class MarketRows {
 
     static final OffsetDateTime NOON = OffsetDateTime.parse("2026-09-13T12:00:00Z");
 
     private final JdbcClient jdbc;
     private final AtomicInteger sequence = new AtomicInteger();
 
-    MarketRows(JdbcClient jdbc) {
+    public MarketRows(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
@@ -67,7 +67,7 @@ class MarketRows {
                 .single();
     }
 
-    long ruleSet(String kind) {
+    public long ruleSet(String kind) {
         String content = "{\"rules\":" + sequence.incrementAndGet() + "}";
         String sql = """
                 INSERT INTO radar.rule_set_version (kind, content_hash, content, registered_at)
@@ -160,7 +160,7 @@ class MarketRows {
     }
 
     /** A board with one observed posting and one content version, the parent of most radar rows. */
-    Market market() {
+    public Market market() {
         long source = source();
         long run = run();
         long attempt = fetchAttempt(run, source);
@@ -178,7 +178,7 @@ class MarketRows {
         return new Market(run, board, posting, content);
     }
 
-    record Market(long run, long board, long posting, long content) {}
+    public record Market(long run, long board, long posting, long content) {}
 
     static String sha256(byte[] bytes) {
         try {
