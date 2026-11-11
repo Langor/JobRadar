@@ -3,6 +3,7 @@ package dev.jobradar.radar.scan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.jobradar.radar.interpretation.RuleSets;
 import dev.jobradar.testing.DatabaseTest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -48,8 +49,11 @@ class ConfigurationImportTest {
     void importsTheCommittedRuleFilesAndExamples() {
         ConfigurationImport.Report report = configurationImport.importFrom(directory);
 
-        assertThat(report.dictionary().created()).isTrue();
-        assertThat(report.marketGate().created()).isTrue();
+        // Registered, new or not: a rule set is found again by the hash of its content, and a test that fetches
+        // cannot roll back, so one that ran before this may have registered the same committed files. Asking for
+        // "created" made this test pass or fail by the order the runner picked the classes in.
+        assertThat(kindOf(report.dictionary())).isEqualTo("dictionary");
+        assertThat(kindOf(report.marketGate())).isEqualTo("market_gate");
         assertThat(report.profiles()).containsOnlyKeys("city-hybrid", "remote-europe");
         assertThat(report.companies().companies().inserted()).isEqualTo(6);
         assertThat(report.companies().boards().inserted()).isEqualTo(6);
@@ -180,5 +184,12 @@ class ConfigurationImportTest {
 
     private long count(String sql) {
         return jdbc.sql(sql).query(Long.class).single();
+    }
+
+    private String kindOf(RuleSets.Registration registration) {
+        return jdbc.sql("SELECT kind FROM radar.rule_set_version WHERE id = :id")
+                .param("id", registration.version().value())
+                .query(String.class)
+                .single();
     }
 }
