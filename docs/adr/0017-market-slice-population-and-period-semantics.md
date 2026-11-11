@@ -74,3 +74,29 @@ in English, since the owner works in either (`rules/market-gate.yml`). Principal
 written in two languages, English or Russian one of them, reads as written in neither alone (ADR-0018 addendum of
 2026-10-08) and passes as unknown, as before. Nothing computes a slice yet, so no figure changes; the gate's version
 does, and every slice will name it.
+
+## Addendum, 2026-11-11: the gate judges, and a slice counts what is certain
+
+The gate now judges a vacancy (`MarketGate.judge`), and the index document holds the verdict with the gate's version.
+Building it settled three things, with the owner's say on 11 November.
+
+**A slice counts the vacancies that pass on what they state.** The gate lets an unknown pass (invariant 4), and that
+stands: the verdict is "passes", with the attributes taken on trust named beside it. But counted in a denominator,
+the unknowns are most of it: of the vacancies published in the thirty days to 11 November, 66 pass on what they
+state, from 40 employers, and 245 pass in all, most of the difference being "Engineer" titles that name no stack.
+"Java in 100% of vacancies" would mean nothing over those. So a vacancy is *certain* when it passes with nothing
+unknown, a slice is computed over the certain ones, and it states how many more passed on trust. Nothing is
+excluded from search, from a report or from a digest by this; it is the denominator of a frequency, and it is
+stated.
+
+**Place is read as the report reads it.** In a country of the gate, or remote and open to one, `worldwide` included.
+A remote posting that does not say who may apply, and a posting abroad that does not say whether it is remote, are
+unknown, not outside. A language counts against the gate when the posting is written in it or asks for it; a posting
+whose language could not be told is unknown in that.
+
+**A vacancy that states no publication date is placed by the day it was first seen**, the latest it can have been
+published, and the document says the date is an estimate. Leaving such vacancies out of every flow would drop the
+boards that state no dates from the market altogether.
+
+A posting published once per language on one board is two postings and so two vacancies; the one outside the gate's
+languages fails the gate, so a slice counts the position once. The general case stays in `deferred.md`.

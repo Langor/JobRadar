@@ -68,3 +68,42 @@ Negative, accepted:
 - Search lags by up to one run; there is no near-real-time indexing. Acceptable at a daily schedule.
 - A run that touches many vacancies re-indexes all of them even if only one field changed. At this
   volume, cheaper than tracking finer granularity.
+
+## Addendum, 2026-11-11: the index as built
+
+**A pass writes every vacancy, not what the run touched.** The decision above indexes "everything that run touched".
+Measured on the archive of run 33, that is nearly everything: a run observes each posting its listings show, about
+9,500 of 14,444 vacancies, a rule change derives every attribute again, and presence moves the rest. Telling the
+touched from the untouched would cost more than writing them: a whole pass over 14,444 vacancies takes 25 seconds and
+leaves an index of 84 MB. So `SearchIndex.fill` writes every vacancy under a name of its own for the pass, then removes
+the documents the pass did not write. That is the rebuild this ADR calls the stronger guarantee, done every time.
+
+**The watermark stays, for what it is still needed for.** `radar.projection_state` records the latest closed run the
+index followed, and moves only after a whole pass (`ProjectionState`). With the engine down nothing moves; the lag is
+the runs closed since, a run's report says so in its notes, and the next pass repairs the index without any catching
+up to do. The health endpoint that was to report the lag waits for the deployment: runs are started by hand with no
+web server.
+
+**A mapping change is a constant.** Readers ask the alias `jobradar-vacancies`; the index behind it is named by
+`SearchIndex.MAPPING_VERSION`. A pass under a new version fills a new index, points the alias at it and deletes the
+old one, so one index is kept and the disk it takes is bounded by the vacancies there are. The mapping is strict: a
+field the document writes and the mapping does not declare is refused, not guessed at.
+
+**The document is the report's vacancy.** `radar.report.Catalogue` assembles every vacancy group by the rules the
+report uses — the employer's own posting leads, a copy fills what it leaves unknown — and the index is built from
+that and nothing else, as the digest is from `Findings` (ADR-0016). Considered and not done: moving the assembly out
+of `radar.report` into a package of its own. The precedent of the digest covers the need, and the move would have
+touched every class of the report for no change in behaviour. Descriptions are read a batch of 300 at a time: all of
+them at once are 60 MB of text, which the process should not hold for an index it writes in batches.
+
+**Where it runs.** After a run or a rebuild has linked and pruned, before the report, and by itself with
+`--jobradar.scan.mode=reindex`, which exits with status 1 when the engine did not answer. A run whose index could
+not be written still writes its report and delivers its digest.
+
+**Search** (`VacancySearch`) reads the alias: every word asked must be found, each in any of the title, employer,
+skills, places and description, with stemmed English and Russian beside the plain text; exact filters narrow by what
+interpretation derived, by presence, by publication date, by the market gate and by a profile version's score.
+The engine escapes the passages it returns, so a board's markup in a description stays text. It is served as JSON
+under `/api/search` and as one plain page under `/search`, by the application started with no scan mode; the server
+listens on the loopback interface unless `JOBRADAR_BIND_ADDRESS` says otherwise, since the page shows a person's
+scores and asks for no sign-in yet.

@@ -7,9 +7,10 @@ skill-frequency analytics. One modular monolith, one deployable.
 **Status: the pipeline runs end to end, started by hand: boards selected by the intents' scope, collected through an
 adapter for every configured provider, parsed from a compressed and bounded archive, recorded as postings with
 presence and its events, interpreted, scored, the links of copies followed to their own pages and checked there, linked
-across sources into vacancy groups, written as a Markdown report with its HTML copy, and delivered as a digest to
-Telegram with the report attached. Not built yet: scheduled runs and the deployment (waiting for the VPS; the owner asks
-for it), email delivery, search, market analytics, the web interface.** Twenty-six decisions are recorded in
+across sources into vacancy groups, indexed whole into Elasticsearch and searchable, written as a Markdown report with
+its HTML copy, and delivered as a digest to Telegram with the report attached. Not built yet: scheduled runs and the
+deployment (waiting for the VPS; the owner asks for it), email delivery, market slices and their report section, the
+web interface beyond one search page.** Twenty-six decisions are recorded in
 `docs/adr/`, with the data model, module boundaries and deferred work in `docs/design/`. Those files are
 the specification. This file exists so a fresh session does not have to rediscover them.
 
@@ -24,7 +25,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Vacancy identity, cross-source links, vacancy groups, continuation links | 0004 and its addenda of 2026-10-05, 0024 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
 | Run orchestration, transactions, partial failure | 0006 |
-| Search index, projections, notification queue | 0007, 0017 |
+| Search index, projections, notification queue | 0007 and its addendum of 2026-11-11, 0017 |
 | Configuration files, their import, versioned rule sets | 0008, 0009, and `docs/design/configuration.md` |
 | Scoring, exclusions, derived attributes | 0010, 0018 |
 | Module boundaries and dependency rules | 0011 |
@@ -96,6 +97,8 @@ ADR-0019 addendum. On Windows outside Git Bash, use `mvnw.cmd` in place of `./mv
 | Poll the boards once, write the report, exit | `./mvnw spring-boot:run -Dspring-boot.run.arguments="--jobradar.scan.mode=run --spring.main.web-application-type=none"` |
 | Rebuild the report from the archive, no network | the same with `--jobradar.scan.mode=rebuild` |
 | Send the digests waiting in the queue | the same with `--jobradar.scan.mode=deliver` |
+| Write the search index from the database | the same with `--jobradar.scan.mode=reindex` |
+| Search | `./mvnw spring-boot:run`, then `http://127.0.0.1:8080/search` or `/api/search?q=…` |
 
 `verify` is the whole gate, in this order: tests (unit, architecture, and Testcontainers against a
 throwaway Postgres), then the Spotless check, Checkstyle and SpotBugs; compilation runs with
@@ -104,7 +107,8 @@ throwaway Postgres), then the Spotless check, Checkstyle and SpotBugs; compilati
 Worth knowing before the first change:
 
 - The local stack's Postgres listens on **5433**, not 5432, because a locally installed Postgres usually
-  holds 5432. Elasticsearch is on 9200 without security, bound to 127.0.0.1: local use only.
+  holds 5432. Elasticsearch is on 9200 without security, bound to 127.0.0.1: local use only. The application's own
+  web server listens on 127.0.0.1 too unless `JOBRADAR_BIND_ADDRESS` is set.
 - Formatting is palantir-java-format through Spotless, and `verify` fails on unformatted code. The
   formatter cannot wrap a text block chained into a call, so put such SQL in a local variable first, or
   Checkstyle's line limit fails instead.
@@ -288,6 +292,20 @@ Worth knowing before the first change:
   narrowing in a rebuild is worth reading: a false one removes a good remote vacancy from the intent.
 - PowerShell `Replace` on a Java file must replace whole comment paragraphs: replacing part of a Javadoc line has joined
   lines past Checkstyle's limit more than once.
+- **Two layers of versioned results are kept** (ADR-0008 addendum of 2026-11-11): after a run or a rebuild links,
+  `RetiredLayers` removes the attributes, skill mentions and scores that are neither under the versions in force nor
+  under the ones before them. To compare rules, compare the two layers before the next change makes a third.
+- **The search index is written whole by every pass** (ADR-0007 addendum of 2026-11-11): `SearchIndex.fill` writes
+  every vacancy `radar.report.Catalogue` assembles and removes what it did not write; the watermark only says how far
+  behind an engine that was down has left it. The engine being down fails nothing but `reindex`. The mapping is
+  strict and versioned by `SearchIndex.MAPPING_VERSION`: change the mapping file and the constant together.
+- **Search tests start their own engine** through `SearchEngine` (test sources) and build `SearchIndex` and
+  `VacancySearch` by hand around its client; the shared context never connects to one. They are transactional: the
+  index reads the test's uncommitted rows on the test's connection.
+- **The market gate judges; a slice counts the certain** (ADR-0017 addendum of 2026-11-11): `MarketGate.judge` lets
+  an unknown pass and names it, and `gate.certain` in the index is a pass with nothing unknown.
+- A test must not assert that a committed rule file is *newly* registered: a test that fetches cannot roll back and
+  leaves it registered, so such an assertion passes or fails by the order of the classes, which differs on CI.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of
   `docs/design/deferred.md`. Check them before starting a package that touches the same area.
 
