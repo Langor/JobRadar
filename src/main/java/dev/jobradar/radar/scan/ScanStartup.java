@@ -57,11 +57,11 @@ class ScanStartup implements ApplicationRunner {
                     case RUN -> {
                         Scan.Result result = scan.run();
                         Indexing.Outcome indexed = indexing.index();
-                        yield digest.queueAndDeliver(result, report.write(result, true, indexed.note()));
+                        yield digest.queueAndDeliver(result, report.write(result, true, indexed));
                     }
                     case REBUILD -> {
                         Scan.Result result = scan.rebuild();
-                        report.write(result, false, indexing.index().note());
+                        report.write(result, false, indexing.index());
                         yield true;
                     }
                     case DELIVER -> digest.deliver();

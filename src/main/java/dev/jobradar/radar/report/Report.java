@@ -3,6 +3,7 @@ package dev.jobradar.radar.report;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A report as a model, before it is Markdown: one part per intent and the coverage of the run behind it.
@@ -11,6 +12,7 @@ import java.util.Objects;
  * @param notes what the reader should know about how complete it is
  * @param followed what following the links of copies did on each host (ADR-0026)
  * @param proposals boards copies point to that the configuration does not have
+ * @param market the market slice of the run, when one was asked for
  */
 record Report(
         Instant generatedAt,
@@ -19,7 +21,8 @@ record Report(
         List<IntentReport> intents,
         List<Coverage> coverage,
         List<Followed> followed,
-        List<Proposal> proposals) {
+        List<Proposal> proposals,
+        Optional<Reports.Market> market) {
 
     Report {
         Objects.requireNonNull(generatedAt, "generatedAt");
@@ -29,6 +32,7 @@ record Report(
         coverage = List.copyOf(coverage);
         followed = List.copyOf(followed);
         proposals = List.copyOf(proposals);
+        Objects.requireNonNull(market, "market");
     }
 
     Report(
@@ -37,7 +41,7 @@ record Report(
             List<String> notes,
             List<IntentReport> intents,
             List<Coverage> coverage) {
-        this(generatedAt, origin, notes, intents, coverage, List.of(), List.of());
+        this(generatedAt, origin, notes, intents, coverage, List.of(), List.of(), Optional.empty());
     }
 
     /**

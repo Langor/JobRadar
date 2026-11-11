@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -112,7 +114,8 @@ public class Reports {
                                 board.unread()))
                         .toList(),
                 data.followed(request.run()),
-                proposals());
+                proposals(),
+                request.market());
         String name = FILE.format(now.atZone(ZoneId.of("Europe/Bucharest")))
                 + request.run().map(run -> "-run-" + run.value()).orElse("-rebuild");
         Written written = new Written(directory.resolve(name + ".md"), directory.resolve(name + ".html"));
@@ -205,6 +208,7 @@ public class Reports {
      *
      * @param run the run the report follows; empty for a rebuild
      * @param review whether the report marks what it shows as reviewed
+     * @param market the market slice to show before the coverage; empty for a report with no such section
      */
     public record Request(
             Optional<RunId> run,
@@ -212,14 +216,100 @@ public class Reports {
             RuleSetVersionId attributes,
             List<BoardOutcome> boards,
             List<String> notes,
-            boolean review) {
+            boolean review,
+            Optional<Market> market) {
 
         public Request {
+            Objects.requireNonNull(market, "market");
             Objects.requireNonNull(run, "run");
             Objects.requireNonNull(dictionary, "dictionary");
             Objects.requireNonNull(attributes, "attributes");
             boards = List.copyOf(boards);
             notes = List.copyOf(notes);
+        }
+    }
+
+    /**
+     * The market section of a report (ADR-0017): what the vacancies the market gate counts ask for, and how each
+     * intent's profile stands against them.
+     *
+     * @param gate the name of the gate
+     * @param from the first day of the period of publication dates, and {@code to} its last
+     * @param vacancies vacancies that pass the gate on what they state: the denominator
+     * @param onTrust vacancies that pass it only because an attribute is unknown, stated and not counted
+     * @param undated counted vacancies with no stated publication date, placed by the day they were first seen
+     * @param vacanciesBefore the vacancies counted in the period of the same length before this one
+     * @param skills the skills most asked for
+     * @param unavailable why there are no figures, when the search engine did not answer
+     */
+    public record Market(
+            String gate,
+            long gateVersion,
+            long dictionaryVersion,
+            LocalDate from,
+            LocalDate to,
+            long vacancies,
+            long employers,
+            long onTrust,
+            long undated,
+            long vacanciesBefore,
+            List<MarketSkill> skills,
+            List<ProfileStanding> profiles,
+            Optional<String> unavailable) {
+
+        public Market {
+            skills = List.copyOf(skills);
+            profiles = List.copyOf(profiles);
+            Objects.requireNonNull(unavailable, "unavailable");
+        }
+
+        /** A section that says why it holds no figures. */
+        public static Market unavailable(String reason) {
+            LocalDate none = LocalDate.EPOCH;
+            return new Market("", 0, 0, none, none, 0, 0, 0, 0, 0, List.of(), List.of(), Optional.of(reason));
+        }
+    }
+
+    /**
+     * One skill of the market section.
+     *
+     * @param vacancyShare the percentage of the counted vacancies that ask for it, and {@code employerShare} of
+     *     their employers
+     * @param change percentage points gained on the period before; empty when the periods are too small to compare
+     * @param noise whether the change is within what the sample sizes produce by themselves
+     */
+    public record MarketSkill(
+            String skill,
+            long vacancies,
+            double vacancyShare,
+            long employers,
+            double employerShare,
+            OptionalDouble change,
+            boolean noise) {}
+
+    /**
+     * An intent's profile against the market's vacancies.
+     *
+     * @param scored vacancies the profile scored, and {@code excluded} the ones it excluded
+     * @param median the middle total of the scored ones
+     * @param from10 scored vacancies with a total of ten or more, and so on
+     * @param askedNotCounted skills much of the market asks for that the profile gives no points for
+     * @param countedRarelyAsked skills the profile gives points for that little of the market asks for
+     */
+    public record ProfileStanding(
+            String intent,
+            long scored,
+            long excluded,
+            OptionalDouble median,
+            long from10,
+            long from20,
+            long from30,
+            List<String> askedNotCounted,
+            List<String> countedRarelyAsked) {
+
+        public ProfileStanding {
+            askedNotCounted = List.copyOf(askedNotCounted);
+            countedRarelyAsked = List.copyOf(countedRarelyAsked);
         }
     }
 
