@@ -29,6 +29,7 @@ final class MarkdownReport {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
     private static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
+    private static final DateTimeFormatter MARKET_DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
     private final Instant now;
     private final StringBuilder out = new StringBuilder();
@@ -57,6 +58,7 @@ final class MarkdownReport {
         for (IntentReport intent : report.intents()) {
             intent(intent);
         }
+        report.market().ifPresent(this::market);
         coverage(report);
     }
 
@@ -397,6 +399,92 @@ final class MarkdownReport {
         return reason.replaceFirst("^level \\w+, below", "level below")
                 .replaceFirst("^outside the gate: \\w+ stack", "outside the gate: another stack")
                 .replaceFirst("^\\w+ stack$", "excluded stack");
+    }
+
+    // The market as the gate counts it, not as any intent sees it: the denominator is stated before any share, since
+    // a share means nothing without it (ADR-0017).
+    private void market(Reports.Market market) {
+        line("## Market");
+        line();
+        if (market.unavailable().isPresent()) {
+            line(market.unavailable().get());
+            line();
+            return;
+        }
+        line("Vacancies the gate `" + market.gate() + "` counts, published " + MARKET_DAY.format(market.from())
+                + " to " + MARKET_DAY.format(market.to()) + ": **" + market.vacancies() + "** from **"
+                + market.employers() + "** employers; " + market.vacanciesBefore()
+                + " in the period of the same length before. Gate version " + market.gateVersion()
+                + ", dictionary " + market.dictionaryVersion() + ".");
+        line();
+        if (market.onTrust() > 0) {
+            line("> " + market.onTrust() + " more passed the gate only because their place, role, stack, level or"
+                    + " language is unknown; they are not counted, so the shares are of vacancies that state what"
+                    + " they are.");
+        }
+        if (market.undated() > 0) {
+            line("> " + market.undated() + " of the " + market.vacancies() + " state no publication date and are"
+                    + " placed by the day they were first seen.");
+        }
+        if (market.onTrust() > 0 || market.undated() > 0) {
+            line();
+        }
+        if (market.skills().isEmpty()) {
+            line("No vacancy the gate counts was published in the period.");
+            line();
+            return;
+        }
+        boolean compared =
+                market.skills().stream().anyMatch(skill -> skill.change().isPresent());
+        line("| Skill | Vacancies | Employers |" + (compared ? " Against the period before |" : ""));
+        line("|---|--:|--:|" + (compared ? "--:|" : ""));
+        for (Reports.MarketSkill skill : market.skills()) {
+            line("| " + cell(skill.skill()) + " | " + percent(skill.vacancyShare()) + " (" + skill.vacancies()
+                    + ") | " + percent(skill.employerShare()) + " (" + skill.employers() + ") |"
+                    + (compared ? " " + change(skill) + " |" : ""));
+        }
+        line();
+        line("A share of employers far below the share of vacancies is the demand of one large employer, not of the"
+                + " market." + (compared ? " A difference below 5 points is noise at these sample sizes." : ""));
+        line();
+        if (market.profiles().isEmpty()) {
+            return;
+        }
+        line("### The profiles against this market");
+        line();
+        line("| Intent | Scored | Excluded | Median score | 10 or more | 20 or more | 30 or more |");
+        line("|---|--:|--:|--:|--:|--:|--:|");
+        for (Reports.ProfileStanding profile : market.profiles()) {
+            line("| " + cell(profile.intent()) + " | " + profile.scored() + " | " + profile.excluded() + " | "
+                    + (profile.median().isPresent()
+                            ? Math.round(profile.median().getAsDouble())
+                            : "")
+                    + " | " + profile.from10() + " | " + profile.from20() + " | " + profile.from30() + " |");
+        }
+        line();
+        for (Reports.ProfileStanding profile : market.profiles()) {
+            if (!profile.askedNotCounted().isEmpty()) {
+                line("- **" + cell(profile.intent()) + "**, asked by a quarter of these vacancies or more and given"
+                        + " no points: " + String.join(", ", profile.askedNotCounted()) + ".");
+            }
+            if (!profile.countedRarelyAsked().isEmpty()) {
+                line("- **" + cell(profile.intent()) + "**, given points and asked by fewer than one in ten: "
+                        + String.join(", ", profile.countedRarelyAsked()) + ".");
+            }
+        }
+        line();
+    }
+
+    private static String percent(double share) {
+        return Math.round(share) + "%";
+    }
+
+    private static String change(Reports.MarketSkill skill) {
+        if (skill.change().isEmpty()) {
+            return "";
+        }
+        long points = Math.round(skill.change().getAsDouble());
+        return skill.noise() ? "noise" : (points > 0 ? "+" : "") + points;
     }
 
     private void coverage(Report report) {

@@ -100,3 +100,32 @@ boards that state no dates from the market altogether.
 
 A posting published once per language on one board is two postings and so two vacancies; the one outside the gate's
 languages fails the gate, so a slice counts the position once. The general case stays in `deferred.md`.
+
+## Addendum, 2026-11-11: the first slice, as built
+
+**What is computed.** `MarketSlices.flow` asks the index (`MarketIndex`, answered by `radar.search.IndexCounts`) for
+the certain vacancies published in the thirty days up to today and in the thirty before, and gives each skill its
+share of vacancies and its share of employers. The employer is the name the vacancy shows, folded, not a company
+id: a board of many employers has no company. Stock at a date is not built; the document carries what it needs.
+
+**The comparison is the plain difference, and only where both periods can bear it.** With fewer than twenty
+vacancies in either period no change is shown at all: one vacancy would move a share by five points. Where it is
+shown, a difference below five points reads "noise" (rule 3). `significant_terms`, which this ADR names as the
+honest reason to run a search engine at this volume, is not used yet: over 66 vacancies against 87 it would
+describe the sample, not the market. It comes back when a quarter of data stands against another.
+
+**Every slice computed is saved** to `radar.market_snapshot` with the versions of the gate and the dictionary, the
+filter (`gate: certain`), the period and the figures: about three kilobytes a run. Nothing compares saved slices
+yet; rule 2 holds for whoever does.
+
+**The report's section** (`radar.scan.MarketSection`, before Coverage) states the denominator before any share:
+the vacancies counted and their employers, the count of the period before, how many more passed on trust, how
+many are placed by first sight. Then the twenty skills most asked for, and each intent's profile against these
+vacancies: how many it scored and excluded, the median total, how many reach ten, twenty and thirty; the skills a
+quarter of the market asks for that the profile gives no points, and the skills it gives points that fewer than
+one in ten ask for. The slice reads nothing of a person; the section reads the intents and asks the index by
+profile version (invariant 14).
+
+**A report says nothing rather than something stale.** The section is computed only when this run wrote the index;
+otherwise it says the search engine did not answer. The digest carries no market figures: the report is attached
+to it.

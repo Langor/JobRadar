@@ -33,6 +33,9 @@
             <Field type="dev.jobradar.radar.person.IntentImport"/>
             <Field type="dev.jobradar.radar.notify.Digests"/>
             <Field type="dev.jobradar.radar.search.SearchIndex"/>
+            <Field type="dev.jobradar.radar.scan.MarketSection"/>
+            <Field type="dev.jobradar.radar.market.MarketIndex"/>
+            <Field type="dev.jobradar.radar.market.MarketSlices"/>
         </Or>
     </Match>
     <!--

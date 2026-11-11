@@ -199,7 +199,7 @@ known of it.
 |---|---|---|---|
 | Postings listed for runs and never described | **Closed** (package 10): the report names a board's unread pages with the number of its latest reads in a row that asked for each | — | ADR-0021 addendum of 2026-10-13 |
 | A table of unread pages | The streak is read from the archive at report time and reaches thirty attempts back; nothing keeps the history past the archive's window, and nothing says a page stopped being listed | When a board's "Pages unread" stays above zero for reasons the package's three fixes do not cover | ADR-0021 addendum of 2026-10-13 |
-| A posting published in two languages | One board lists a requisition once per language, so it is two postings of one board; the one outside the intents' languages fails their gate, and a market slice would count it twice | Market slices over that board (ADR-0017), or a second language reaching a report | ADR-0021 addendum of 2026-10-13 |
+| A posting published in two languages | One board lists a requisition once per language, so it is two postings of one board; the one outside the intents' languages fails their gate. A market slice counts it once, since the market gate fails the copy in another language; two copies both in the gate's languages would count twice | Such a pair in a slice, or a second language reaching a report | ADR-0021 addendum of 2026-10-13 |
 | Labels of a language not seen yet | The labelled-pairs reader knows English, German and French; a page in another language describes no posting and is counted as unread | Such pages named under Coverage | ADR-0021 addendum of 2026-10-13 |
 | A learned exclusion of paths | Excluded paths are declared per board by the owner; nothing proposes them | A second board whose unread pages are one family of addresses run after run: then propose the path in the report, still for the owner to declare | ADR-0021 addendum of 2026-10-13 |
 | A board whose listing answers 404 | Amdaris' Greenhouse board answers 404 on both hosts since run 18 (19 October), and the company's jobs page lists nothing. It is kept active, since a board can be unpublished for a while: each run reads it `not found` and ends with errors, and its postings stay as last seen, a 404 being no evidence (invariant 3) | Still 404 after a week of runs: declare it `closed` with that verdict, and decide whether its postings' own pages are checked to end them (ADR-0005 rule 3) | ADR-0005, source-research.md |
@@ -212,6 +212,16 @@ known of it.
 | A listing truncated run after run | **Closed** for Luxoft (11 November): a 404 past its last page ends its listing, unless the last page read links a later one. The report's notes name any board cut short in each of its last five runs | — | ADR-0022 addendum of 2026-11-11 |
 | An end rule never seen live | Luxoft's old rule came from a probe, not from the archive. The other adapters that page a listing with no total were not audited against their archived ends; none reads truncated run after run today | A board named by the report's note | ADR-0022 addendum of 2026-11-11 |
 | A rebuilt report carries no such note | The count is taken when a board is polled; a rebuild polls nothing | When a rebuild's report is read in place of a run's | ADR-0022 addendum of 2026-11-11 |
+
+## Open threads from market slices
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| `significant_terms` | The comparison is the plain difference of shares with the five-point rule; what is characteristic of one period against another is not asked of the engine | A quarter of data against another: from January 2027 | ADR-0017 addendum of 2026-11-11 |
+| Stock at a date | Only flow is computed; the document carries the life interval a stock filter needs | The web interface, or the first question a flow cannot answer | ADR-0017 |
+| Comparing saved slices | Each run's slice is saved with its versions; nothing reads them back | The web interface | ADR-0017 addendum of 2026-11-11 |
+| Skills in the title against skills in the text | A skill counts when the posting names it anywhere; `skills_in_title` is in the index and no slice uses it | A slice that reads as inflated by boilerplate lists | ADR-0017 addendum of 2026-11-11 |
+| The market section after a rebuild | A rebuild's report computes the slice for today from the index it just wrote, as a run's does | — | ADR-0017 addendum of 2026-11-11 |
 
 ## Open threads from the search index
 

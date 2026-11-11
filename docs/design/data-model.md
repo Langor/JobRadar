@@ -236,7 +236,9 @@ its versioned inputs — attributes — carry their own.
 **`radar.market_snapshot`** — a saved slice, for reproducible comparison: `id`, `filters` (jsonb),
 `mode` (`flow` / `stock`), `period_from`, `period_to`, `gate_version_id`, `dictionary_version_id`,
 `result` (jsonb), `computed_at`. Two snapshots are comparable only when both version ids match
-(ADR-0017). Stock is taken at one date, stored as `period_from = period_to`.
+(ADR-0017). Stock is taken at one date, stored as `period_from = period_to`. As built (addendum of 2026-11-11):
+each run's flow is saved with `filters` `{"gate": "certain"}` and a `result` of `vacancies`, `employers`,
+`on_trust`, `undated`, `vacancies_before` and `skills`, a row per skill with its counts, shares and change.
 
 **`radar.projection_state`** — `name` (`search_index`), `last_indexed_run_id`, `updated_at`. The
 watermark is counted in runs, never in timestamps, because concurrent per-source commits make a

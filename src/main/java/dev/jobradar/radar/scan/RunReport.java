@@ -20,17 +20,19 @@ public class RunReport {
 
     private final Reports reports;
     private final RulesInForce rules;
+    private final MarketSection market;
 
-    public RunReport(Reports reports, RulesInForce rules) {
+    public RunReport(Reports reports, RulesInForce rules, MarketSection market) {
         this.reports = reports;
         this.rules = rules;
+        this.market = market;
     }
 
     /**
      * @param review whether the report marks what it shows as reviewed; only a report after a run does (ADR-0016)
-     * @param searchNote what to say of the search index when this run could not bring it up to date
+     * @param indexed whether this run brought the search index up to date; the market section is read from it
      */
-    public Reports.Written write(Scan.Result result, boolean review, Optional<String> searchNote) {
+    public Reports.Written write(Scan.Result result, boolean review, Indexing.Outcome indexed) {
         RulesInForce.Rules inForce = rules.current();
         List<Reports.BoardOutcome> boards = result.outcomes().stream()
                 .sorted(Comparator.comparing(outcome -> outcome.board().key()))
@@ -50,9 +52,11 @@ public class RunReport {
                                 .toList()))
                 .toList();
         List<String> notes = notes(result.outcomes());
-        searchNote.ifPresent(notes::add);
-        Reports.Written written = reports.write(
-                new Reports.Request(result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review));
+        indexed.note().ifPresent(notes::add);
+        // The slice is read from the index, so only an index this run wrote can speak for this run.
+        Reports.Market market = indexed.written() ? this.market.write() : MarketSection.unavailable();
+        Reports.Written written = reports.write(new Reports.Request(
+                result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review, Optional.of(market)));
         LOG.info("Report written to {}", written.markdown().toAbsolutePath());
         return written;
     }
