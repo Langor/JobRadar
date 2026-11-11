@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobRadar search</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 1.5rem auto; max-width: 70rem; padding: 0 1rem; color: #1c1c1c; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: end; margin-bottom: 1rem; }
+  label { display: flex; flex-direction: column; font-size: .8rem; color: #555; }
+  label.check { flex-direction: row; align-items: center; gap: .3rem; }
+  input, select, button { font: inherit; padding: .3rem .45rem; }
+  input[name=q] { width: 22rem; }
+  input[name=score] { width: 4rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-size: .8rem; color: #555; }
+  td.n { text-align: right; white-space: nowrap; }
+  .gone { color: #888; }
+  .passage { color: #555; font-size: .85rem; margin: .15rem 0 0; }
+  .passage em { font-style: normal; background: #fff2a8; }
+  .note { color: #a33; }
+  .small { color: #777; font-size: .8rem; }
+</style>
+</head>
+<body>
+<h1>JobRadar search</h1>
+<form method="get" action="/search">
+  <label>Words <input type="search" name="q" th:value="${asked['q']}" placeholder='kafka "spring boot" -php'></label>
+  <label>Skill <input name="skill" th:value="${asked['skill']}" size="10"></label>
+  <label>City <input name="city" th:value="${asked['city']}" size="10"></label>
+  <label>Country <input name="country" th:value="${asked['country']}" size="3"></label>
+  <label>Arrangement
+    <select name="arrangement">
+      <option value="">any</option>
+      <option th:each="each : ${ {'remote','hybrid','onsite'} }" th:value="${each}" th:text="${each}"
+              th:selected="${each == asked['arrangement']}"></option>
+    </select>
+  </label>
+  <label>Level
+    <select name="seniority">
+      <option value="">any</option>
+      <option th:each="each : ${ {'junior','mid','senior','lead','principal'} }" th:value="${each}" th:text="${each}"
+              th:selected="${each == asked['seniority']}"></option>
+    </select>
+  </label>
+  <label>Published since <input type="date" name="since" th:value="${since}"></label>
+  <label>Score of
+    <select name="intent">
+      <option value="">nobody</option>
+      <option th:each="each : ${intents}" th:value="${each}" th:text="${each}"
+              th:selected="${each == asked['intent']}"></option>
+    </select>
+  </label>
+  <label>from <input name="score" th:value="${asked['score']}" inputmode="numeric"></label>
+  <label class="check"><input type="checkbox" name="market" th:checked="${asked.containsKey('market')}"> in the market gate</label>
+  <label class="check"><input type="checkbox" name="gone" th:checked="${asked.containsKey('gone')}"> gone too</label>
+  <button type="submit">Search</button>
+</form>
+
+<p class="note" th:if="${unavailable != null}" th:text="${unavailable}"></p>
+
+<div th:if="${results != null}">
+  <p class="small">
+    <span th:text="${results.total()}">0</span> vacancies<span th:if="${results.total() > results.vacancies().size()}">,
+    the first <span th:text="${results.vacancies().size()}">50</span> shown</span>.
+  </p>
+  <table>
+    <thead>
+      <tr><th th:if="${profile != null}">Score</th><th>Vacancy</th><th>Employer</th><th>Where</th><th>Level</th><th>Published</th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="found : ${results.vacancies()}" th:classappend="${found.active()} ? '' : 'gone'">
+        <td class="n" th:if="${profile != null}" th:text="${found.scores().get(profile)}"></td>
+        <td>
+          <a th:if="${found.url().isPresent()}" th:href="${found.url().get()}" th:text="${found.title()}" rel="noreferrer"></a>
+          <span th:unless="${found.url().isPresent()}" th:text="${found.title()}"></span>
+          <span class="small" th:unless="${found.active()}">gone</span>
+          <span class="small" th:unless="${found.alsoOn().isEmpty()}"
+                th:text="'also on ' + ${#strings.listJoin(found.alsoOn(), ', ')}"></span>
+          <p class="small" th:unless="${found.skills().isEmpty()}" th:text="${#strings.listJoin(found.skills(), ' · ')}"></p>
+          <p class="passage" th:each="passage : ${found.fragments()}" th:utext="'… ' + ${passage} + ' …'"></p>
+        </td>
+        <td th:text="${found.employer().orElse('')}"></td>
+        <td>
+          <span th:text="${#strings.listJoin(found.cities(), ', ')}"></span>
+          <span class="small" th:text="${found.workArrangement() == 'unknown'} ? '' : ${found.workArrangement()}"></span>
+        </td>
+        <td th:text="${found.seniority() == 'unknown'} ? '' : ${found.seniority()}"></td>
+        <td class="n">
+          <span th:text="${found.published()}"></span>
+          <span class="small" th:if="${found.publishedEstimated()}">seen</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>
