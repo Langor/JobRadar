@@ -43,18 +43,20 @@ class ReportData {
      */
     List<Vacancy> vacancies(RuleSetVersionId dictionary, RuleSetVersionId attributes, Optional<RunId> changesAfter) {
         long after = changesAfter.map(RunId::value).orElse(Long.MAX_VALUE);
-        return VacancyGroups.assemble(members(dictionary, attributes, after)).stream()
+        return VacancyGroups.assemble(members(dictionary, attributes, after, false)).stream()
                 .filter(vacancy -> vacancy.goneAt().isEmpty() || vacancy.changedAfter(new RunId(after), "disappeared"))
                 .toList();
     }
 
-    // Every posting of each group that has an active posting or one that went after the run. A posting is as old as
+    // Every posting of each group that has an active posting or one that went after the run, or of every group there
+    // is, for the search index, which keeps the vacancies that went. A posting is as old as
     // the earliest date it ever stated: a board that re-indexes moves the date forward, and age counts from the first
     // publication (ADR-0004). A date later than the read that stated it is none, as for a new version (ADR-0016
     // addendum of 2026-10-01); versions stored before that rule still hold such dates. The employer a board of many
     // employers names is shown as the company it belongs to,
     // as the linking found it under the rules in force (the similarity key starts with that company's key).
-    private List<VacancyGroups.Member> members(RuleSetVersionId dictionary, RuleSetVersionId attributes, long after) {
+    private List<VacancyGroups.Member> members(
+            RuleSetVersionId dictionary, RuleSetVersionId attributes, long after, boolean everyGroup) {
         String sql = """
                 WITH latest AS (
                     SELECT DISTINCT ON (posting_id) *
@@ -69,7 +71,7 @@ class ReportData {
                 shown AS (
                     SELECT DISTINCT p.vacancy_group_id
                     FROM radar.posting p
-                    WHERE p.presence_state = 'active'
+                    WHERE :everyGroup OR p.presence_state = 'active'
                        OR EXISTS (SELECT 1 FROM radar.presence_event e
                                   JOIN harvest.fetch_attempt a ON a.id = e.fetch_attempt_id
                                   WHERE e.posting_id = p.id AND e.kind = 'disappeared' AND a.run_id > :after))
@@ -97,6 +99,7 @@ class ReportData {
         Map<Long, List<Vacancy.Change>> changesOf = changes(after);
         return jdbc.sql(sql)
                 .param("after", after)
+                .param("everyGroup", everyGroup)
                 .query((row, n) -> {
                     long content = row.getLong("content_id");
                     long posting = row.getLong("posting_id");
@@ -131,6 +134,11 @@ class ReportData {
                             source(row.getString("host")));
                 })
                 .list();
+    }
+
+    /** Every vacancy there is, gone ones too, assembled by the same rules as the report's: what the index holds. */
+    List<Vacancy> everyVacancy(RuleSetVersionId dictionary, RuleSetVersionId attributes) {
+        return VacancyGroups.assemble(members(dictionary, attributes, Long.MAX_VALUE, true));
     }
 
     // A host as the report names a source: example.org, not www.example.org or api.example.org.
