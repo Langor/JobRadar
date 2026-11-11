@@ -228,6 +228,12 @@ Worth knowing before the first change:
   `/jobs` address carrying `page=`. `PagedJsonAdapter.pagesReadable` says how many pages a source allows, and a listing
   that read them all short of its total is `partial_structural`, not truncated; `archivedPages` names the addresses a
   page was asked under before, so older attempts still read back. Never page it another way.
+- **A listing that states no total ends as the archive shows it ending** (ADR-0022 addendum of 2026-11-11): Luxoft answers
+  404 past its last page, and read as an error that kept the listing truncated for thirty-one runs, so no posting of
+  the board ever went. The 404 ends the listing unless the last page read links a later one; a 5xx, a 429 or a page
+  never asked ends nothing. Write an end rule from an archived end, never from a probe. A board's outcome counts the
+  runs in a row its listing was cut short (`FetchAttempts.truncatedInARow`), and the report's notes name a board from
+  the fifth: such a note is a fault to look into, not a host's bad day.
 - **A robots.txt that could not be read is no block** (ADR-0013 addendum of 2026-10-22): the host's last answer, a file or
   that it has none, stands through a failed read; a host never heard from is closed for an hour, and the attempt reads
   `transient_error` with `robots_state` untouched. Run 21 showed Deutsche Bank "blocked" when its robots.txt was a 404.

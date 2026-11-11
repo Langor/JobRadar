@@ -253,3 +253,38 @@ stands. What is decided now reads nothing into them:
 
 Still open, in `docs/design/deferred.md`: a hidden record of a posting never seen keeps its tenant's listing partial for
 as long as it stays.
+
+## Addendum, 2026-11-11: where a listing that states no total ends
+
+Luxoft's listing states no total, and its adapter ended it at a page that added no posting. The site has never sent
+such a page. In every run archived, 3 to 33, the page past the last answered 404 with no body, the adapter read that as
+a page it could not read, and the listing was `partial_truncated` thirty-one times. A truncated listing is no evidence
+of absence (invariant 3), so no posting of the board ever started towards `GONE`: on 11 November 180 were active, 92 of
+them last confirmed more than three days before, the oldest on 30 September. Nothing failed, and the report showed
+closed postings as open, marked only "not confirmed for 20 days".
+
+Decided:
+
+- **A 404 for the page asked right after a page that held cards ends the listing.** It is the site's own answer that
+  there is no such page, and the only end it has ever shown. A page that adds no posting still ends it too.
+- **Any other answer there ends nothing:** a 5xx, a 429, a page never asked for. Those are errors, and the listing stays
+  truncated as before.
+- **The 404 is refused where the last page read contradicts it.** Each page carries its pagination, and a page that
+  links a later one says the listing goes on. The pagination is read only to refuse an end, never to declare one: if
+  its markup changes it links nothing, and the adapter falls back to the 404 alone rather than to a listing that can
+  no longer end. Rejected: taking the pagination as the statement of the last page and not asking past it, which saves
+  a request a run and rests completeness on markup a single-page listing may not carry.
+- **A rule that ends a listing is written from an end the archive holds.** The old rule came from the first probe of the
+  site and its test from a fixture that repeated a page; neither was what the site does.
+
+So that the next listing of this kind is seen in a week, not in six:
+
+- **A board's outcome says for how many runs in a row its listing was cut short,** from two up, the count stopping at
+  the thirty attempts looked back (`FetchAttempts.truncatedInARow`).
+- **The report's notes name the boards cut short in each of their last five runs or more.** One truncated listing is a
+  host's bad day; five in a row is a listing whose end is not recognised, or a hidden record that fits no posting
+  (the thread left by the addendum of 2026-10-13). A report rebuilt from the archive polls nothing and carries no such
+  note.
+
+No repair of the data is needed: the first complete listing starts the missing streak of every posting it does not
+show, and three complete listings end them (ADR-0005).
