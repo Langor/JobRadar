@@ -15,6 +15,8 @@ import java.util.Optional;
  * @param detail why it failed, or what was notable
  * @param unreadPages how many of the posting pages it read described no posting: a partial failure
  * @param unread those pages by name, the ones asked for longest first, no more than the report shows of one board
+ * @param truncatedInARow in how many of the board's latest reads in a row, this one included, its listing was cut
+ *     short; zero when this read was not
  */
 public record SourceOutcome(
         Board board,
@@ -22,7 +24,8 @@ public record SourceOutcome(
         int postings,
         String detail,
         int unreadPages,
-        List<Unread> unread) {
+        List<Unread> unread,
+        int truncatedInARow) {
 
     public SourceOutcome {
         Objects.requireNonNull(board, "board");
@@ -47,10 +50,10 @@ public record SourceOutcome(
     }
 
     static SourceOutcome notPolled(Board board) {
-        return new SourceOutcome(board, Optional.empty(), 0, "no adapter reads this board yet", 0, List.of());
+        return new SourceOutcome(board, Optional.empty(), 0, "no adapter reads this board yet", 0, List.of(), 0);
     }
 
     static SourceOutcome of(Board board, AttemptOutcome outcome, int postings, String detail) {
-        return new SourceOutcome(board, Optional.of(outcome), postings, detail, 0, List.of());
+        return new SourceOutcome(board, Optional.of(outcome), postings, detail, 0, List.of(), 0);
     }
 }

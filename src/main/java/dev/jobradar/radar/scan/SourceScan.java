@@ -2,6 +2,7 @@ package dev.jobradar.radar.scan;
 
 import dev.jobradar.harvest.run.AttemptId;
 import dev.jobradar.harvest.run.AttemptOutcome;
+import dev.jobradar.harvest.run.Completeness;
 import dev.jobradar.harvest.run.FetchAttempts;
 import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.radar.adapter.Adapters;
@@ -87,15 +88,21 @@ public class SourceScan {
             if (listing.unreadPages().any()) {
                 LOG.warn("Board {}: {}", board.key(), listing.unreadPages().summary(REASONS_SHOWN));
             }
+            // Read after the commit that closed this attempt, so the row counts this read too.
+            int truncated = applied.completeness() == Completeness.PARTIAL_TRUNCATED
+                    ? attempts.truncatedInARow(board.source(), ATTEMPTS_LOOKED_BACK)
+                    : 0;
             return new SourceOutcome(
                     board,
                     Optional.of(applied.outcome()),
                     applied.postings(),
                     applied.completeness().name().toLowerCase(Locale.ROOT)
+                            + inARow(truncated)
                             + withheld(listing)
                             + unread(listing.unreadPages()),
                     listing.unreadPages().pages().size(),
-                    named(board, listing.unreadPages()));
+                    named(board, listing.unreadPages()),
+                    truncated);
         } catch (UnreadableListing e) {
             LOG.warn("Board {} could not be read: {}", board.key(), e.getMessage());
             attempts.recordVerdict(run, board.source(), AttemptOutcome.PARSE_ERROR, Optional.empty());
@@ -115,7 +122,7 @@ public class SourceScan {
     public SourceOutcome replay(Board board, BoardAdapter adapter) {
         List<FetchAttempts.RecordedAttempt> recorded = attempts.recorded(board.source());
         if (recorded.isEmpty()) {
-            return new SourceOutcome(board, Optional.empty(), 0, "never read", 0, List.of());
+            return new SourceOutcome(board, Optional.empty(), 0, "never read", 0, List.of(), 0);
         }
         int postings = 0;
         int unreadable = 0;
@@ -142,7 +149,8 @@ public class SourceScan {
                         + (unreadable == 0 ? "" : ", " + unreadable + " unreadable")
                         + (unreadPages.any() ? "; in the last read: " + unreadPages.summary(REASONS_SHOWN) : ""),
                 unreadPages.pages().size(),
-                named(board, unreadPages));
+                named(board, unreadPages),
+                0);
     }
 
     // The pages by name, so that one that has never read can be opened and looked at: the count says a board is read
@@ -163,6 +171,15 @@ public class SourceScan {
                         .thenComparing(unread -> unread.address().toString()))
                 .limit(UNREAD_NAMED)
                 .toList();
+    }
+
+    // A listing cut short twice running is said beside the verdict: one such read is a bad day, a row of them a
+    // listing whose end is not recognised. The count stops where the look back does, hence "or more".
+    private static String inARow(int truncated) {
+        if (truncated < 2) {
+            return "";
+        }
+        return " in " + truncated + (truncated == ATTEMPTS_LOOKED_BACK ? " or more" : "") + " runs in a row";
     }
 
     // A posting the board counts and does not show is said beside the verdict, whichever way it turned it.

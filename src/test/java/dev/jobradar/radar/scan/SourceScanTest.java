@@ -151,6 +151,15 @@ class SourceScanTest {
                 .contains(AttemptOutcome.OK_PARTIAL);
         assertThat(unknown.detail()).isEqualTo("partial_truncated; 1 posting(s) counted and not shown");
         assertThat(streakOf(registered, kotlinPath)).isZero();
+        assertThat(unknown.truncatedInARow()).isEqualTo(1);
+
+        SourceOutcome again = scanned(board, jobs, 2, java, "{\"bulletFields\":[\"R9999\"]}");
+
+        assertThat(again.truncatedInARow())
+                .as("cut short twice running: the count the report's note is written from")
+                .isEqualTo(2);
+        assertThat(again.detail())
+                .isEqualTo("partial_truncated in 2 runs in a row; 1 posting(s) counted and not shown");
 
         SourceOutcome gone = scanned(board, jobs, 1, java);
 

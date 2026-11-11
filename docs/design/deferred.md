@@ -155,7 +155,7 @@ Loose ends of the `radar` and `person` migrations, each with the work that has t
 
 | Open | What exactly | Picked up by | Recorded in |
 |---|---|---|---|
-| A hidden posting keeps a listing partial | **Narrowed** (package 10): a hidden record that fits exactly one posting the board is known to hold no longer makes the listing partial; that posting is left as it was. A record that fits none — a posting hidden before it was ever seen, or a tenant whose bullet fields do not name it — still does, for as long as it stays | A board of that provider reading `partial_truncated` with "counted and not shown" in Coverage for a week of runs | ADR-0022 addendum of 2026-10-13, ADR-0005 addendum of 2026-10-13 |
+| A hidden posting keeps a listing partial | **Narrowed** (package 10): a hidden record that fits exactly one posting the board is known to hold no longer makes the listing partial; that posting is left as it was. A record that fits none — a posting hidden before it was ever seen, or a tenant whose bullet fields do not name it — still does, for as long as it stays | A board of that provider reading `partial_truncated` with "counted and not shown" in Coverage for a week of runs: the report's notes name such a board from its fifth run in a row (ADR-0022 addendum of 2026-11-11) | ADR-0022 addendum of 2026-10-13, ADR-0005 addendum of 2026-10-13 |
 
 ## Open threads from linking
 
@@ -204,6 +204,14 @@ known of it.
 | A learned exclusion of paths | Excluded paths are declared per board by the owner; nothing proposes them | A second board whose unread pages are one family of addresses run after run: then propose the path in the report, still for the owner to declare | ADR-0021 addendum of 2026-10-13 |
 | A board whose listing answers 404 | Amdaris' Greenhouse board answers 404 on both hosts since run 18 (19 October), and the company's jobs page lists nothing. It is kept active, since a board can be unpublished for a while: each run reads it `not found` and ends with errors, and its postings stay as last seen, a 404 being no evidence (invariant 3) | Still 404 after a week of runs: declare it `closed` with that verdict, and decide whether its postings' own pages are checked to end them (ADR-0005 rule 3) | ADR-0005, source-research.md |
 | Himalayas beyond its first page | robots.txt closes the search's paging; one page a run, newest first, is read | A remote vacancy found on Himalayas that no report showed, or the robots.txt opening again | ADR-0024 addendum of 2026-10-19 |
+
+## Open threads from a listing's end
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| A listing truncated run after run | **Closed** for Luxoft (11 November): a 404 past its last page ends its listing, unless the last page read links a later one. The report's notes name any board cut short in each of its last five runs | — | ADR-0022 addendum of 2026-11-11 |
+| An end rule never seen live | Luxoft's old rule came from a probe, not from the archive. The other adapters that page a listing with no total were not audited against their archived ends; none reads truncated run after run today | A board named by the report's note | ADR-0022 addendum of 2026-11-11 |
+| A rebuilt report carries no such note | The count is taken when a board is polled; a rebuild polls nothing | When a rebuild's report is read in place of a run's | ADR-0022 addendum of 2026-11-11 |
 
 ## Open threads from rate limits
 

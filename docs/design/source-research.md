@@ -165,7 +165,7 @@ Heavy first passes, to be carried by the ADR-0021 cap: Société Générale 650 
 
 | Employer | Mechanism | Evidence | RO |
 |---|---|---|---|
-| Luxoft | Server-rendered listing, `career.luxoft.com/jobs?country[]=Romania`; each card carries `data-job='{"title","subtitle","city","location","url"}'`; 15 per page with `perPage` up to 60 and `?page=N`; posting page JSON-LD | robots permits everything but four utility paths | 60 |
+| Luxoft | Server-rendered listing, `career.luxoft.com/jobs?country[]=Romania`; each card carries `data-job='{"title","subtitle","city","location","url"}'`; 15 per page with `perPage` up to 60 and `?page=N`; `page=1` redirects to the address without it; the page past the last answers 404 with no body, in every run from 3 to 33, and each page links all the pages in `ul.pagination` (ADR-0022 addendum of 2026-11-11); posting page JSON-LD | robots permits everything but four utility paths | 60 |
 
 ### Remote boards (connectable since 12 September)
 
@@ -296,7 +296,8 @@ stay as the evidence for which boards to read first; the verdicts in the table s
 - **Greenhouse EU**: `boards-api.eu.greenhouse.io` no longer resolves, and `boards-api.greenhouse.io`
   serves boards hosted in the EU.
 - **Luxoft** replaced its single embedded JSON array with per-card `data-job` attributes and
-  pagination.
+  pagination. Past its last page it answers 404, never an empty page: read as an error, that kept the
+  listing truncated for thirty-one runs (ADR-0022 addendum of 2026-11-11).
 - **Betfair** and **Tremend** now answer bot challenges; **Accesa**'s robots.txt stopped closing
   `/api/` and `/_next/`.
 - **ING** grew from 697 to 734 postings; UiPath's full payload holds 104 postings, 18 of them in

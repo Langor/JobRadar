@@ -23,6 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.stereotype.Component;
@@ -33,12 +35,16 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Luxoft's server-rendered listing, where each card carries its posting as a JSON {@code data-job} attribute, paged
  * by {@code page}; the posting page carries schema.org JSON-LD with the description and the publication date
- * (source-research.md). The listing states no total, so it ends at a page that adds no posting.
+ * (source-research.md). The listing states no total, so it ends at a page that adds no posting, or at a 404 for the
+ * page after one that held cards: that is how the site answers past its last page, in every run archived. Any other
+ * answer there leaves the listing truncated, and so does a 404 the last page read contradicts by linking a later page.
  */
 @Component
 class LuxoftAdapter implements BoardAdapter {
 
     private static final int MAX_PAGES = 20;
+    private static final int NO_SUCH_PAGE = 404;
+    private static final Pattern PAGE_OF_A_LINK = Pattern.compile("[?&]page=(\\d{1,4})(?:&|$)");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Override
@@ -91,13 +97,21 @@ class LuxoftAdapter implements BoardAdapter {
         Map<String, Card> cards = new LinkedHashMap<>();
         Map<String, ArchivedExchange> pageOf = new HashMap<>();
         boolean ended = false;
+        Document lastWithCards = null;
         for (int index = 1; index <= MAX_PAGES; index++) {
             ArchivedExchange listing = byRequest.get(page(board, index));
-            if (listing == null || !listing.hasBody()) {
+            if (listing == null) {
                 break;
             }
+            if (!listing.hasBody()) {
+                ended = listing.status() == NO_SUCH_PAGE
+                        && lastWithCards != null
+                        && !linksPageAfter(lastWithCards, index - 1);
+                break;
+            }
+            Document html = listing.body().html();
             int before = cards.size();
-            for (Card card : cards(listing.body().html())) {
+            for (Card card : cards(html)) {
                 cards.putIfAbsent(card.id(), card);
                 pageOf.putIfAbsent(card.id(), listing);
             }
@@ -105,6 +119,7 @@ class LuxoftAdapter implements BoardAdapter {
                 ended = true;
                 break;
             }
+            lastWithCards = html;
         }
         if (cards.isEmpty()) {
             throw new UnreadableListing("No posting cards on the listing of " + board.key());
@@ -132,6 +147,20 @@ class LuxoftAdapter implements BoardAdapter {
 
     private static URI page(Board board, int index) {
         return URI.create(board.address() + "&page=" + index);
+    }
+
+    /**
+     * Whether a page's own pagination links a page past this number. It is read only to refuse an end: a page whose
+     * pagination is gone or renamed links nothing, and the 404 stands by itself as it did before the guard.
+     */
+    private static boolean linksPageAfter(Document listing, int number) {
+        for (Element link : listing.select(".pagination a[href]")) {
+            Matcher page = PAGE_OF_A_LINK.matcher(link.attr("href"));
+            if (page.find() && Integer.parseInt(page.group(1)) > number) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<Card> cards(Document listing) {
