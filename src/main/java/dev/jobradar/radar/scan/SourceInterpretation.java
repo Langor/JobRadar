@@ -86,13 +86,18 @@ public class SourceInterpretation {
 
     /**
      * Applies an old attempt again after its adapter changed: postings and content only. Presence is not
-     * touched, because the attempt was already counted when it ran.
+     * touched, because the attempt was already counted when it ran, and nothing is interpreted yet: what a posting
+     * says is read from its latest content, which only the last attempt settles (ADR-0006 addendum of 2026-11-16).
      */
     @Transactional
-    public int replay(Board board, RunId run, Listing listing) {
-        List<Postings.Recorded> recorded = postings.record(board.id(), run, listing.postings());
-        understanding.understand(board, recorded);
-        return recorded.size();
+    public List<Postings.Recorded> replay(Board board, RunId run, Listing listing) {
+        return postings.record(board.id(), run, listing.postings());
+    }
+
+    /** Interprets and scores the postings a board's replayed attempts recorded, each from its latest content. */
+    @Transactional
+    public void understand(Board board, Collection<Postings.Recorded> recorded) {
+        understanding.understand(board, List.copyOf(recorded));
     }
 
     /**
