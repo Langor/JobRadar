@@ -129,3 +129,26 @@ profile version (invariant 14).
 **A report says nothing rather than something stale.** The section is computed only when this run wrote the index;
 otherwise it says the search engine did not answer. The digest carries no market figures: the report is attached
 to it.
+
+## Addendum, 2026-11-16: a period that starts before collection did is compared with nothing
+
+The first slices set the thirty days to the report beside the thirty before them, and the period before reached back
+past the first run, of 30 September. A vacancy published before that day is in the archive only if it was still open
+when the first run came. So of its first days that period holds the stock that had survived, not the flow: on
+16 November it counted 108 vacancies against 58, and the report read "CI/CD +21" off two populations collected
+differently. Rule 2 says two slices compare only under the same gate and dictionary; this is the same rule for how
+the vacancies came to be known.
+
+Decided, with the owner's say on 16 November:
+
+- **A period before that starts earlier than collection is compared with nothing.** No change is shown for any
+  skill, the count of that period is left out of the section's first line, and one line says why and names the day
+  the comparison returns: the first day whose two periods both lie within collection, 28 November for thirty days.
+  Rejected: keeping the column under a warning, which leaves the figures on the page to be read.
+- **Where collection began is asked of the index,** as the day the earliest vacancy in it was first seen
+  (`MarketIndex.collectedSince`): a slice is computed from the index alone, and that is the first day it can speak
+  of. It is not written into a rule or a property, so a database begun on another day is right without an edit.
+- **A saved slice says so too:** its result carries `collected_from` when its period before was not compared, so
+  whoever reads saved slices back does not compare across that day either.
+
+The period itself needs no such guard: its thirty days have lain within collection since 30 October.

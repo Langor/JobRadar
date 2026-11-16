@@ -6,9 +6,11 @@ import dev.jobradar.migration.MarketRows;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.testing.DatabaseTest;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,8 @@ class MarketSlicesTest {
     private static final MarketIndex.Period NOVEMBER =
             new MarketIndex.Period(LocalDate.parse("2026-10-13"), LocalDate.parse("2026-11-11"));
     private static final RuleSetVersionId ANY = new RuleSetVersionId(1);
+    // Collection began before the period before November did, so that period was collected whole.
+    private static final Optional<LocalDate> COLLECTED = Optional.of(LocalDate.parse("2026-08-01"));
 
     @Autowired
     private JdbcClient jdbc;
@@ -39,7 +43,7 @@ class MarketSlicesTest {
                 population(40, 20, new MarketIndex.Skill("java", 40, 20), new MarketIndex.Skill("gcp", 14, 2));
         MarketIndex.Population before = population(50, 25, new MarketIndex.Skill("java", 50, 25));
 
-        MarketSlices.Slice slice = MarketSlices.slice(NOVEMBER, now, before, ANY, ANY);
+        MarketSlices.Slice slice = MarketSlices.slice(NOVEMBER, now, before, COLLECTED, ANY, ANY);
 
         MarketSlices.Row gcp = slice.rows().get(1);
         assertThat(gcp.vacancyShare()).isEqualTo(35.0);
@@ -60,7 +64,7 @@ class MarketSlicesTest {
                 population(100, 50, new MarketIndex.Skill("kafka", 30, 20), new MarketIndex.Skill("maven", 30, 20));
 
         List<MarketSlices.Row> rows =
-                MarketSlices.slice(NOVEMBER, now, before, ANY, ANY).rows();
+                MarketSlices.slice(NOVEMBER, now, before, COLLECTED, ANY, ANY).rows();
 
         assertThat(rows.get(0).noise()).as("four points").isTrue();
         assertThat(rows.get(1).change()).hasValue(-5.0);
@@ -72,16 +76,38 @@ class MarketSlicesTest {
         MarketIndex.Population now = population(40, 20, new MarketIndex.Skill("java", 40, 20));
         MarketIndex.Population few = population(19, 10, new MarketIndex.Skill("java", 19, 10));
 
-        assertThat(MarketSlices.slice(NOVEMBER, now, few, ANY, ANY)
+        assertThat(MarketSlices.slice(NOVEMBER, now, few, COLLECTED, ANY, ANY)
                         .rows()
                         .getFirst()
                         .change())
                 .isEqualTo(OptionalDouble.empty());
-        assertThat(MarketSlices.slice(NOVEMBER, few, now, ANY, ANY)
+        assertThat(MarketSlices.slice(NOVEMBER, few, now, COLLECTED, ANY, ANY)
                         .rows()
                         .getFirst()
                         .change())
                 .isEqualTo(OptionalDouble.empty());
+    }
+
+    @Test
+    void comparesNothingWithAPeriodThatStartsBeforeCollectionDid() {
+        MarketIndex.Population now = population(58, 38, new MarketIndex.Skill("ci-cd", 44, 26));
+        MarketIndex.Population before = population(108, 50, new MarketIndex.Skill("ci-cd", 59, 30));
+        // The period before November starts on 13 September; the first run was on the 30th. Of its first seventeen
+        // days it holds only the vacancies still open then: more of them, and other ones, than a day's flow.
+        Optional<LocalDate> firstRun = Optional.of(LocalDate.parse("2026-09-30"));
+
+        MarketSlices.Slice early = MarketSlices.slice(NOVEMBER, now, before, firstRun, ANY, ANY);
+        MarketSlices.Slice whole =
+                MarketSlices.slice(NOVEMBER, now, before, Optional.of(LocalDate.parse("2026-09-13")), ANY, ANY);
+
+        assertThat(early.rows().getFirst().change()).isEmpty();
+        assertThat(early.beforeCollection()).contains(LocalDate.parse("2026-09-30"));
+        assertThat(early.comparedFrom())
+                .as("the first day whose sixty days all lie within collection")
+                .contains(LocalDate.parse("2026-11-28"));
+        assertThat(whole.rows().getFirst().change()).isPresent();
+        assertThat(whole.beforeCollection()).isEmpty();
+        assertThat(whole.comparedFrom()).isEmpty();
     }
 
     @Test
@@ -104,10 +130,15 @@ class MarketSlicesTest {
             public Standing standing(Period period, RuleSetVersionId profile) {
                 throw new UnsupportedOperationException("a slice asks for no profile");
             }
+
+            @Override
+            public Optional<Instant> collectedSince() {
+                throw new UnsupportedOperationException("a slice is told where collection began");
+            }
         };
 
-        MarketSlices.Slice slice =
-                new MarketSlices(index, jdbc, json, clock).flow(LocalDate.parse("2026-11-11"), 30, gate, dictionary);
+        MarketSlices.Slice slice = new MarketSlices(index, jdbc, json, clock)
+                .flow(LocalDate.parse("2026-11-11"), 30, COLLECTED, gate, dictionary);
 
         assertThat(slice.period()).isEqualTo(NOVEMBER);
         assertThat(NOVEMBER.before())

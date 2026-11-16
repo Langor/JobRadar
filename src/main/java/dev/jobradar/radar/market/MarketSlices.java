@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -49,15 +50,21 @@ public class MarketSlices {
     /**
      * The flow of the days up to and including the given one, computed and saved.
      *
+     * @param collectedFrom the day collection began, when anything was collected
      * @param gate the version of the gate the index judged the vacancies with
      * @param dictionary the version of the dictionary their skills were found with
      */
     @Transactional
-    public Slice flow(LocalDate to, int days, RuleSetVersionId gate, RuleSetVersionId dictionary) {
+    public Slice flow(
+            LocalDate to,
+            int days,
+            Optional<LocalDate> collectedFrom,
+            RuleSetVersionId gate,
+            RuleSetVersionId dictionary) {
         MarketIndex.Period period = new MarketIndex.Period(to.minusDays(days - 1L), to);
         MarketIndex.Population now = index.population(period, EVERY_SKILL);
         MarketIndex.Population before = index.population(period.before(), EVERY_SKILL);
-        Slice slice = slice(period, now, before, gate, dictionary);
+        Slice slice = slice(period, now, before, collectedFrom, gate, dictionary);
         save(slice);
         return slice;
     }
@@ -66,9 +73,17 @@ public class MarketSlices {
             MarketIndex.Period period,
             MarketIndex.Population now,
             MarketIndex.Population before,
+            Optional<LocalDate> collectedFrom,
             RuleSetVersionId gate,
             RuleSetVersionId dictionary) {
-        boolean comparable = now.vacancies() >= LEAST_TO_COMPARE && before.vacancies() >= LEAST_TO_COMPARE;
+        // A period that starts before collection did holds, of its first days, only the vacancies still open when
+        // the first run came: another population than one collected day by day, and no ground to compare on
+        // (ADR-0017 addendum of 2026-11-16).
+        Optional<LocalDate> beforeCollection =
+                collectedFrom.filter(first -> period.before().from().isBefore(first));
+        boolean comparable = beforeCollection.isEmpty()
+                && now.vacancies() >= LEAST_TO_COMPARE
+                && before.vacancies() >= LEAST_TO_COMPARE;
         Map<String, Long> earlier = new HashMap<>();
         before.skills().forEach(skill -> earlier.put(skill.key(), skill.vacancies()));
         List<Row> rows = new ArrayList<>();
@@ -85,7 +100,7 @@ public class MarketSlices {
                     share(skill.employers(), now.employers()),
                     change));
         }
-        return new Slice(period, now, before.vacancies(), rows, gate, dictionary);
+        return new Slice(period, now, before.vacancies(), beforeCollection, rows, gate, dictionary);
     }
 
     private static double share(long part, long whole) {
@@ -99,6 +114,7 @@ public class MarketSlices {
         result.put("on_trust", slice.population().onTrust());
         result.put("undated", slice.population().undated());
         result.put("vacancies_before", slice.vacanciesBefore());
+        slice.beforeCollection().ifPresent(first -> result.put("collected_from", first.toString()));
         result.put("skills", slice.rows());
         String sql = """
                 INSERT INTO radar.market_snapshot (filters, mode, period_from, period_to, gate_version_id,
@@ -121,12 +137,15 @@ public class MarketSlices {
      *
      * @param population the vacancies counted and what they ask for
      * @param vacanciesBefore how many the gate counted in the period before
+     * @param beforeCollection the day collection began, when the period before starts earlier than that and so is
+     *     compared with nothing; empty when the period before was collected whole
      * @param rows a row per skill, the most asked first
      */
     public record Slice(
             MarketIndex.Period period,
             MarketIndex.Population population,
             long vacanciesBefore,
+            Optional<LocalDate> beforeCollection,
             List<Row> rows,
             RuleSetVersionId gate,
             RuleSetVersionId dictionary) {
@@ -134,7 +153,14 @@ public class MarketSlices {
         public Slice {
             Objects.requireNonNull(period, "period");
             Objects.requireNonNull(population, "population");
+            Objects.requireNonNull(beforeCollection, "beforeCollection");
             rows = List.copyOf(rows);
+        }
+
+        /** The first day whose slice of this length has a period before it that was collected whole. */
+        public Optional<LocalDate> comparedFrom() {
+            long days = period.to().toEpochDay() - period.from().toEpochDay() + 1;
+            return beforeCollection.map(first -> first.plusDays(2 * days - 1));
         }
     }
 
@@ -144,7 +170,7 @@ public class MarketSlices {
      * @param vacancyShare the percentage of the counted vacancies that ask for it
      * @param employerShare the percentage of their employers that ask for it: far below the other, the demand is
      *     one large employer's rather than the market's
-     * @param change percentage points gained on the period before; empty when either period is too small to compare
+     * @param change percentage points gained on the period before; empty when the two cannot be compared
      */
     public record Row(
             String skill,

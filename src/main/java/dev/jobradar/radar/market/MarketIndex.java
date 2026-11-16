@@ -1,9 +1,11 @@
 package dev.jobradar.radar.market;
 
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
@@ -22,6 +24,12 @@ public interface MarketIndex {
 
     /** How the gate's vacancies of the period stand under one profile's score. */
     Standing standing(Period period, RuleSetVersionId profile);
+
+    /**
+     * The moment the earliest vacancy of the index was first seen: where collection began. A vacancy published
+     * before it is known only if it was still open then. Empty while the index holds nothing.
+     */
+    Optional<Instant> collectedSince();
 
     /** A period of publication dates, both days included. */
     record Period(LocalDate from, LocalDate to) {

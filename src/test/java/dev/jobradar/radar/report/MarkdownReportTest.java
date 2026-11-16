@@ -81,6 +81,8 @@ class MarkdownReportTest {
                 179,
                 2,
                 87,
+                Optional.empty(),
+                Optional.empty(),
                 List.of(
                         new Reports.MarketSkill("java", 66, 100.0, 40, 100.0, OptionalDouble.of(0.0), true),
                         new Reports.MarketSkill("kafka", 22, 33.3, 8, 20.0, OptionalDouble.of(8.4), false),
@@ -144,6 +146,8 @@ class MarkdownReportTest {
                 0,
                 0,
                 3,
+                Optional.empty(),
+                Optional.empty(),
                 List.of(new Reports.MarketSkill("java", 12, 100.0, 9, 100.0, OptionalDouble.empty(), false)),
                 List.of(),
                 Optional.empty());
@@ -156,6 +160,37 @@ class MarkdownReportTest {
                 .doesNotContain("Against the period before")
                 .doesNotContain("noise")
                 .doesNotContain("### The profiles against this market");
+    }
+
+    @Test
+    void saysWhyNothingIsComparedWhileThePeriodBeforeStartsBeforeTheFirstRun() {
+        Reports.Market market = new Reports.Market(
+                "romania-jvm",
+                210,
+                87,
+                LocalDate.parse("2026-10-18"),
+                LocalDate.parse("2026-11-16"),
+                58,
+                38,
+                0,
+                0,
+                108,
+                Optional.of(LocalDate.parse("2026-09-30")),
+                Optional.of(LocalDate.parse("2026-11-28")),
+                List.of(new Reports.MarketSkill("ci-cd", 44, 75.9, 26, 68.4, OptionalDouble.empty(), false)),
+                List.of(),
+                Optional.empty());
+
+        String markdown = MarkdownReport.render(report(Optional.of(market)));
+
+        assertThat(markdown)
+                .contains("**58** from **38** employers. Gate version 210, dictionary 87.")
+                .contains("> Nothing is compared with the period before yet: it starts before the first run, of"
+                        + " 30 Sep, and of its first days holds only the vacancies still open then. The comparison"
+                        + " returns with the report of 28 Nov.")
+                .contains("| ci-cd | 76% (44) | 68% (26) |\n")
+                .doesNotContain("108")
+                .doesNotContain("Against the period before");
     }
 
     private static Report report(Optional<Reports.Market> market) {

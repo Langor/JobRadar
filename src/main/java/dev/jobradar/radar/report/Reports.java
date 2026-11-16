@@ -239,6 +239,8 @@ public class Reports {
      * @param onTrust vacancies that pass it only because an attribute is unknown, stated and not counted
      * @param undated counted vacancies with no stated publication date, placed by the day they were first seen
      * @param vacanciesBefore the vacancies counted in the period of the same length before this one
+     * @param collectedFrom the day collection began, when the period before starts earlier and is compared with
+     *     nothing, and {@code comparedFrom} the first day whose report compares
      * @param skills the skills most asked for
      * @param unavailable why there are no figures, when the search engine did not answer
      */
@@ -253,6 +255,8 @@ public class Reports {
             long onTrust,
             long undated,
             long vacanciesBefore,
+            Optional<LocalDate> collectedFrom,
+            Optional<LocalDate> comparedFrom,
             List<MarketSkill> skills,
             List<ProfileStanding> profiles,
             Optional<String> unavailable) {
@@ -266,7 +270,9 @@ public class Reports {
         /** A section that says why it holds no figures. */
         public static Market unavailable(String reason) {
             LocalDate none = LocalDate.EPOCH;
-            return new Market("", 0, 0, none, none, 0, 0, 0, 0, 0, List.of(), List.of(), Optional.of(reason));
+            Optional<LocalDate> never = Optional.empty();
+            return new Market(
+                    "", 0, 0, none, none, 0, 0, 0, 0, 0, never, never, List.of(), List.of(), Optional.of(reason));
         }
     }
 
@@ -275,7 +281,7 @@ public class Reports {
      *
      * @param vacancyShare the percentage of the counted vacancies that ask for it, and {@code employerShare} of
      *     their employers
-     * @param change percentage points gained on the period before; empty when the periods are too small to compare
+     * @param change percentage points gained on the period before; empty when the periods cannot be compared
      * @param noise whether the change is within what the sample sizes produce by themselves
      */
     public record MarketSkill(
