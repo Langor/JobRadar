@@ -113,6 +113,8 @@ A market slice (ADR-0017 addendum of 2026-11-11) is `radar.market.MarketSlices` 
 of `radar.market` that `radar.search.IndexCounts` implements: the engine's package depends on the market for the
 gate, so the market reaches the index through its own interface and not through that package. The report's types
 for the section are `radar.report`'s own; `radar.scan.MarketSection` fills them, so the report depends on neither.
+Where collection began is asked through the same interface (`MarketIndex.collectedSince`, the day the earliest
+vacancy of the index was first seen), and the section gives it to the slice as a day of its own time zone.
 
 ## Who writes each table
 
