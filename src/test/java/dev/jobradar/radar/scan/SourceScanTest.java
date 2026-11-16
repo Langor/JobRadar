@@ -170,6 +170,43 @@ class SourceScanTest {
     }
 
     @Test
+    void aReplayReadsEveryAttemptAgainAndInterpretsEachPostingOnceAfterTheLast() {
+        Tenant tenant = tenant();
+        RadarRows.Registered registered = tenant.registered();
+        Board board = tenant.board();
+        String java = "{\"title\":\"Java Developer\",\"externalPath\":\"/job/Bucharest/Java-Developer_R1001\"}";
+        String kotlin = "{\"title\":\"Kotlin Developer\",\"externalPath\":\"/job/Bucharest/Kotlin-Developer_R1002\"}";
+        scanned(board, tenant.jobs(), 2, java, kotlin);
+        scanned(board, tenant.jobs(), 1, java);
+        String interpreted = """
+                SELECT count(DISTINCT a.posting_content_id) FROM radar.attribute a
+                JOIN radar.posting_content c ON c.id = a.posting_content_id
+                JOIN radar.posting p ON p.id = c.posting_id
+                WHERE p.board_id = :board""";
+        assertThat(count(interpreted, registered)).isEqualTo(2);
+        // As after a change of rules: nothing of the board is derived under the rules in force.
+        jdbc.sql("""
+                        DELETE FROM radar.attribute WHERE posting_content_id IN (
+                            SELECT c.id FROM radar.posting_content c JOIN radar.posting p ON p.id = c.posting_id
+                            WHERE p.board_id = :board)""").param("board", registered.board().value()).update();
+
+        SourceOutcome replayed = scan.replay(board, adapters.of(board).orElseThrow());
+
+        assertThat(replayed.detail())
+                .startsWith("replayed 2 attempt(s) in ")
+                .contains(", interpreted 2 posting(s) in ");
+        assertThat(replayed.postings()).as("what the last listing showed").isEqualTo(1);
+        assertThat(count(interpreted, registered))
+                .as("the posting only the first listing showed is interpreted too")
+                .isEqualTo(2);
+        assertThat(count("""
+                        SELECT count(*) FROM radar.posting_content c JOIN radar.posting p ON p.id = c.posting_id
+                        WHERE p.board_id = :board""", registered))
+                .as("read again by the same adapter, the archive says what it said")
+                .isEqualTo(2);
+    }
+
+    @Test
     void namesAPageThatDescribesNoPostingAndCountsTheRunsItWasAskedFor() throws IOException {
         String sitemap = "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
                 + "<url><loc>" + SERVER.baseUrl() + "/jobs/java-developer</loc></url>"

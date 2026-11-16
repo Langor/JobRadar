@@ -14,9 +14,13 @@ import dev.jobradar.radar.adapter.Listing;
 import dev.jobradar.radar.adapter.UnreadPages;
 import dev.jobradar.radar.adapter.UnreadableListing;
 import dev.jobradar.radar.company.Board;
+import dev.jobradar.radar.posting.PostingId;
+import dev.jobradar.radar.posting.Postings;
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -117,20 +121,29 @@ public class SourceScan {
 
     /**
      * Re-reads every recorded attempt of the board with its adapter as it is now, oldest first and without the
-     * network, so each posting ends with the content of the last page that described it.
+     * network, so each posting ends with the content of the last page that described it. The postings are
+     * interpreted once, after the last attempt: interpreting them after each one derived the same latest content
+     * again for every attempt the archive holds, eleven times a posting on 16 November (ADR-0006 addendum).
      */
     public SourceOutcome replay(Board board, BoardAdapter adapter) {
         List<FetchAttempts.RecordedAttempt> recorded = attempts.recorded(board.source());
         if (recorded.isEmpty()) {
             return new SourceOutcome(board, Optional.empty(), 0, "never read", 0, List.of(), 0);
         }
+        long started = System.nanoTime();
         int postings = 0;
         int unreadable = 0;
         UnreadPages unreadPages = UnreadPages.NONE;
+        // Every posting any attempt showed, as its last attempt recorded it: one an earlier listing showed and the
+        // later ones do not is interpreted too.
+        Map<PostingId, Postings.Recorded> shown = new LinkedHashMap<>();
         for (FetchAttempts.RecordedAttempt attempt : recorded) {
             try {
                 Listing listing = adapter.parse(board, archive.exchanges(attempt.attempt()));
-                postings = withinCommitLimit(() -> interpretation.replay(board, attempt.run(), listing));
+                List<Postings.Recorded> read =
+                        withinCommitLimit(() -> interpretation.replay(board, attempt.run(), listing));
+                read.forEach(posting -> shown.put(posting.id(), posting));
+                postings = read.size();
                 unreadPages = listing.unreadPages();
             } catch (UnreadableListing e) {
                 unreadable++;
@@ -141,16 +154,28 @@ public class SourceScan {
                         e.getMessage());
             }
         }
+        long replayed = System.nanoTime();
+        withinCommitLimit(() -> {
+            interpretation.understand(board, shown.values());
+            return shown.size();
+        });
         return new SourceOutcome(
                 board,
                 Optional.empty(),
                 postings,
-                "replayed " + recorded.size() + " attempt(s)"
+                "replayed " + recorded.size() + " attempt(s) in " + seconds(replayed - started) + " s"
                         + (unreadable == 0 ? "" : ", " + unreadable + " unreadable")
+                        + ", interpreted " + shown.size() + " posting(s) in " + seconds(System.nanoTime() - replayed)
+                        + " s"
                         + (unreadPages.any() ? "; in the last read: " + unreadPages.summary(REASONS_SHOWN) : ""),
                 unreadPages.pages().size(),
                 named(board, unreadPages),
                 0);
+    }
+
+    // How long a part of a replay took, waiting for a commit's turn included: what a slow rebuild is made of.
+    private static long seconds(long nanos) {
+        return Duration.ofNanos(nanos).toSeconds();
     }
 
     // The pages by name, so that one that has never read can be opened and looked at: the count says a board is read
