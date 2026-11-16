@@ -250,22 +250,24 @@ seniority:
 # data and a "DevOps Engineer (Java, Spring)" is devops. A title with none of these but a backend language is backend;
 # a title that is not an engineering role at all is other. Engineers of buildings, machines and security are other
 # too: "engineer" alone does not make a software role (ADR-0018 addendum of 2026-10-08).
+# The words of 2026-11-16 were each tried on every title of the archive first (ADR-0018 addendum of that day): a role's
+# noun where there is one, "stress engineer", not the name of a field, since a word here outranks a stack in the title.
 role-families:
   - { family: fullstack, words: [full stack, full-stack, fullstack] }
   - { family: backend, words: [backend, back-end, back end, server side, server-side, api developer, middleware] }
   - { family: frontend, words: [frontend, front-end, front end, ui developer, ui engineer, web developer] }
   - { family: mobile, words: [android, ios, mobile, flutter, react native] }
   - { family: qa, words: [qa, aqa, quality assurance, quality engineer, test engineer, engineer in test, tester, testing, sdet, test automation, automation tester] }
-  - { family: devops, words: [devops, dev ops, devsecops, sre, site reliability, platform engineer, cloud engineer, infrastructure, systems engineer, system engineer, network engineer, database administrator, dba, security operations] }
-  - { family: data, words: [data engineer, data engineering, data scientist, data science, data analyst, data architect, machine learning, ml engineer, ai engineer, bi developer, business intelligence, analytics, etl, big data] }
+  - { family: devops, words: [devops, dev ops, devsecops, sre, site reliability, platform engineer, cloud engineer, infrastructure, systems engineer, system engineer, network engineer, database administrator, dba, security operations, noc, sysops, monitoring engineer] }
+  - { family: data, words: [data engineer, data engineering, data scientist, data science, data analyst, data architect, machine learning, ml engineer, ai engineer, bi developer, business intelligence, analytics, etl, big data, power bi, tableau, looker, dwh, data warehouse] }
   - { family: support, words: [support, helpdesk, help desk, service desk, application support, production support] }
   - { family: management, words: [manager, head of, director, vp, product owner, scrum master, delivery lead, chief] }
-  - { family: other, words: [business analyst, functional analyst, designer, ux, recruiter, sales, account executive, marketing, accountant, lawyer, legal, talent acquisition, customer success, sap, salesforce, servicenow, business developer, requirements engineer, security engineer, cybersecurity, cyber security, information security, soar, civil engineer, structural, mechanical, electrical, hvac, plumbing, hardware, electronics, semiconductor, substation, process engineer, process engineering, industrial engineering, maintenance engineer, supplier quality, continuous improvement] }
+  - { family: other, words: [business analyst, functional analyst, designer, ux, recruiter, sales, account executive, marketing, accountant, lawyer, legal, talent acquisition, customer success, sap, salesforce, servicenow, business developer, requirements engineer, security engineer, cybersecurity, cyber security, information security, soar, civil engineer, structural, mechanical, electrical, hvac, plumbing, hardware, electronics, semiconductor, substation, process engineer, process engineering, industrial engineering, maintenance engineer, supplier quality, continuous improvement, surveyor, climbing engineer, field engineer, field engineering, stress engineer, mechatronics, simulink, scada, hvdc, high voltage, cooling systems, water cooling, power engineering, nvh, commissioning, utilities engineer, proposal engineer, manufacturing engineer, process development, technician, industrialization, underwriter, unified communications, presales, pre-sales, service now, snow developer, o365, mainframe] }
 # The nouns of a software engineering title. A title with none of them, and no stack, is another kind of role.
 engineering-words: [developer, engineer, engineering, programmer, architect, devops, sre, tester, qa, sdet, coder, software, programare, dezvoltator]
 # Titles of a software engineer that name no family: backend, unless the posting is built in a frontend stack (the
 # owner's decision of 2026-10-08). A bare "Engineer" or "Developer" is not one of them: a business developer sells.
-software-titles: [software engineer, software developer, software development engineer, software engineering, sde, programmer, application developer, applications developer, inginer software, dezvoltator software]
+software-titles: [software engineer, software developer, software development engineer, software development, software engineering, sde, programmer, application developer, applications developer, inginer software, dezvoltator software]
 
 # Role stacks: the language family a role is built in. From the title's words with high confidence; otherwise from
 # the skills of the dictionary category each names, when the posting asks for one stack's skills clearly more than
