@@ -221,6 +221,7 @@ known of it.
 | Stock at a date | Only flow is computed; the document carries the life interval a stock filter needs | The web interface, or the first question a flow cannot answer | ADR-0017 |
 | Comparing saved slices | Each run's slice is saved with its versions; nothing reads them back | The web interface | ADR-0017 addendum of 2026-11-11 |
 | Skills in the title against skills in the text | A skill counts when the posting names it anywhere; `skills_in_title` is in the index and no slice uses it | A slice that reads as inflated by boilerplate lists | ADR-0017 addendum of 2026-11-11 |
+| No comparison before 28 November | The period before starts earlier than the first run until the report of 28 November 2026, and until then no change is shown. `collected_from` in a saved slice says the same | The first report that compares: read its changes against what the runs showed | ADR-0017 addendum of 2026-11-16 |
 | The market section after a rebuild | A rebuild's report computes the slice for today from the index it just wrote, as a run's does | — | ADR-0017 addendum of 2026-11-11 |
 
 ## Open threads from the search index
@@ -233,6 +234,19 @@ known of it.
 | Words in other languages | The description is stemmed as English and as Russian; a Romanian or German posting is found by its plain words only | A search that misses a posting for its inflection | ADR-0007 addendum of 2026-11-11 |
 | The index past a year of vacancies | Gone vacancies stay in the index, for stock slices and for search; it grows by about two thousand groups a month, 84 MB at 14,444 | When the index passes half a gigabyte: drop the description of vacancies gone for a year | ADR-0007 addendum of 2026-11-11 |
 | A first pruning returns no disk | Removed rows free space inside the tables; `VACUUM FULL` by hand returns it to the disk once | The deployment's first import of an old database | ADR-0008 addendum of 2026-11-11 |
+
+## Open threads from the text and the role of a posting
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| The architects | Solution, enterprise, security and cloud architects stay unknown in role and stack and ask for a look: 219 postings of the archive. Left so by the owner on 16 November | The owner saying such roles are, or are not, of interest | ADR-0018 addendum of 2026-11-16 |
+| One number under two addresses | A sitemap posting is identified by its address. One board of many employers keeps the number of a posting and changes the words after it when the title changes, and lists both: 48 numbers held two active postings on 16 November, 98 postings, two pairs of them in run 35's report. Identity by the number changes what a posting is (ADR-0004) and would merge rows | A doubled row among the matches, or the owner asking for it; duplicates are accepted for now | ADR-0021 addendum of 2026-11-16 |
+| Markup text with its tags taken out | Where a page of that board has no element holding its text whole, the properties of its markup are read, words of neighbouring list items run together | The board's postings reading "stack unknown" in numbers again | ADR-0021 addendum of 2026-11-16 |
+| Postings read before the archive's window | A page is parsed again only while the archive holds it: thirty days. 601 active postings of that board were read earlier and keep the employer's introduction as their text. They are outside every intent's freshness and every slice's period | A search that misses such a posting by a word of its text | ADR-0021 addendum of 2026-11-16 |
+| An unknown level in the market gate | A vacancy whose level nothing states passes the gate on trust and is not counted, while the report asks for no look at it. After package 12's rebuild of 16 November 45 of the 131 taken on trust state no level, 7 of them unknown in nothing else | The owner deciding whether an unknown level counts as certain | ADR-0017 addendum of 2026-11-11 |
+| A rebuild interprets what it replays | Attributes under new rules are written for the postings a rebuild reads again, and the archive holds thirty days. On 16 November 475 active postings last seen before that window, on boards whose listing is never evidence of absence, had no attribute under the rules in force: all published before 17 October, so outside every intent's freshness, and counted out of scope as "not scored under the rules in force" | Such a posting found by a search with no role or stack, or a window of freshness longer than the archive's | ADR-0008 addendum of 2026-11-11 |
+| A rebuild writes earlier versions again | A rebuild replays the archive's thirty days in order and compares each read with the version observed last. A page that changed within the window, or one a board stamps with the day it serves it, differs from that version when an earlier read is replayed, and is written as a version with the earlier date. The latest version is unaffected, being the one observed last. The two rebuilds of 16 November wrote 29 such versions on four boards and 36 on one | The versions of a posting growing rebuild after rebuild, or a report reading a replayed version as a change | ADR-0021 addendum of 2026-11-16 |
+| A second board whose listing answers 404 | Kambi's board answered 404 for the first time in run 35, after 34 good reads. The rule of the first such board applies: kept active for a week of runs | Still 404 after a week of runs: declare it `closed` with that verdict, on the owner's say | ADR-0005, source-research.md |
 
 ## Open threads from rate limits
 

@@ -264,3 +264,18 @@ On the archive it moves nine postings and no more: the seven above, a "Technical
 Background" and a security analyst with Python in the title, both now backend roles of stacks no intent asks for.
 That cost is accepted: an extra row of another stack is excluded by its stack, a JVM role lost to a word was not
 seen at all.
+
+### What the rebuilds showed
+
+Two rebuilds on 16 November, the first with the words and the text of ADR-0021's addendum of that day, the second
+with the order of this section, each compared with the layer before it.
+
+- **Bucharest asks for a look at 32 vacancies where it asked at 50,** and has 30 matches where it had 27. The
+  engineers of other trades and the data roles are excluded by their role, two software roles became matches by
+  their text, and five postings come into the section that were excluded for an introduction in Romanian.
+- **The remote intent asks at 24 where it asked at 26.**
+- **The market gate is certain of 59 vacancies where it was of 58, and takes 131 on trust where it took 165.** The
+  postings it could not place by role family fell from 71 to 39.
+- **The language in the title, in the second rebuild, moved one vacancy of the reports:** a "Senior SAP CAP Java
+  Developer" is shown to the remote intent, undated, with a score of 3, where its role excluded it. The other six
+  of the seven are older than the intents' freshness. The gate takes 132 on trust.

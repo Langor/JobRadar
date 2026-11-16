@@ -236,3 +236,25 @@ The text of a posting read before is replaced when its page is parsed again, whi
 archive still holds: thirty days of them. A posting older than that keeps the introduction, and is outside every
 intent's freshness and every slice's period by then. The descriptions grow by about 4 MB for the postings active
 today and about 3 KB for each new one.
+
+### What the rebuild showed
+
+Rebuilt from the archive on 16 November and compared with the layer of run 35, posting by posting:
+
+- **1,016 postings of the board were read again,** the median text 738 characters before and 4,092 after. Fifteen
+  texts are shorter than the introduction they replace, two of them one line: pages that state nothing more.
+- **The language follows the text.** 103 postings read as Romanian from the employer's introduction are English by
+  their text, and 147 that stated no language are English. 33 read as English from an English introduction lost
+  that reading; the thirty looked at are Romanian or German texts, or one of the two stubs. That was the error that
+  matters, in both directions, and nothing had shown it.
+- **A level and an arrangement are read from the text too:** 328 postings gained a level from the years of
+  experience their text asks for, and 181 are hybrid by their description where the board's field states its
+  default.
+- **In the report:** two software roles went from a score of 4, asking for a look, to 32 and 31 among the matches
+  for Bucharest; a third, excluded as requiring Romanian, is a match. Of the pages copies link to, one employer's
+  list of skills names a second language beside Java, and that copy's stack is now unknown: it asks for a look
+  where it was a match with a score of 5.
+
+The rebuild also wrote 29 versions on four other boards. They are not this change: a rebuild replays the thirty
+days of the archive in order, and a page that changed within them yields its earlier text again as a version with
+an earlier date. The latest version of a posting is the one observed last, not the one written last.
