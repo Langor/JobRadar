@@ -95,6 +95,27 @@ class InterpreterTest {
         assertThat(family("Java Developer, Manufacturing Systems")).isEqualTo("backend");
     }
 
+    @Test
+    void aLanguageInTheTitleOutranksTheWordOfAnotherKindOfRole() {
+        Interpretation onSap = read("Senior SAP CAP Java Developer", "");
+
+        // The owner's decision of 2026-11-16: seven such postings were excluded by their role.
+        assertThat(onSap.effective(Attribute.ROLE_FAMILY)).isEqualTo("backend");
+        assertThat(onSap.effective(Attribute.ROLE_STACK)).isEqualTo("jvm");
+        assertThat(onSap.attributes())
+                .filteredOn(derived -> derived.attribute() == Attribute.ROLE_FAMILY)
+                .extracting(Interpretation.Derived::value)
+                .as("the word that lost is kept beside the value")
+                .containsExactly("backend", "other");
+        assertThat(family("Senior Java & SAP Commerce Engineer")).isEqualTo("backend");
+
+        // The other families keep their place, and only a language counts: ABAP is SAP's own, and a frontend
+        // stack alone decides nothing.
+        assertThat(family("Data Engineer (Java)")).isEqualTo("data");
+        assertThat(family("SAP ABAP Developer")).isEqualTo("other");
+        assertThat(family("SAP Fiori JavaScript Consultant")).isEqualTo("other");
+    }
+
     private static String family(String title) {
         return read(title, "").effective(Attribute.ROLE_FAMILY);
     }

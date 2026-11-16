@@ -320,10 +320,15 @@ Worth knowing before the first change:
   stands in the markup's place, since that board's markup runs the words of neighbouring list items together. One
   board's postings were interpreted from the employer's introduction for six weeks with nothing failing: when a
   board's postings read "stack unknown" in numbers, look at what its descriptions hold before touching a rule.
-- **A word of a role family outranks a stack in the title**, so a new word is a role's noun, "stress engineer", never
-  the name of a field, and it is tried on every title of the archive before it is written (ADR-0018 addendum of
-  2026-11-16): mirror the rule in a script, read every posting the word moves out of a known family, drop the word
-  that moves a backend role. The architects stay unknown by the owner's decision.
+- **A word of a role family outranks a software title, and a stack too in every family but `other`**, so a new word
+  is a role's noun, "stress engineer", never the name of a field, and it is tried on every title of the archive
+  before it is written (ADR-0018 addendum of 2026-11-16): mirror the rule in a script, read every posting the word
+  moves out of a known family, drop the word that moves a backend role. The architects stay unknown by the owner's
+  decision.
+- **A language the title names outranks a word of `other`** (`language-outranks` in `attributes.yml`, the owner's
+  decision of 2026-11-16): "Senior SAP CAP Java Developer" is a backend role on the JVM, not `other` by "SAP". Only a
+  language family counts, never a frontend stack alone or the stack `other`, and the other families keep their
+  place: a "Data Engineer (Java)" is data.
 - Reading an archived body outside the application: the database container has `zstd`; decompress with the host's
   dictionary (`harvest.snapshot_dictionary`) through `docker exec`. The machine's Python has no zstd module.
 - A test must not assert that a committed rule file is *newly* registered: a test that fetches cannot roll back and

@@ -243,6 +243,24 @@ Decided:
 - **The architects stay unknown** (the owner's decision of 16 November): solution, enterprise, security and cloud
   architects are 219 of the 760, and whether such a role is of interest is the reader's to say, not a rule's.
 
-Left open, for the owner: a word of `other` outranks a stack in the title, so "Senior SAP CAP Java Developer" and
-"Senior Java & SAP Commerce Engineer" are `other` by "SAP" and excluded by their role: seven postings of the
-archive. `deferred.md` keeps it.
+### A language in the title outranks a word of `other`
+
+Trying the words showed what the order of 8 October already cost. The first family whose word the title holds wins,
+`other` among them, so "Senior SAP CAP Java Developer" and "Senior Java & SAP Commerce Engineer" were `other` by
+"SAP" and excluded by their role: seven postings of the archive, all on the JVM, none of them ever shown.
+
+Decided, by the owner on 16 November:
+
+- **A language the title names outranks the word of a family listed under `language-outranks`,** which holds
+  `other` alone. Such a word says what a role stands beside, a product or a trade; the language says what it builds
+  in. The word is kept as a candidate beside the value, so the conflict stays visible (§1).
+- **The other families keep their place:** a "Data Engineer (Java)" is data and a "DevOps Engineer (Java, Spring)"
+  devops, as decided on 8 October. There the word names the work itself.
+- **Only a language family counts.** A frontend stack alone decides nothing, as before, and the stack `other` is no
+  language: an "SAP ABAP Developer" stays `other`.
+- **It is data,** in `attributes.yml`, so the rules' version moves and every attribute is derived again.
+
+On the archive it moves nine postings and no more: the seven above, a "Technical Business Analyst with .NET
+Background" and a security analyst with Python in the title, both now backend roles of stacks no intent asks for.
+That cost is accepted: an extra row of another stack is excluded by its stack, a JVM role lost to a word was not
+seen at all.
