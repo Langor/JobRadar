@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import tools.jackson.core.JacksonException;
@@ -33,11 +34,39 @@ public final class JobPostingMarkup {
             .enable(JsonReadFeature.ALLOW_TRAILING_COMMA)
             .build();
 
+    // Where a posting's text may stand beside its description (ADR-0021 addendum of 2026-11-16). Most sites write all
+    // of it into the description. One board of many employers keeps the employer's introduction there and the job
+    // under these, and one employer lists its skills apart. The requirements of experience and of education are left
+    // out: where the archive holds them they repeat one of these behind a label of the site's own.
+    private static final List<String> TEXT_BESIDE_THE_DESCRIPTION =
+            List.of("responsibilities", "qualifications", "skills");
+
+    private static final Pattern NOT_A_LETTER_OR_DIGIT = Pattern.compile("[^\\p{L}\\p{N}]+");
+
+    // That board's markup holds the text with its tags taken out and nothing put in their place: the last word of a
+    // list item runs into the first of the next, and neither is a word any more. Its pages hold the same text whole in
+    // this element, which is read in the markup's place.
+    private static final String TEXT_OF_THE_PAGE = "#anunt-content";
+
     private JobPostingMarkup() {}
 
     /** The page's JobPosting, from JSON-LD first and microdata otherwise; empty when the page has neither. */
     public static Optional<Marked> read(Document page) {
-        return jsonLd(page).or(() -> microdata(page)).map(node -> marked(node, page.location()));
+        return jsonLd(page)
+                .or(() -> microdata(page))
+                .map(node -> marked(node, page.location()))
+                .map(marked -> withTheTextOfThePage(marked, page));
+    }
+
+    private static Marked withTheTextOfThePage(Marked marked, Document page) {
+        Element whole = page.selectFirst(TEXT_OF_THE_PAGE);
+        if (whole == null) {
+            return marked;
+        }
+        String text = Html.text(whole);
+        return text.isBlank()
+                ? marked
+                : new Marked(marked.draft().withDescription(text), marked.identifier(), marked.validThrough());
     }
 
     /** A JobPosting given as a JSON tree already, as a feed that embeds the page's markup gives it. */
@@ -169,7 +198,7 @@ public final class JobPostingMarkup {
         if (url.isPresent()) {
             draft = draft.withUrl(url.get());
         }
-        Optional<String> description = Json.text(posting, "description").map(Html::text);
+        Optional<String> description = text(posting);
         if (description.isPresent()) {
             draft = draft.withDescription(description.get());
         }
@@ -197,6 +226,44 @@ public final class JobPostingMarkup {
         Optional<String> identifier = identifier(posting.path("identifier"));
         draft = draft.withField(PostingField.IDENTIFIER, identifier.orElse(null));
         return new Marked(draft, identifier, Json.text(posting, "validThrough").flatMap(Dates::parse));
+    }
+
+    /**
+     * The posting's text: its description, then what the other text properties add. A value a part already holds is
+     * left out, and a part a later value holds whole gives way to it, so text a site repeats under several properties
+     * is read once. They are compared by their letters and digits: the same sentences come with other markup.
+     */
+    private static Optional<String> text(JsonNode posting) {
+        List<String> parts = new ArrayList<>();
+        List<String> bare = new ArrayList<>();
+        Json.text(posting, "description").map(Html::text).ifPresent(description -> {
+            parts.add(description);
+            bare.add(bare(description));
+        });
+        for (String property : TEXT_BESIDE_THE_DESCRIPTION) {
+            String stated = joined(posting.path(property));
+            if (stated == null) {
+                continue;
+            }
+            String text = Html.text(stated);
+            String letters = bare(text);
+            if (letters.isEmpty() || bare.stream().anyMatch(held -> held.contains(letters))) {
+                continue;
+            }
+            for (int held = bare.size() - 1; held >= 0; held--) {
+                if (letters.contains(bare.get(held))) {
+                    bare.remove(held);
+                    parts.remove(held);
+                }
+            }
+            parts.add(text);
+            bare.add(letters);
+        }
+        return parts.isEmpty() ? Optional.empty() : Optional.of(String.join("\n\n", parts));
+    }
+
+    private static String bare(String text) {
+        return NOT_A_LETTER_OR_DIGIT.matcher(text.toLowerCase(Locale.ROOT)).replaceAll("");
     }
 
     private static Optional<String> organisation(JsonNode node) {
