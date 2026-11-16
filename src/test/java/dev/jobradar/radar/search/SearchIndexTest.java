@@ -16,6 +16,7 @@ import dev.jobradar.testing.DatabaseTest;
 import dev.jobradar.testing.SearchEngine;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -206,6 +207,11 @@ class SearchIndexTest {
                 .as("published on 10 September, so not in the thirty days before the month")
                 .isZero();
         assertThat(counts.standing(september.before(), profile).median()).isEmpty();
+        assertThat(counts.collectedSince())
+                .as("the day the earliest vacancy of the index was first seen")
+                .hasValueSatisfying(
+                        first -> assertThat(first.atOffset(ZoneOffset.UTC).toLocalDate())
+                                .isEqualTo(MarketRows.NOON.toLocalDate()));
     }
 
     private VacancySearch.Query words(String text) {

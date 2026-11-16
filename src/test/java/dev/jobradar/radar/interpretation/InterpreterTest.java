@@ -78,6 +78,49 @@ class InterpreterTest {
     }
 
     @Test
+    void tellsAnotherKindOfEngineerByTheNounOfTheRole() {
+        // ADR-0018 addendum of 2026-11-16: titles that asked for a look in run 35 with "role unknown".
+        assertThat(family("High Voltage Primary Engineer")).isEqualTo("other");
+        assertThat(family("Senior SCADA Commissioning Engineer (Power Systems)"))
+                .isEqualTo("other");
+        assertThat(family("Aerospace Stress Engineer")).isEqualTo("other");
+        assertThat(family("Service Now Developer")).isEqualTo("other");
+        assertThat(family("Corporate Presales Engineer")).isEqualTo("other");
+        assertThat(family("Looker and Tableau Developer")).isEqualTo("data");
+        assertThat(family("Voice & Data Core NOC Engineer")).isEqualTo("devops");
+        assertThat(family("Team Lead, Software Development")).isEqualTo("backend");
+
+        // The name of a field is no such noun: a role is not set apart for the industry it serves.
+        assertThat(family("Senior Design Engineer Aerospace")).isEqualTo("unknown");
+        assertThat(family("Java Developer, Manufacturing Systems")).isEqualTo("backend");
+    }
+
+    @Test
+    void aLanguageInTheTitleOutranksTheWordOfAnotherKindOfRole() {
+        Interpretation onSap = read("Senior SAP CAP Java Developer", "");
+
+        // The owner's decision of 2026-11-16: seven such postings were excluded by their role.
+        assertThat(onSap.effective(Attribute.ROLE_FAMILY)).isEqualTo("backend");
+        assertThat(onSap.effective(Attribute.ROLE_STACK)).isEqualTo("jvm");
+        assertThat(onSap.attributes())
+                .filteredOn(derived -> derived.attribute() == Attribute.ROLE_FAMILY)
+                .extracting(Interpretation.Derived::value)
+                .as("the word that lost is kept beside the value")
+                .containsExactly("backend", "other");
+        assertThat(family("Senior Java & SAP Commerce Engineer")).isEqualTo("backend");
+
+        // The other families keep their place, and only a language counts: ABAP is SAP's own, and a frontend
+        // stack alone decides nothing.
+        assertThat(family("Data Engineer (Java)")).isEqualTo("data");
+        assertThat(family("SAP ABAP Developer")).isEqualTo("other");
+        assertThat(family("SAP Fiori JavaScript Consultant")).isEqualTo("other");
+    }
+
+    private static String family(String title) {
+        return read(title, "").effective(Attribute.ROLE_FAMILY);
+    }
+
+    @Test
     void readsCitiesAndCountriesHoweverTheyAreWritten() {
         Interpretation interpretation =
                 read("Java Developer", "", List.of("BUCURESTI ,, RO", "Cluj-Napoca, Cluj County, Romania"), Map.of());

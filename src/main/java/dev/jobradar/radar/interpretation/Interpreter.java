@@ -573,23 +573,33 @@ public class Interpreter {
 
     private RoleFamily roleFamily(String title, Map<RoleStack, Integer> described, List<Derived> derived) {
         List<Derived> candidates = new ArrayList<>();
+        Set<RoleStack> titled = stackMentions(title).keySet();
+        boolean backend =
+                titled.stream().anyMatch(stack -> !rules.frontendStacks().contains(stack));
+        boolean frontend = titled.stream().anyMatch(rules.frontendStacks()::contains);
+        // A language the title names says what the role builds in: it outranks the word of a family that only says
+        // what the role is beside, a product or a trade (ADR-0018 addendum of 2026-11-16).
+        boolean language = titled.stream()
+                .anyMatch(stack -> !rules.frontendStacks().contains(stack) && !NOT_A_STACK.contains(stack));
+        Derived outranked = null;
         for (Map.Entry<RoleFamily, Pattern> family : families) {
             Optional<String> word = Text.first(family.getValue(), title);
             if (word.isPresent()) {
-                candidates.add(new Derived(
+                Derived named = new Derived(
                         Attribute.ROLE_FAMILY,
                         lower(family.getKey()),
                         Provenance.TEXT_INFERENCE,
                         true,
                         Map.of("in", "title", "found", word.get()),
-                        false));
+                        false);
+                if (language && rules.languageOutranks().contains(family.getKey())) {
+                    outranked = named;
+                } else {
+                    candidates.add(named);
+                }
                 break;
             }
         }
-        Set<RoleStack> titled = stackMentions(title).keySet();
-        boolean backend =
-                titled.stream().anyMatch(stack -> !rules.frontendStacks().contains(stack));
-        boolean frontend = titled.stream().anyMatch(rules.frontendStacks()::contains);
         if (backend) {
             candidates.add(new Derived(
                     Attribute.ROLE_FAMILY,
@@ -598,6 +608,10 @@ public class Interpreter {
                     true,
                     Map.of("in", "title", "found", "stack " + titled),
                     false));
+        }
+        if (outranked != null) {
+            // Kept beside the value it lost to, so the conflict stays visible (ADR-0018 §1).
+            candidates.add(outranked);
         }
         // A software engineer whose title names no family builds the backend, unless the posting is built in a
         // frontend stack.

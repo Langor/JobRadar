@@ -10,8 +10,10 @@ import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.market.MarketIndex;
 import java.io.IOException;
 import java.io.StringReader;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import org.springframework.stereotype.Component;
 
@@ -109,6 +111,15 @@ public class IndexCounts implements MarketIndex {
                 totals.get("from10").filter().docCount(),
                 totals.get("from20").filter().docCount(),
                 totals.get("from30").filter().docCount());
+    }
+
+    @Override
+    public Optional<Instant> collectedSince() {
+        String request = """
+                { "size": 0, "aggs": { "first": { "min": { "field": "first_seen_at" } } } }""";
+        double first = ask(request).aggregations().get("first").min().value();
+        // The engine answers a minimum over no document with no number at all.
+        return Double.isFinite(first) ? Optional.of(Instant.ofEpochMilli((long) first)) : Optional.empty();
     }
 
     // A flow is the vacancies published from the first day of the period up to, and not including, the day after

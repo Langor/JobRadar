@@ -17,6 +17,7 @@ public record AttributeRules(
         RemoteScopeCues remoteScopeCues,
         SeniorityRules seniority,
         List<FamilyWords> roleFamilies,
+        List<RoleFamily> languageOutranks,
         List<String> engineeringWords,
         List<String> softwareTitles,
         List<StackWords> roleStacks,
@@ -40,6 +41,7 @@ public record AttributeRules(
         Objects.requireNonNull(remoteScopeCues, "remote-scope-cues");
         Objects.requireNonNull(seniority, "seniority");
         roleFamilies = List.copyOf(roleFamilies);
+        languageOutranks = List.copyOf(languageOutranks);
         engineeringWords = List.copyOf(folded(engineeringWords));
         softwareTitles = List.copyOf(folded(softwareTitles));
         roleStacks = List.copyOf(roleStacks);

@@ -219,3 +219,63 @@ as another language and none in another language as English or Russian; 24 posti
 no longer read as English alone, 4 English ones are read for the first time, 9 Czech ones gain their language and 8
 lose it. Of the 37 active postings whose description now sets or doubts the reach, the two software roles narrowed away
 from Romania say "remote and based in Latin America" and "must be authorized to work in the United States".
+
+## Addendum, 2026-11-16: the engineers of other trades, word by word
+
+In run 35 the Bucharest intent asked for a look at 50 vacancies, 34 of them with the role and the stack both unknown:
+power, cooling and aerospace engineers, technicians, presales, administrators of one product or another. "Engineer"
+is a noun of a software title, so such a title is neither a software role nor plainly another kind, and unknown never
+excludes (invariant 4). Across the archive 760 postings stood so, 495 of them active.
+
+Decided:
+
+- **The role's noun is added, not the field's name.** "Stress engineer", "commissioning", "surveyor", "technician",
+  "presales" are `other`; "NOC" and "sysops" are devops; "Power BI", "Tableau", "DWH" are data; "software development"
+  joins the software titles. "Aerospace", "manufacturing" and "power systems" are not added: a word of a family
+  outranks a stack in the title, so the name of a field would take a "Java Developer, Manufacturing Systems" with it.
+- **Every word was tried on every title of the archive before it was written,** 15,551 of them, by a script that
+  mirrors the rule, and the moves were read. Five words were dropped for what they moved: "solutions engineer",
+  "operations engineer", "MuleSoft", "MarTech" and the words of identity management each took a role the description
+  had read as a backend one, two of them on the JVM. "Sophis" was dropped because its developers write C#, so the
+  title names a software role after all. With the words kept, 96 unknown titles become
+  `other`, 14 devops, 10 data and 28 software titles; nine postings read as backend from their description move, none
+  of them on the JVM: Power BI and data warehouse engineers, mainframe engineers, a PLC engineer, a VoIP operator.
+- **The architects stay unknown** (the owner's decision of 16 November): solution, enterprise, security and cloud
+  architects are 219 of the 760, and whether such a role is of interest is the reader's to say, not a rule's.
+
+### A language in the title outranks a word of `other`
+
+Trying the words showed what the order of 8 October already cost. The first family whose word the title holds wins,
+`other` among them, so "Senior SAP CAP Java Developer" and "Senior Java & SAP Commerce Engineer" were `other` by
+"SAP" and excluded by their role: seven postings of the archive, all on the JVM, none of them ever shown.
+
+Decided, by the owner on 16 November:
+
+- **A language the title names outranks the word of a family listed under `language-outranks`,** which holds
+  `other` alone. Such a word says what a role stands beside, a product or a trade; the language says what it builds
+  in. The word is kept as a candidate beside the value, so the conflict stays visible (§1).
+- **The other families keep their place:** a "Data Engineer (Java)" is data and a "DevOps Engineer (Java, Spring)"
+  devops, as decided on 8 October. There the word names the work itself.
+- **Only a language family counts.** A frontend stack alone decides nothing, as before, and the stack `other` is no
+  language: an "SAP ABAP Developer" stays `other`.
+- **It is data,** in `attributes.yml`, so the rules' version moves and every attribute is derived again.
+
+On the archive it moves nine postings and no more: the seven above, a "Technical Business Analyst with .NET
+Background" and a security analyst with Python in the title, both now backend roles of stacks no intent asks for.
+That cost is accepted: an extra row of another stack is excluded by its stack, a JVM role lost to a word was not
+seen at all.
+
+### What the rebuilds showed
+
+Two rebuilds on 16 November, the first with the words and the text of ADR-0021's addendum of that day, the second
+with the order of this section, each compared with the layer before it.
+
+- **Bucharest asks for a look at 32 vacancies where it asked at 50,** and has 30 matches where it had 27. The
+  engineers of other trades and the data roles are excluded by their role, two software roles became matches by
+  their text, and five postings come into the section that were excluded for an introduction in Romanian.
+- **The remote intent asks at 24 where it asked at 26.**
+- **The market gate is certain of 59 vacancies where it was of 58, and takes 131 on trust where it took 165.** The
+  postings it could not place by role family fell from 71 to 39.
+- **The language in the title, in the second rebuild, moved one vacancy of the reports:** a "Senior SAP CAP Java
+  Developer" is shown to the remote intent, undated, with a score of 3, where its role excluded it. The other six
+  of the seven are older than the intents' freshness. The gate takes 132 on trust.

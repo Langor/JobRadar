@@ -203,3 +203,58 @@ describes it, so a posting whose page has failed in every run since it was liste
   between the sitemap and the read are no template that changed.
 
 A table of unread pages waits until the counts stay above zero for reasons these decisions do not cover.
+
+## Addendum, 2026-11-16: a posting's text that is not in its description
+
+A posting is interpreted from its description, and the markup reader took it from the `description` of the
+`JobPosting` alone. One board of many employers, hipo.ro, writes the employer's introduction there and the job
+itself under `responsibilities`, `qualifications` and `skills`. Nothing failed: every page described a posting. But
+of 1,144 pages of its active postings in the archive on 16 November, 1,077 held more text outside the description
+than in it, the median 784 characters against 4,000, and a full-stack role whose page lists its whole stack was
+interpreted from two sentences about the employer. In run 35 the board gave 26 of the 50 vacancies that asked for a
+look in Bucharest, most of them for a stack "nothing in the posting says".
+
+Decided:
+
+- **The text properties beside the description are read after it:** `responsibilities`, `qualifications`, `skills`.
+  A value the text already holds is left out, and a part a later value holds whole gives way to it, so text a site
+  repeats under several properties is read once. Values are compared by their letters and digits, since the same
+  sentences come with other markup. `experienceRequirements` and `educationRequirements` are not read: on the two
+  sites of the archive that fill them they repeat one of the others behind a label of the site's own, and such a
+  label, "1 - 5 ani experienta", would be read as the level of every posting.
+- **A page that holds its text whole is read from there.** That board's markup carries the text with its tags taken
+  out and nothing in their place, so "UI frameworks" and "Node.js" of two list items arrive as "frameworksNode.js"
+  and neither is a word (invariant 12). The page holds the same text as written in one element, `#anunt-content`,
+  which stands in the markup's place when it is there and not empty. Without it the properties are read, run
+  together as they are: less than the page says, more than the introduction.
+- **Measured before it was written,** on the thirty latest pages of every source in the archive: beside that board
+  and its pages that copies link to, only one employer's pages gain anything, a list of skills of about a hundred
+  characters. Another site states `responsibilities` and `skills` that its description already holds, and one ATS
+  marks both up inside the description element; neither changes.
+
+The text of a posting read before is replaced when its page is parsed again, which a rebuild does for the pages the
+archive still holds: thirty days of them. A posting older than that keeps the introduction, and is outside every
+intent's freshness and every slice's period by then. The descriptions grow by about 4 MB for the postings active
+today and about 3 KB for each new one.
+
+### What the rebuild showed
+
+Rebuilt from the archive on 16 November and compared with the layer of run 35, posting by posting:
+
+- **1,016 postings of the board were read again,** the median text 738 characters before and 4,092 after. Fifteen
+  texts are shorter than the introduction they replace, two of them one line: pages that state nothing more.
+- **The language follows the text.** 103 postings read as Romanian from the employer's introduction are English by
+  their text, and 147 that stated no language are English. 33 read as English from an English introduction lost
+  that reading; the thirty looked at are Romanian or German texts, or one of the two stubs. That was the error that
+  matters, in both directions, and nothing had shown it.
+- **A level and an arrangement are read from the text too:** 328 postings gained a level from the years of
+  experience their text asks for, and 181 are hybrid by their description where the board's field states its
+  default.
+- **In the report:** two software roles went from a score of 4, asking for a look, to 32 and 31 among the matches
+  for Bucharest; a third, excluded as requiring Romanian, is a match. Of the pages copies link to, one employer's
+  list of skills names a second language beside Java, and that copy's stack is now unknown: it asks for a look
+  where it was a match with a score of 5.
+
+The rebuild also wrote 29 versions on four other boards. They are not this change: a rebuild replays the thirty
+days of the archive in order, and a page that changed within them yields its earlier text again as a version with
+an earlier date. The latest version of a posting is the one observed last, not the one written last.

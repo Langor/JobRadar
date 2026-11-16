@@ -239,6 +239,8 @@ its versioned inputs — attributes — carry their own.
 (ADR-0017). Stock is taken at one date, stored as `period_from = period_to`. As built (addendum of 2026-11-11):
 each run's flow is saved with `filters` `{"gate": "certain"}` and a `result` of `vacancies`, `employers`,
 `on_trust`, `undated`, `vacancies_before` and `skills`, a row per skill with its counts, shares and change.
+A slice whose period before starts earlier than collection did carries `collected_from`, the day collection
+began, and no change in any row (addendum of 2026-11-16): such a slice is compared with nothing.
 
 **`radar.projection_state`** — `name` (`search_index`), `last_indexed_run_id`, `updated_at`. The
 watermark is counted in runs, never in timestamps, because concurrent per-source commits make a

@@ -26,7 +26,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
 | Run orchestration, transactions, partial failure | 0006 |
 | Search index, projections, notification queue | 0007 and its addendum of 2026-11-11 |
-| Market gate, slices, the report's Market section | 0017 and its addenda of 2026-11-11 |
+| Market gate, slices, the report's Market section | 0017 and its addenda of 2026-11-11 and 2026-11-16 |
 | Configuration files, their import, versioned rule sets | 0008, 0009, and `docs/design/configuration.md` |
 | Scoring, exclusions, derived attributes | 0010, 0018 |
 | Module boundaries and dependency rules | 0011 |
@@ -310,6 +310,27 @@ Worth knowing before the first change:
   saves each slice to `radar.market_snapshot`. A change is shown only when both periods hold twenty vacancies, and
   below five points it reads "noise". The section is computed only when the run wrote the index; never show a
   slice from an index the run did not write.
+- **A period that starts before collection did is compared with nothing** (ADR-0017 addendum of 2026-11-16): of its
+  first days the archive holds only what was still open at the first run. `MarketSlices.slice` then shows no change,
+  the report says why and names the day the comparison returns, and where collection began is asked of the index
+  (`MarketIndex.collectedSince`), never written into a rule.
+- **A marked-up posting's text is read where the page states it** (ADR-0021 addendum of 2026-11-16):
+  `JobPostingMarkup` reads `responsibilities`, `qualifications` and `skills` after the description, each piece of
+  text once, compared by letters and digits; and where a page holds its text whole in `#anunt-content`, that element
+  stands in the markup's place, since that board's markup runs the words of neighbouring list items together. One
+  board's postings were interpreted from the employer's introduction for six weeks with nothing failing: when a
+  board's postings read "stack unknown" in numbers, look at what its descriptions hold before touching a rule.
+- **A word of a role family outranks a software title, and a stack too in every family but `other`**, so a new word
+  is a role's noun, "stress engineer", never the name of a field, and it is tried on every title of the archive
+  before it is written (ADR-0018 addendum of 2026-11-16): mirror the rule in a script, read every posting the word
+  moves out of a known family, drop the word that moves a backend role. The architects stay unknown by the owner's
+  decision.
+- **A language the title names outranks a word of `other`** (`language-outranks` in `attributes.yml`, the owner's
+  decision of 2026-11-16): "Senior SAP CAP Java Developer" is a backend role on the JVM, not `other` by "SAP". Only a
+  language family counts, never a frontend stack alone or the stack `other`, and the other families keep their
+  place: a "Data Engineer (Java)" is data.
+- Reading an archived body outside the application: the database container has `zstd`; decompress with the host's
+  dictionary (`harvest.snapshot_dictionary`) through `docker exec`. The machine's Python has no zstd module.
 - A test must not assert that a committed rule file is *newly* registered: a test that fetches cannot roll back and
   leaves it registered, so such an assertion passes or fails by the order of the classes, which differs on CI.
 - Open threads left by earlier work, each with the condition that brings it back, are at the end of

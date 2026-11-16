@@ -67,8 +67,10 @@ public class MarketSection {
         MarketGate gate = ConfigurationFiles.readResource(ConfigurationImport.MARKET_GATE, MarketGate.class);
         RuleSetVersionId gateVersion = gates.register(gate).version();
         try {
-            MarketSlices.Slice slice =
-                    slices.flow(LocalDate.now(clock.withZone(ZONE)), DAYS, gateVersion, inForce.dictionary());
+            Optional<LocalDate> collectedFrom =
+                    index.collectedSince().map(first -> first.atZone(ZONE).toLocalDate());
+            MarketSlices.Slice slice = slices.flow(
+                    LocalDate.now(clock.withZone(ZONE)), DAYS, collectedFrom, gateVersion, inForce.dictionary());
             List<Reports.ProfileStanding> profiles = new ArrayList<>();
             for (Intents.Intent intent : intents.all()) {
                 profiles.add(standing(intent, inForce.profiles().get(intent.profile()), slice));
@@ -84,6 +86,8 @@ public class MarketSection {
                     slice.population().onTrust(),
                     slice.population().undated(),
                     slice.vacanciesBefore(),
+                    slice.beforeCollection(),
+                    slice.comparedFrom(),
                     slice.rows().stream()
                             .limit(SKILLS_SHOWN)
                             .map(row -> new Reports.MarketSkill(

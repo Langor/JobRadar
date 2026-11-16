@@ -413,10 +413,19 @@ final class MarkdownReport {
         }
         line("Vacancies the gate `" + market.gate() + "` counts, published " + MARKET_DAY.format(market.from())
                 + " to " + MARKET_DAY.format(market.to()) + ": **" + market.vacancies() + "** from **"
-                + market.employers() + "** employers; " + market.vacanciesBefore()
-                + " in the period of the same length before. Gate version " + market.gateVersion()
-                + ", dictionary " + market.dictionaryVersion() + ".");
+                + market.employers() + "** employers"
+                + (market.collectedFrom().isPresent()
+                        ? ""
+                        : "; " + market.vacanciesBefore() + " in the period of the same length before")
+                + ". Gate version " + market.gateVersion() + ", dictionary " + market.dictionaryVersion() + ".");
         line();
+        if (market.collectedFrom().isPresent() && market.comparedFrom().isPresent()) {
+            // Two populations collected differently: said, rather than shown as a change (ADR-0017 addendum).
+            line("> Nothing is compared with the period before yet: it starts before the first run, of "
+                    + MARKET_DAY.format(market.collectedFrom().get()) + ", and of its first days holds only the"
+                    + " vacancies still open then. The comparison returns with the report of "
+                    + MARKET_DAY.format(market.comparedFrom().get()) + ".");
+        }
         if (market.onTrust() > 0) {
             line("> " + market.onTrust() + " more passed the gate only because their place, role, stack, level or"
                     + " language is unknown; they are not counted, so the shares are of vacancies that state what"
@@ -426,7 +435,9 @@ final class MarkdownReport {
             line("> " + market.undated() + " of the " + market.vacancies() + " state no publication date and are"
                     + " placed by the day they were first seen.");
         }
-        if (market.onTrust() > 0 || market.undated() > 0) {
+        if (market.onTrust() > 0
+                || market.undated() > 0
+                || market.collectedFrom().isPresent()) {
             line();
         }
         if (market.skills().isEmpty()) {
