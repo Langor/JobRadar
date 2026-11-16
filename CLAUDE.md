@@ -24,7 +24,7 @@ the specification. This file exists so a fresh session does not have to rediscov
 | Snapshot archive, re-parsing | 0003 |
 | Vacancy identity, cross-source links, vacancy groups, continuation links | 0004 and its addenda of 2026-10-05, 0024 |
 | Presence lifecycle, `GONE`, incomplete feeds | 0005 |
-| Run orchestration, transactions, partial failure | 0006 |
+| Run orchestration, transactions, partial failure, a rebuild's replay | 0006 and its addendum of 2026-11-16 |
 | Search index, projections, notification queue | 0007 and its addendum of 2026-11-11 |
 | Market gate, slices, the report's Market section | 0017 and its addenda of 2026-11-11 and 2026-11-16 |
 | Configuration files, their import, versioned rule sets | 0008, 0009, and `docs/design/configuration.md` |
@@ -185,6 +185,11 @@ Worth knowing before the first change:
   match a pattern of them. A JSON mapper is held as an `ObjectWriter` or `ObjectReader`, never as the mapper.
 - `radar.interpretation` takes content and posting ids as numbers: typed ids of `radar.posting` there close a
   package cycle through `radar.company` (ADR-0011 addendum of 2026-10-01).
+- **A rebuild interprets a board's postings once, after its last replayed attempt** (ADR-0006 addendum of
+  2026-11-16): `SourceScan.replay` records each archived attempt and collects the postings it showed, then
+  `SourceInterpretation.understand` derives each from its latest content in one commit. Interpreting inside every
+  replayed attempt derived the same content eleven times and made a rebuild take 23 minutes; it takes under four. A
+  board's line carries the seconds of each part. No test exercised a replay before `SourceScanTest`'s.
 - **A row mapper never runs a query.** The outer query holds its connection while rows are mapped, so a lookup inside
   the mapper asks for a second one; boards working side by side then hold the whole pool and wait on each other. Read
   the row into a record, then look up (as `SnapshotStore.read` does). At most four interpretation commits run at once

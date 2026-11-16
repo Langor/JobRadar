@@ -248,6 +248,15 @@ known of it.
 | A rebuild writes earlier versions again | A rebuild replays the archive's thirty days in order and compares each read with the version observed last. A page that changed within the window, or one a board stamps with the day it serves it, differs from that version when an earlier read is replayed, and is written as a version with the earlier date. The latest version is unaffected, being the one observed last. The two rebuilds of 16 November wrote 29 such versions on four boards and 36 on one | The versions of a posting growing rebuild after rebuild, or a report reading a replayed version as a change | ADR-0021 addendum of 2026-11-16 |
 | A second board whose listing answers 404 | Kambi's board answered 404 for the first time in run 35, after 34 good reads. The rule of the first such board applies: kept active for a week of runs | Still 404 after a week of runs: declare it `closed` with that verdict, on the owner's say | ADR-0005, source-research.md |
 
+## Open threads from a rebuild's duration
+
+| Open | What exactly | Picked up by | Recorded in |
+|---|---|---|---|
+| Interpreting again without replaying | A change of rules alone needs no page parsed again, and a rebuild still replays the thirty days of the archive: about three minutes of its 3 minutes 40 seconds on 16 November, growing with the runs the window holds | A rebuild past ten minutes, or rules changed several times a day | ADR-0006 addendum of 2026-11-16 |
+| Statements one by one | An interpretation is about twenty statements, each its own round trip: 12,497 postings took 462 seconds summed over the boards, four at once | The interpreting part of a board's line outgrowing its replay | ADR-0006 addendum of 2026-11-16 |
+| The order of the out-of-scope counts | Two rebuilds of the same data write the rows of "out of scope" in different orders | A report compared with another line by line | ADR-0016 |
+| Followed pages are replayed as before | `Following.replay` still interprets inside each replayed attempt: about fifty pages a run | The pages copies link to growing into the thousands | ADR-0026 |
+
 ## Open threads from rate limits
 
 | Open | What exactly | Picked up by | Recorded in |
