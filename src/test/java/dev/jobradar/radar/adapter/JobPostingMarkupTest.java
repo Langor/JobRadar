@@ -65,6 +65,18 @@ class JobPostingMarkupTest {
         assertThat(description(page)).isEqualTo(Html.text(page.selectFirst("[itemprop=description]")));
     }
 
+    @Test
+    void anAddressEscapedAsHtmlIsReadAsTheAddressItStandsFor() {
+        Document page = page("""
+                {"@type": "JobPosting", "title": "Java Developer", "description": "Spring.",
+                 "url": "https://jobs.example.org/jobdetails.asp?jo_num=45602&amp;apply=yes&amp;country=Romania"}
+                """);
+
+        assertThat(JobPostingMarkup.read(page).orElseThrow().draft().url())
+                .hasValueSatisfying(address -> assertThat(address.toString())
+                        .isEqualTo("https://jobs.example.org/jobdetails.asp?jo_num=45602&apply=yes&country=Romania"));
+    }
+
     private static String description(Document page) {
         return JobPostingMarkup.read(page).orElseThrow().draft().description().orElseThrow();
     }

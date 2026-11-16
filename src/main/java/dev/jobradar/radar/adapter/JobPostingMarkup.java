@@ -369,9 +369,11 @@ public final class JobPostingMarkup {
         return Json.text(node).orElse(null);
     }
 
+    // Some sites write the address into their markup escaped as HTML, "&amp;" for the "&" of a query or of a title:
+    // followed as written it asks for another page, or for none.
     private static Optional<URI> uri(String text) {
         try {
-            URI uri = new URI(text.strip());
+            URI uri = new URI(text.strip().replace("&amp;", "&"));
             return uri.isAbsolute() ? Optional.of(uri) : Optional.empty();
         } catch (URISyntaxException e) {
             return Optional.empty();

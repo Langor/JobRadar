@@ -7,6 +7,7 @@ import dev.jobradar.harvest.archive.SnapshotId;
 import dev.jobradar.harvest.archive.SnapshotStore;
 import dev.jobradar.harvest.run.RunId;
 import dev.jobradar.harvest.source.Host;
+import dev.jobradar.migration.MarketRows;
 import dev.jobradar.radar.company.BoardId;
 import dev.jobradar.radar.interpretation.CommittedRules;
 import dev.jobradar.radar.interpretation.NormalisationRules;
@@ -166,6 +167,32 @@ class ReportDataTest {
                 .isNotEmpty();
         assertThat(data.copyLinks()).contains(link);
         assertThat(data.configuredBoards()).anyMatch(configured -> configured.startsWith("feedvendor:test-"));
+    }
+
+    @Test
+    void aValueEffectiveByTwoProvenancesIsOneValue() {
+        PostingId posting = record(PostingDraft.titled("Java Developer"), READ);
+        long version = new MarketRows(jdbc).ruleSet("attribute_precedence");
+        // A remote board's field opens the posting to Romania, and so does its description.
+        String attribute = """
+                INSERT INTO radar.attribute (posting_content_id, attribute, value, provenance, confidence, evidence,
+                                             rules_version_id, is_effective)
+                SELECT id, 'remote_scope', 'RO', :provenance, 'high', '{}', :version, true
+                FROM radar.posting_content WHERE posting_id = :posting""";
+        for (String provenance : List.of("provider_field", "text_inference")) {
+            jdbc.sql(attribute)
+                    .param("provenance", provenance)
+                    .param("version", version)
+                    .param("posting", posting.value())
+                    .update();
+        }
+
+        Vacancy vacancy = data.vacancies(NONE, new RuleSetVersionId(version), Optional.empty()).stream()
+                .filter(found -> found.posting().equals(posting))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(vacancy.values("remote_scope")).containsExactly("RO");
     }
 
     private PostingId record(PostingDraft draft, Instant at) {

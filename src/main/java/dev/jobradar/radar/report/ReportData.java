@@ -245,10 +245,15 @@ class ReportData {
         Map<Long, Map<String, List<String>>> byContent = new HashMap<>();
         jdbc.sql(sql)
                 .param("version", version.value())
-                .query((row, n) -> byContent
-                        .computeIfAbsent(row.getLong("posting_content_id"), content -> new LinkedHashMap<>())
-                        .computeIfAbsent(row.getString("attribute"), attribute -> new ArrayList<>())
-                        .add(row.getString("value")))
+                .query((row, n) -> {
+                    List<String> values = byContent
+                            .computeIfAbsent(row.getLong("posting_content_id"), content -> new LinkedHashMap<>())
+                            .computeIfAbsent(row.getString("attribute"), attribute -> new ArrayList<>());
+                    String value = row.getString("value");
+                    // A reach a board's field states and the description states too is effective twice, once by
+                    // each provenance, and is one value: "remote (RO, RO)" said nothing more than "remote (RO)".
+                    return values.contains(value) || values.add(value);
+                })
                 .list();
         return byContent;
     }
