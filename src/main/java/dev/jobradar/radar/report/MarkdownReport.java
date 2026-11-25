@@ -283,7 +283,9 @@ final class MarkdownReport {
         facts.add(value(vacancy, "role_stack", "stack ?") + " " + value(vacancy, "role_family", "role ?"));
         line(String.join(" · ", facts) + "  ");
         String published = vacancy.published()
-                .map(date -> "Published " + day(date) + " (" + age(date) + ")")
+                .map(date -> (vacancy.publishedOnFirstReading() ? "First listed " : "Published ") + day(date) + " ("
+                        + age(date) + ")"
+                        + (vacancy.publishedOnFirstReading() ? ", the board states no date" : ""))
                 .orElse("Publication date unknown");
         line(published + " · first seen " + shortDay(vacancy.firstSeen()) + " · via " + vacancy.board()
                 + vacancy.url()

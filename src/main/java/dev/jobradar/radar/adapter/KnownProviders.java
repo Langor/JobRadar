@@ -26,7 +26,12 @@ import org.springframework.stereotype.Component;
 @Component
 class KnownProviders implements Providers {
 
-    private record Entry(ExtractionKind kind, boolean complete) {}
+    private record Entry(ExtractionKind kind, boolean complete, boolean datedByFirstReading) {
+
+        Entry(ExtractionKind kind, boolean complete) {
+            this(kind, complete, false);
+        }
+    }
 
     private static final Map<String, Entry> PROVIDERS = Map.ofEntries(
             // Whole-board feeds of applicant tracking systems.
@@ -49,7 +54,9 @@ class KnownProviders implements Providers {
             Map.entry("oracle-recruiting", feed(true)),
             Map.entry("himalayas", feed(true)),
             Map.entry("peviitor", feed(true)),
-            Map.entry("joberty", feed(true)),
+            // The whole board, read every run, and no publication date anywhere in it: a posting is dated by the run
+            // that first listed it (ADR-0016 addendum of 2026-11-25).
+            Map.entry("joberty", new Entry(ExtractionKind.ATS_FEED, true, true)),
             // The latest hundred postings or so, not the board.
             Map.entry("remoteok", feed(false)),
             // Server-rendered listing pages with a data attribute on every card.
@@ -75,7 +82,7 @@ class KnownProviders implements Providers {
         if (entry == null || entry.kind() != kind) {
             return Optional.empty();
         }
-        return Optional.of(new Traits(entry.complete()));
+        return Optional.of(new Traits(entry.complete(), entry.datedByFirstReading()));
     }
 
     @Override

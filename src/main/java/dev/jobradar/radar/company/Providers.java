@@ -46,6 +46,14 @@ public interface Providers {
      * @param declaresComplete whether a listing read this way can enumerate every open vacancy it covers, so that
      *     absence from it is evidence (ADR-0013 §4, invariant 3). A board may declare itself less complete than
      *     this, never more.
+     * @param datedByFirstReading whether a posting read this way, which states no publication date, is dated by the
+     *     run that first listed it: a listing that never states a date and is read whole every run (the owner's
+     *     decision of 2026-11-25, ADR-0016 addendum of that date)
      */
-    record Traits(boolean declaresComplete) {}
+    record Traits(boolean declaresComplete, boolean datedByFirstReading) {
+
+        public Traits(boolean declaresComplete) {
+            this(declaresComplete, false);
+        }
+    }
 }

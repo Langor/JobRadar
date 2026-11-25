@@ -2,6 +2,8 @@ package dev.jobradar.radar.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.jobradar.radar.company.ExtractionKind;
+import dev.jobradar.radar.company.Providers;
 import dev.jobradar.radar.company.Providers.BoardAt;
 import java.net.URI;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,13 @@ class KnownProvidersTest {
         // A provider's own pages that are not a posting name no board.
         assertThat(providers.boardAt(URI.create("https://www.smartrecruiters.com/about-us/")))
                 .isEmpty();
+    }
+
+    @Test
+    void datesByFirstReadingOnlyAWholeBoardThatStatesNoDates() {
+        assertThat(providers.traits(ExtractionKind.ATS_FEED, "joberty")).contains(new Providers.Traits(true, true));
+        assertThat(providers.traits(ExtractionKind.ATS_FEED, "greenhouse")).contains(new Providers.Traits(true, false));
+        assertThat(providers.traits(ExtractionKind.SITEMAP, null)).contains(new Providers.Traits(true, false));
     }
 
     private BoardAt board(String address) {

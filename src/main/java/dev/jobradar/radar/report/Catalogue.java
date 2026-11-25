@@ -54,7 +54,8 @@ public class Catalogue {
                     vacancy.board(),
                     vacancy.locations(),
                     vacancy.attributes(),
-                    vacancy.published(),
+                    // The market's flow places a vacancy dated by its first listing as it places one with no date.
+                    vacancy.publishedOnFirstReading() ? Optional.empty() : vacancy.published(),
                     vacancy.firstSeen(),
                     vacancy.lastConfirmed(),
                     vacancy.goneAt(),
