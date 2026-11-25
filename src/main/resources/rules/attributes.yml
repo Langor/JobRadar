@@ -139,6 +139,13 @@ places:
   - { key: porto, country: PT, names: [porto] }
   - { key: belgrade, country: RS, names: [belgrade, beograd] }
   - { key: novi-sad, country: RS, names: [novi sad] }
+  - { key: nis, country: RS, names: [nis] }
+  - { key: kragujevac, country: RS, names: [kragujevac] }
+  - { key: subotica, country: RS, names: [subotica] }
+  - { key: cacak, country: RS, names: [cacak] }
+  - { key: kraljevo, country: RS, names: [kraljevo] }
+  - { key: pancevo, country: RS, names: [pancevo] }
+  - { key: zrenjanin, country: RS, names: [zrenjanin] }
   - { key: stockholm, country: SE, names: [stockholm] }
   - { key: gothenburg, country: SE, names: [gothenburg, goteborg] }
   - { key: singapore, country: SG, names: [singapore] }
@@ -167,7 +174,7 @@ places:
 # three-letter codes; two letters alone are too often a state or a region to be read as a country.
 countries:
   - { code: RO, names: [romania, rou, ro, rom, румыния, румынии] }
-  - { code: RS, names: [сербия, сербии] }
+  - { code: RS, names: [srbija, srbiji, сербия, сербии] }
   # Names the platform's English list does not give, and regions that name their country unambiguously.
   - { code: CZ, names: [czech republic, czechia, cesko, ceska republika] }
   - { code: SK, names: [slovenska republika] }
@@ -379,6 +386,7 @@ languages:
     - { code: el, names: [greek] }
     - { code: tr, names: [turkish] }
     - { code: ru, names: [russian] }
+    - { code: sr, names: [serbian, serbo-croatian, srpski, srpskog, srpskom] }
     - { code: ja, names: [japanese] }
     - { code: zh, names: [chinese, mandarin] }
   required-before: [fluent, fluency in, native, proficient, proficiency in, excellent, very good, good command of, strong, advanced, business, working knowledge of, knowledge of, speak, speaking, speaker, c1, c2, b2]
@@ -417,4 +425,6 @@ written-in:
     - { code: ru, words: [и, в, на, с, по, для, не, что, мы, вы, от, к, из, о, это, как, а, или, у, будет, будете, наш, наша, наши, нашей, наших, вас, ваш, ваши, работы, работа, опыт, опыта, задачи, требования, команда, команды, команде, также, который, которые, если, только, при, до, предлагаем, ищем, знание, условия, разработки] }
     - { code: uk, words: [і, та, в, у, на, з, із, для, не, що, ми, ви, від, до, як, або, це, буде, наш, наша, наші, роботи, досвід, вимоги, команда, команди, також, який, які, якщо, пропонуємо, шукаємо, знання, умови] }
     - { code: bg, words: [и, в, на, с, за, да, се, от, че, ще, или, като, по, не, са, е, към, при, нашия, нашата, екип, опит, работа, предлагаме, търсим, изисквания, условия] }
-    - { code: sr, words: [и, у, на, са, за, да, се, од, је, су, или, као, по, не, ће, кроз, наш, наша, тим, искуство, рад, нудимо, тражимо, захтеви] }
+    # Serbian in both its scripts. The Latin words leave out what English writes too (a, to, do, o), and what Czech,
+    # Slovak and Polish list (i, je, se, na, po, od): shared, they took the lead from 24 Czech and Slovak texts.
+    - { code: sr, words: [и, у, на, са, за, да, се, од, је, су, или, као, по, не, ће, кроз, наш, наша, тим, искуство, рад, нудимо, тражимо, захтеви, u, za, da, ili, kao, ne, kroz, nasa, nase, nasem, tim, timu, timom, iskustvo, iskustva, iskustvom, rad, rada, radu, nudimo, trazimo, zahtevi, uslovi, koji, koja, koje, kojoj, kojima, biti, smo, ste, vas, vase, vasa, vasi, sto, kako, posla, posao, znanje, poznavanje, jezika, kompanija, kompanije, kompaniji, ukoliko, takodje, sve, svoje, gde, kada, uz, bez, putem, iz, ali, jer, samo, mozes, mozete, bices, bicete, oblasti, razvoja, pozicija, poziciju, prijava, godina, godine] }

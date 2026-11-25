@@ -510,6 +510,35 @@ class InterpreterTest {
     }
 
     @Test
+    void readsSerbianInItsLatinScriptAndARequirementOfItInEnglish() {
+        String serbian = String.join(
+                " ",
+                "Tražimo iskusnog Java programera koji će se pridružiti našem timu u Beogradu. Kao deo tima radićeš",
+                "na razvoju sistema za plaćanja, a ukoliko imaš iskustva sa Spring Boot i Kafka tehnologijama, to je",
+                "velika prednost. Nudimo rad od kuće, fleksibilno radno vreme i mogućnost napredovanja kroz rad na",
+                "zanimljivim projektima. Ako želiš da budeš deo naše kompanije, pošalji prijavu sa svojim CV-jem.");
+        String english = "We are looking for a senior Java engineer to join our payments team. You will build services"
+                + " with Java and Spring Boot and work with colleagues across Europe. Fluent Serbian is required, as"
+                + " the team and its customers speak it every day.";
+
+        assertThat(read("Java programer", serbian).values(Attribute.LANGUAGE_REQUIREMENT))
+                .containsExactly("sr");
+        assertThat(read("Senior Java Engineer", english).values(Attribute.LANGUAGE_REQUIREMENT))
+                .contains("sr");
+    }
+
+    @Test
+    void readsARemotePostingPlacedInSerbiaAsOpenToSerbia() {
+        Interpretation remote = read("Fullstack Developer", "", List.of("Remote (Serbia)"), Map.of());
+
+        assertThat(remote.effective(Attribute.WORK_ARRANGEMENT)).isEqualTo("remote");
+        assertThat(remote.values(Attribute.REMOTE_SCOPE)).containsExactly("RS");
+        assertThat(read("Java Developer", "", List.of("Kragujevac, Srbija"), Map.of())
+                        .values(Attribute.CITY))
+                .containsExactly("kragujevac");
+    }
+
+    @Test
     void readsTheLanguageAPostingIsWrittenIn() {
         String czech = String.join(
                 " ",
