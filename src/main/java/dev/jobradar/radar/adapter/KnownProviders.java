@@ -49,10 +49,13 @@ class KnownProviders implements Providers {
             Map.entry("oracle-recruiting", feed(true)),
             Map.entry("himalayas", feed(true)),
             Map.entry("peviitor", feed(true)),
+            Map.entry("joberty", feed(true)),
             // The latest hundred postings or so, not the board.
             Map.entry("remoteok", feed(false)),
             // Server-rendered listing pages with a data attribute on every card.
             Map.entry("luxoft", new Entry(ExtractionKind.EMBEDDED_JSON, true)),
+            // Server-rendered listing pages of a search that states its total, posting pages with schema.org.
+            Map.entry("helloworld", new Entry(ExtractionKind.CSS, true)),
             // A sitemap whose posting pages carry labelled pairs instead of schema.org (ADR-0021).
             Map.entry("labelled-pairs", new Entry(ExtractionKind.SITEMAP, true)));
 

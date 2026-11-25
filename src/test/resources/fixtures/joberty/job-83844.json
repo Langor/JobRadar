@@ -1,0 +1,33 @@
+{
+ "saved": false,
+ "applied": false,
+ "text": "<p>We are Team Possible!</p>\r\n<p>We are Team possible &ndash; the people behind Proximus, Proximus NXT, Proximus Ada, and more. Nice to see you here!</p>\r\n<p>United by a shared purpose, we&rsquo;re building a smarter, trustful and more connected world.</p>\r\n<p>That means embracing technology and celebrating change. We think possible and then make it possible. And of course, we love what we do.</p>\r\n<p>Sounds like your kind of place?</p>\r\n<p>Summary</p>\r\n<p>For our parent company, Proximus Group, an international telecommunication company, we are looking for a proactive individual to fill in the following position: <strong>Medior Full Stack Developer,</strong> who will be working on developing and maintaining our new web shop application.&nbsp;</p>\r\n<p>Your Job</p>\r\n<ul>\r\n<li>You support the design and development of high-quality backend applications, following best practices to ensure high availability, scalability, and resilience.&nbsp;</li>\r\n<li>You develop and maintain high-quality, well-documented RESTful APIs using Node.js and NestJS.&nbsp;</li>\r\n<li>You write unit and integration tests and develop automation tools for daily tasks.&nbsp;</li>\r\n<li>You work closely with frontend developers to design and develop functional and performant APIs.&nbsp;</li>\r\n<li>You collaborate with cross-functional teams to identify and prioritize product features.&nbsp;</li>\r\n<li>You troubleshoot and debug applications to ensure high uptime and good performance.&nbsp;</li>\r\n<li>You challenge ideas and opinions to avoid pitfalls and unnecessarily complex or inefficient solutions.&nbsp;</li>\r\n<li>You create and maintain technical documentation for code changes and updates.&nbsp;</li>\r\n<li>You stay up to date with emerging trends and technologies and suggest new approaches to improve efficiency and productivity.&nbsp;</li>\r\n<li>You participate in code reviews to maintain code quality and identify opportunities for improvement.&nbsp;</li>\r\n<li>You participate in and contribute to the integration testing of developed features.&nbsp;</li>\r\n</ul>\r\n<p>Your Profile</p>\r\n<ul>\r\n<li>You have a Bachelor&rsquo;s degree in Computer Science, Software Engineering, or a related field.&nbsp;</li>\r\n<li>You have 2 to 5 years of professional experience in backend development using Node.js / Next.js (experience with Java is considered a plus), as well as frontend web development.&nbsp;</li>\r\n<li>You have 2 to 3+ years of experience working with SQL and non-SQL databases such as MySQL, Oracle, and Couchbase, and with web development using Angular.&nbsp;</li>\r\n<li>You have experience building performant RESTful APIs using JavaScript and/or TypeScript (experience with GraphQL is considered a plus).&nbsp;</li>\r\n<li>You have experience with building and maintaining Java &micro;services (considered a plus).&nbsp;</li>\r\n<li>You have experience using, building, and maintaining a standalone component library (considered a plus).&nbsp;</li>\r\n<li>You are able to create effective documentation and write unit, integration, and API tests.&nbsp;</li>\r\n<li>You possess strong problem-solving skills and are able to work both independently and collaboratively.&nbsp;</li>\r\n<li>You are a team player with excellent interpersonal, written, and verbal communication skills.&nbsp;</li>\r\n<li>You are fluent in English (mandatory).</li>\r\n</ul>\r\n<p>This is what to expect</p>\r\n<ul>\r\n<li>Drive positive change with confidence, turning bold ideas into solutions to remain at the forefront of technology.</li>\r\n<li>Keep on learning, evolving, and building your career in a digital space that truly supports your growth journey.</li>\r\n<li>Real connections power real progress. Collaboration is how you will transform challenges into new opportunities.</li>\r\n<li>Be welcomed for exactly who you are. Your unique perspective and identity will strengthen our team.</li>\r\n<li>Design your balance with work options and a culture that lets you excel in your role and enjoy life outside of work.</li>\r\n<li>Enjoy an attractive salary package including bonus, medical coverage, family-friendly perks, meal allowance, fitpass and other cool benefits designed to support you every step of the way.</li>\r\n</ul>\r\n<p>About Us</p>\r\n<p>Proximus Group is a Belgian telecom and digital services company active in the Benelux and internationally.</p>\r\n<p>In Belgium, Proximus is the country&rsquo;s leading telecommunications provider, offering mobile, internet, TV, IT, cloud, cybersecurity, and digital solutions to residential customers, businesses, and public organizations.</p>\r\n<p>Its international arm, Proximus Global, delivers worldwide digital communications and identity services, including voice, messaging, connectivity, IoT, verification, and fraud protection.</p>\r\n<p>With a growing presence in Belgrade,&nbsp;we established our office in 2023 and have since expanded to over 130 employees.</p>",
+ "domains": [
+  "Fullstack"
+ ],
+ "industry": "Telecommunications",
+ "technologies": [
+  "Angular",
+  "Node.js",
+  "RESTFull",
+  "NestJS",
+  "Next.js",
+  "Java"
+ ],
+ "seniority": "Intermediate",
+ "applyUrl": "https://proximus.csod.com/ux/ats/careersite/13/requisition/20036/application?c=proximus&jobboardid=0#1",
+ "id": 83844,
+ "type": "PAID",
+ "expirationDate": 1797202800000,
+ "companyId": 20992,
+ "companyName": "Proximus",
+ "logo": "",
+ "cities": [
+  "Remote (Serbia)"
+ ],
+ "website": "https://www.proximus.com/",
+ "companyRate": 4.0,
+ "logoFileType": "image/jpeg",
+ "jobTitle": "Fullstack Developer",
+ "companyUrlName": "proximus"
+}

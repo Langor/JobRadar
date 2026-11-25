@@ -45,8 +45,9 @@ public final class JobPostingMarkup {
 
     // That board's markup holds the text with its tags taken out and nothing put in their place: the last word of a
     // list item runs into the first of the next, and neither is a word any more. Its pages hold the same text whole in
-    // this element, which is read in the markup's place.
-    private static final String TEXT_OF_THE_PAGE = "#anunt-content";
+    // this element, which is read in the markup's place. Another board's markup holds one sentence of its own instead
+    // of the text, which its pages hold whole in the second element (ADR-0024 addendum of 2026-11-25).
+    private static final String TEXT_OF_THE_PAGE = "#anunt-content, #fastedit_html_oglas";
 
     private JobPostingMarkup() {}
 

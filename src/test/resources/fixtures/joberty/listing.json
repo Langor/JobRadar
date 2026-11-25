@@ -1,0 +1,68 @@
+{
+ "totalPage": 1,
+ "totalElements": 3,
+ "items": [
+  {
+   "id": 83844,
+   "type": "PAID",
+   "domains": [
+    "Fullstack"
+   ],
+   "expirationDate": 1797202800000,
+   "companyId": 20992,
+   "companyName": "Proximus",
+   "logo": "",
+   "technologies": [
+    "Angular",
+    "Node.js",
+    "RESTFull",
+    "NestJS",
+    "Next.js",
+    "Java"
+   ],
+   "seniority": "Intermediate",
+   "cities": [
+    "Remote (Serbia)"
+   ],
+   "website": "https://www.proximus.com/",
+   "companyRate": 4.0,
+   "logoFileType": "image/jpeg",
+   "jobTitle": "Fullstack Developer",
+   "companyUrlName": "proximus"
+  },
+  {
+   "id": 83852,
+   "type": "FREE",
+   "domains": [],
+   "expirationDate": 1797462000000,
+   "companyId": 829,
+   "companyName": "Clarivate",
+   "logo": "",
+   "technologies": [],
+   "cities": [
+    "Belgrade (Serbia)"
+   ],
+   "website": "www.clarivate.com",
+   "companyRate": 4.1,
+   "jobTitle": "Senior Software Engineer (Java)",
+   "companyUrlName": "clarivate"
+  },
+  {
+   "id": 83654,
+   "type": "FREE",
+   "domains": [],
+   "expirationDate": 1796338800000,
+   "companyId": 7710,
+   "companyName": "Lenovo",
+   "logo": "",
+   "technologies": [],
+   "cities": [
+    "Bucharest (Romania)"
+   ],
+   "website": "www.lenovo.com",
+   "companyRate": 4.3,
+   "jobTitle": "AI Development Lead / Lead AI Platform Engineer",
+   "companyUrlName": "lenovo"
+  }
+ ]
+}

@@ -33,7 +33,9 @@ final class Vocabulary {
             "amazon ?jobs",
             "oracle ?recruiting",
             "himalayas",
-            "peviitor");
+            "peviitor",
+            "joberty",
+            "hello ?world");
 
     static final Vocabulary DOMAIN_WORDS = new Vocabulary("vacanc(?:y|ies)", "compan(?:y|ies)", "skills?");
 
