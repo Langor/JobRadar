@@ -260,6 +260,24 @@ addendum of 2026-10-19).
 of many employers are sources like any other, and duplicates wait for cross-source linking. The measurements above
 stay as the evidence for which boards to read first; the verdicts in the table say what each one still needs.
 
+## Serbia, 25 November 2026
+
+A third sweep, for remote work based in Serbia (ADR-0024 addendum of 2026-11-25). Same method; about sixty requests
+to twelve hosts, three seconds apart.
+
+| Source | robots | Listing | Postings | Verdict |
+|---|---|---|---|---|
+| **Joberty** (`backend.joberty.com/api/v1/jobs`) | www.joberty.com allows everything; the API host's robots.txt redirects to a sign-in page, HTML with no rules | The JSON its single-page site calls: `?pageSize=100&page=N` from 0, `totalElements`; `/api/v1/jobs/{id}` holds the text, technologies, seniority and the employer's `applyUrl`. Base64 logos make a page of a hundred about 650 KB. No publication date, only `expirationDate` | 264: Serbia 55 (22 "Remote (Serbia)"), Romania 69 (11 remote), Croatia 36, North Macedonia 23, Slovenia 4; almost all in English | Connected, whole board, own adapter |
+| **HelloWorld** (helloworld.rs, Infostud group) | Allows `/oglasi-za-posao` | Server-rendered search, `?workplace[]=remote`, thirty cards a page at `/oglasi-za-posao/stranica/{offset}`, the total in the heading ("116 oglasa"). Posting pages carry JSON-LD with `jobLocationType` TELECOMMUTE and a one-sentence description of the board's own; the text is in `#fastedit_html_oglas`. A remote card's place is "Inostranstvo" (abroad) or "Rad od kuće" / "Remote" (the Serbian market). The job sitemap stopped at 23 October 2025 | 116 remote | Connected, remote search, own adapter |
+| Luxoft, `country[]=Serbia` | as for Romania | as for Romania | 23, about twenty "Remote Serbia", two Java lead roles | Connected |
+| Himalayas, `q=java&country=Serbia` | as for Romania | first page only | 173, most open to Europe and so duplicating the Romanian search; a few open to Serbia alone | Connected |
+| Endava, SmartRecruiters `keyword=Serbia` | as for Romania | as for Romania | 5 | Connected |
+| Libertex Group, Workable `libertexgroup` | as any Workable board | whole board | 23, remote roles open to Serbia among other countries | Connected |
+| Infostud (`poslovi.infostud.com/remote`) | Allows the search pages; closes `/?*` and `/search/*` | Next.js pages; a job sitemap of 2663 pages of every trade, each with that day's `lastmod` | 30 a page, mostly sales and support | Not connected: its technology postings are HelloWorld's |
+| Startit (startit.rs) | Allows | The declared sitemap lists four landing pages | — | Listing not located |
+| JetBrains | Allows `/careers/` | Client-rendered, no endpoint in the page | — | Not located; its remote roles in Serbia reach Joberty |
+| HOOLOOVOO, Modirum Platforms | Workable, Teamtailor | — | one open application; Microsoft stack only | Not connected |
+
 ## Corrections to the target list
 
 | Entry | Problem | Correction |

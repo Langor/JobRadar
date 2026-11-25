@@ -334,6 +334,14 @@ Worth knowing before the first change:
   decision of 2026-11-16): "Senior SAP CAP Java Developer" is a backend role on the JVM, not `other` by "SAP". Only a
   language family counts, never a frontend stack alone or the stack `other`, and the other families keep their
   place: a "Data Engineer (Java)" is data.
+- **Two Serbian boards are read whole** (ADR-0024 addendum of 2026-11-25): Joberty through the JSON its own site calls,
+  which states no publication date — its vacancies are dated by the run that first listed them, derived in the report
+  from `Providers.Traits.datedByFirstReading` and never stored, a stated date in the group winning (ADR-0016 addendum
+  of the same day) — and HelloWorld's remote search, whose posting text is in `#fastedit_html_oglas`. A
+  HelloWorld remote card placed "Inostranstvo" is open to anyone, any other to Serbia. The remote intent is open to
+  Serbia too, with two points for a vacancy placed in Serbia (a profile term's `country`, not `remote-scope`, which a
+  posting open to all of Europe lists Serbia in) — never by its board.
+  "Hello world" is a provider name to `SourceVocabularyTest`, so it stays out of `src/main` beyond `radar.adapter`.
 - Reading an archived body outside the application: the database container has `zstd`; decompress with the host's
   dictionary (`harvest.snapshot_dictionary`) through `docker exec`. The machine's Python has no zstd module.
 - A test must not assert that a committed rule file is *newly* registered: a test that fetches cannot roll back and
