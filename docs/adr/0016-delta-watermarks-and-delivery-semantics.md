@@ -166,3 +166,36 @@ and 164 to look at to 90 and 48, the remote one from 30 and 106 to 48 and 52; no
 out of "needs a look", 35 and 18 are matches, 29 and 9 are listed without a date (copies whose only unknown was their
 level), and the rest is excluded by a role or stack now read — civil and security engineers, Python and Go roles — or
 placed out of the remote intent by the reach its description states.
+
+## Addendum, 2026-11-25: a board that states no dates is dated by its first listing
+
+Joberty, connected the same day (ADR-0024 addendum of 2026-11-25), states when a posting expires and never when it was
+published. Under rule 4 every one of its vacancies went to "Publication date unknown", which no digest delivers: in run
+41 the best finds of the remote intent among them — a remote Senior Java Developer at 29 points, a Java architect
+placed in Serbia at 27. The owner decided that such a board's postings are dated by the run that first listed them,
+the ones already stored included.
+
+Decided:
+
+- **A trait of how a listing is read, `Providers.Traits.datedByFirstReading`**, declared by the adapters'
+  catalogue for a listing that never states a date and is read whole every run, which only Joberty is. Such a
+  listing shows a new posting in the first run after it appears, so the run is its publication date to within the
+  interval between runs.
+- **The date is derived when the report reads, never stored.** `ReportData` gives each posting its board's trait,
+  and `VacancyGroups` dates a vacancy by the earliest first listing of such a posting only when no posting of its
+  group states a date: a stated date always wins. Nothing is written to `posting_content`, so the postings stored
+  before the decision are dated alike, a rebuild gives the same dates, and the date never travels into a version
+  as a stated one.
+- **It counts as published for the report and the digest** — freshness, the matches, a subscription's maximum
+  age — and is shown as "First listed …, the board states no date". The search index keeps it apart: it places the
+  vacancy by the day it was first seen, as it places one with no date, and marks it estimated, so the market's flow
+  counts it as undated (ADR-0017).
+
+Rejected:
+
+- **An estimated date written by the adapter**: an adapter reads one attempt, not when a posting was first listed,
+  and a date an adapter gives is a stated one (rule 4).
+- **Writing `published_at` with provenance `estimated` at insert and backfilling the stored rows**: a second source
+  of truth for what the first observation already holds, and a migration naming one provider's rows.
+- **Dating by `expirationDate` less a posting's lifetime**: the lifetime is the employer's choice of a paid plan and
+  is not stated.

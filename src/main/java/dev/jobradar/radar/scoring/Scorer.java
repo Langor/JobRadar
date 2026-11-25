@@ -126,6 +126,11 @@ public class Scorer {
                     ? Optional.of(Map.of("city", term.city()))
                     : Optional.empty();
         }
+        if (term.country() != null) {
+            return interpretation.values(Attribute.COUNTRY).contains(term.country())
+                    ? Optional.of(Map.of("country", term.country()))
+                    : Optional.empty();
+        }
         if (term.remoteScope() != null) {
             return interpretation.values(Attribute.REMOTE_SCOPE).contains(term.remoteScope())
                     ? Optional.of(Map.of("remote scope", term.remoteScope()))

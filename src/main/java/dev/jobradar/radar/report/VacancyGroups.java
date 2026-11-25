@@ -53,11 +53,23 @@ final class VacancyGroups {
             boolean complete,
             int described,
             boolean active,
-            String source) {
+            String source,
+            boolean datedByFirstReading) {
 
         Member {
             Objects.requireNonNull(posting, "posting");
             Objects.requireNonNull(source, "source");
+        }
+
+        Member(
+                Vacancy posting,
+                long group,
+                boolean ofCompany,
+                boolean complete,
+                int described,
+                boolean active,
+                String source) {
+            this(posting, group, ofCompany, complete, described, active, source, false);
         }
     }
 
@@ -74,7 +86,8 @@ final class VacancyGroups {
         ordered.sort(LEADING);
         Member lead = ordered.getFirst();
         Vacancy leading = lead.posting();
-        if (ordered.size() == 1) {
+        if (ordered.size() == 1
+                && !(lead.datedByFirstReading() && leading.published().isEmpty())) {
             return leading;
         }
         // A copy on a listing that is never evidence of absence follows the postings whose listings are.
@@ -101,11 +114,18 @@ final class VacancyGroups {
         // The employer's date wins (ADR-0024 point 5). Without one, a copy's date counts unless it is later than the
         // vacancy was first seen: then it is the day a board indexed it, and a board that stamps each page with the
         // day it serves it would make an old vacancy look new.
-        Optional<Instant> published = earliest(
+        Optional<Instant> stated = earliest(
                         ordered.stream().filter(Member::ofCompany).toList())
                 .or(() -> earliest(ordered)
                         .filter(date ->
                                 !date.isAfter(first.posting().firstSeen().plus(READ_SLACK))));
+        // A date any posting states wins over the run that first listed one on a board that states none (ADR-0016
+        // addendum of 2026-11-25).
+        Optional<Instant> firstListed = ordered.stream()
+                .filter(Member::datedByFirstReading)
+                .map(member -> member.posting().firstSeen())
+                .min(Comparator.naturalOrder());
+        Optional<Instant> published = stated.or(() -> firstListed);
         RunId firstRun = ordered.stream()
                 .map(member -> member.posting().firstSeenRun())
                 .min(Comparator.comparingLong(RunId::value))
@@ -163,7 +183,8 @@ final class VacancyGroups {
                         .values()
                         .stream()
                         .toList(),
-                filledFrom);
+                filledFrom,
+                stated.isEmpty() && firstListed.isPresent());
     }
 
     private static Optional<Instant> earliest(List<Member> members) {

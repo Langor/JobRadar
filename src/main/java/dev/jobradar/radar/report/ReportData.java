@@ -1,6 +1,8 @@
 package dev.jobradar.radar.report;
 
 import dev.jobradar.harvest.run.RunId;
+import dev.jobradar.radar.company.ExtractionKind;
+import dev.jobradar.radar.company.Providers;
 import dev.jobradar.radar.interpretation.RuleSetVersionId;
 import dev.jobradar.radar.posting.PostingId;
 import java.time.OffsetDateTime;
@@ -9,6 +11,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -30,10 +33,12 @@ class ReportData {
 
     private final JdbcClient jdbc;
     private final ObjectReader evidence;
+    private final Providers providers;
 
-    ReportData(JdbcClient jdbc, JsonMapper json) {
+    ReportData(JdbcClient jdbc, JsonMapper json, Providers providers) {
         this.jdbc = jdbc;
         this.evidence = json.readerFor(EVIDENCE);
+        this.providers = providers;
     }
 
     /**
@@ -78,7 +83,8 @@ class ReportData {
                 SELECT p.id AS posting_id, p.vacancy_group_id, p.presence_state, l.id AS content_id, l.title, l.url,
                        l.city_raw, e.published_at, coalesce(length(l.description), 0) AS described,
                        coalesce(co.display_name, named.display_name, l.employer_name) AS employer,
-                       b.company_id IS NOT NULL AS of_company, b.declares_complete, s.key AS board, s.host,
+                       b.company_id IS NOT NULL AS of_company, b.declares_complete, b.extraction_kind, b.provider,
+                       s.key AS board, s.host,
                        r.started_at AS first_seen, p.first_observed_run_id, p.last_confirmed_at, p.gone_at
                 FROM radar.posting p
                 JOIN shown g ON g.vacancy_group_id = p.vacancy_group_id
@@ -131,7 +137,8 @@ class ReportData {
                             row.getBoolean("declares_complete"),
                             row.getInt("described"),
                             row.getString("presence_state").equals("active"),
-                            source(row.getString("host")));
+                            source(row.getString("host")),
+                            datedByFirstReading(row.getString("extraction_kind"), row.getString("provider")));
                 })
                 .list();
     }
@@ -139,6 +146,15 @@ class ReportData {
     /** Every vacancy there is, gone ones too, assembled by the same rules as the report's: what the index holds. */
     List<Vacancy> everyVacancy(RuleSetVersionId dictionary, RuleSetVersionId attributes) {
         return VacancyGroups.assemble(members(dictionary, attributes, Long.MAX_VALUE, true));
+    }
+
+    // Whether a board's postings that state no date are dated by the run that first listed them: a trait of how its
+    // listing is read, which the adapters know (ADR-0016 addendum of 2026-11-25).
+    private boolean datedByFirstReading(String kind, String provider) {
+        return providers
+                .traits(ExtractionKind.valueOf(kind.toUpperCase(Locale.ROOT)), provider)
+                .map(Providers.Traits::datedByFirstReading)
+                .orElse(false);
     }
 
     // A host as the report names a source: example.org, not www.example.org or api.example.org.

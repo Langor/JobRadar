@@ -26,6 +26,8 @@ import java.util.Optional;
  * @param postings every posting of the group, the leading one first
  * @param alsoOn the group's other postings, where they are listed
  * @param filledFrom attributes the leading posting left unknown and another posting of the group stated, with where
+ * @param publishedOnFirstReading whether the publication date is the run that first listed the vacancy on a board that
+ *     states no dates and is read whole, no posting of the group stating one (ADR-0016 addendum of 2026-11-25)
  */
 record Vacancy(
         PostingId posting,
@@ -46,7 +48,8 @@ record Vacancy(
         List<Change> changes,
         List<PostingId> postings,
         List<Elsewhere> alsoOn,
-        Map<String, String> filledFrom) {
+        Map<String, String> filledFrom,
+        boolean publishedOnFirstReading) {
 
     Vacancy {
         Objects.requireNonNull(posting, "posting");
@@ -101,7 +104,8 @@ record Vacancy(
                 changes,
                 List.of(posting),
                 List.of(),
-                Map.of());
+                Map.of(),
+                false);
     }
 
     /**

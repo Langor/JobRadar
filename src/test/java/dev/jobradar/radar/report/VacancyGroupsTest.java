@@ -102,6 +102,29 @@ class VacancyGroupsTest {
     }
 
     @Test
+    void datesAVacancyByItsFirstListingOnABoardThatStatesNoDatesUnlessAPostingStatesOne() {
+        // A board that states no dates and is read whole, first listing the vacancy three days ago.
+        Vacancy listed = alone(1, Optional.empty(), NOW.minus(Duration.ofDays(3)), 4);
+        Vacancy copy = alone(2, Optional.of(NOW.minus(Duration.ofDays(6))), NOW.minus(Duration.ofDays(2)), 5);
+
+        Vacancy alone = VacancyGroups.vacancy(
+                List.of(new VacancyGroups.Member(listed, 9, false, true, 500, true, "joberty.com", true)));
+        Vacancy withACopy = VacancyGroups.vacancy(List.of(
+                new VacancyGroups.Member(listed, 9, false, true, 500, true, "joberty.com", true),
+                new VacancyGroups.Member(copy, 9, false, false, 300, true, "himalayas.app")));
+
+        assertThat(alone.published()).contains(NOW.minus(Duration.ofDays(3)));
+        assertThat(alone.publishedOnFirstReading()).isTrue();
+        assertThat(withACopy.published()).as("a date a posting states wins").contains(NOW.minus(Duration.ofDays(6)));
+        assertThat(withACopy.publishedOnFirstReading()).isFalse();
+        // On any other board a posting that states no date stays undated.
+        assertThat(VacancyGroups.vacancy(
+                                List.of(new VacancyGroups.Member(listed, 9, false, true, 500, true, "example.org")))
+                        .published())
+                .isEmpty();
+    }
+
+    @Test
     void goesWhenTheEmployersPostingGoesWhateverACopyStillShows() {
         Vacancy own = gone(alone(1, Optional.empty(), NOW.minus(Duration.ofDays(9)), 1), NOW.minus(Duration.ofDays(1)));
         Vacancy copy = alone(2, Optional.empty(), NOW.minus(Duration.ofDays(9)), 1);

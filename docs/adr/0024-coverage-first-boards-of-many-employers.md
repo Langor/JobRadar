@@ -112,3 +112,44 @@ Rejected:
 - **Asking for later pages any other way**: whatever the parameter is called, robots.txt says what may be asked, and a
   path around it is a bypass (invariant 13).
 - **An API key**: it raises the rate limit, not what robots.txt allows, and creating one is the owner's account.
+
+## Addendum, 2026-11-25: Serbian boards, and remote work based in Serbia
+
+The owner asked for remote vacancies based in Serbia, written in English or Russian and not asking for Serbian, in the
+remote intent's list with a small lead in the score: first of all a Serbian employer's remote role that a B2B
+contractor may take from abroad. The sources found are in `source-research.md` under *Serbia, 25 November 2026*.
+
+Decided:
+
+- **Two Serbian boards of technology postings are read whole by adapters of their own.** Joberty
+  (`radar.adapter.joberty`) through the JSON its single-page site calls: the whole board — Serbia, Romania, Croatia, North
+  Macedonia, Slovenia — in pages of a hundred with a total, each posting's text from its detail. It states no
+  publication date; its vacancies are dated by the run that first listed them (ADR-0016 addendum of 2026-11-25). HelloWorld
+  (`radar.adapter.helloworld`) through its remote search: server-rendered pages of thirty cards under a heading that
+  states the total, and posting pages whose JSON-LD holds one sentence of the board's own where the text should be; the
+  text is in `#fastedit_html_oglas`, which `JobPostingMarkup` reads in the markup's place as it reads `#anunt-content`.
+  Boards already connected are read for Serbia too: Luxoft, Endava's SmartRecruiters company, Himalayas' Java search,
+  and Libertex Group's Workable board.
+- **A HelloWorld remote card says where the posting may be taken from.** "Inostranstvo", abroad, is an employer
+  outside Serbia hiring through the board: open to anyone, as Himalayas' posting that names no country is, unless the
+  posting's own words narrow it. Any other remote card is the Serbian market's: open to Serbia, and placed there. The
+  owner counts both as matches.
+- **The remote intent is open to Serbia as well as Romania** (`remote-open-to: [RO, RS]`), and its profile adds two
+  points for a vacancy placed in Serbia, a new condition of a profile's term (`country: RS`). Placed, not open to: run
+  41 gave the lead by `remote-scope: RS` to postings open to all of Europe, Serbia one of fifty countries in their list,
+  which are not based there. Never by the board it came from: a score is a function of content and rules (invariant
+  6). Whether a Serbian employer takes a contractor from abroad is rarely written; such vacancies are matches, and the
+  B2B bonus the profile already has ranks the ones that say B2B higher.
+- **Serbian is a language the rules know by name and in its Latin script** (`attributes.yml`): a stated requirement of
+  Serbian, or a text written in it, leaves the vacancy out of an intent that works in English and Russian. The Latin
+  words leave out what English, Czech, Slovak and Polish also list; with them, 24 Czech and Slovak texts of the archive
+  lost their language. Over the archive's 16,694 descriptions the change reads 40 Serbian and Bosnian texts as Serbian
+  that were in no language, and five Croatian ones that were read as English as in no language; no other text moves.
+
+Rejected:
+
+- **A bonus by the countries a remote posting is open to** (`remote-scope: RS`), tried first: see above.
+- **A bonus by source**, which is what "vacancies from these sources" says literally: the same vacancy found on an
+  employer's board would score differently, and invariant 6 forbids it.
+- **Infostud's remote search**: mostly sales and support, and its technology postings are HelloWorld's, a board of the
+  same group. **HelloWorld's sitemap**: it stopped in October 2025.

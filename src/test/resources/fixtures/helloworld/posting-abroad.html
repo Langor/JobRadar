@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sr"><head><meta charset="utf-8"><title>Software Engineer - Interfaces Backend | Supabase |  | HelloWorld.rs</title>
+<script type="application/ld+json">
+                {
+    "@context": "http:\/\/schema.org\/",
+    "@type": "JobPosting",
+    "title": "Software Engineer - Interfaces Backend",
+    "description": "Kompanija Supabase raspisuje oglas za poziciju Software Engineer - Interfaces Backend.",
+    "url": "https:\/\/helloworld.rs\/posao\/Software-Engineer-Interfaces-Backend\/Supabase\/768508",
+    "datePosted": "2026-11-24",
+    "validThrough": "2026-12-10T00:00:00",
+    "employmentType": "",
+    "hiringOrganization": {
+        "@type": "Organization",
+        "name": "Supabase",
+        "sameAs": ""
+    },
+    "totalJobOpenings": 1,
+    "workHours": "",
+    "qualifications": {
+        "@type": "EducationalOccupationalCredential",
+        "educationalLevel": "Visoka \u0161kola ili Bachelor \/ Vi\u0161a"
+    },
+    "jobLocationType": "TELECOMMUTE"
+}
+            </script>
+</head><body>
+<div id="fastedit_html_oglas" class="print:bg-transparent print:text-black print:border-none  prose   p-4 md:p-8  __job-text-body ogl__text ">
+                <h3>About Supabase</h3>
+<p>Supabase is the Postgres development platform, built by developers for developers. We provide a complete backend solution including Database, Auth, Storage, Edge Functions, Realtime, and Vector Search. All services are deeply integrated and designed for growth.</p>
+<h3>About the Role</h3>
+<p>We&rsquo;re looking for a <strong>Software Engineer</strong> to join Supabase&rsquo;s <strong>Interfaces group</strong> and help run the backend services behind our developer tools, starting with <strong>postgres-meta</strong>: the open-source service that runs SQL against customers&rsquo; Postgres databases on behalf of our dashboard, our MCP server, AI agents, and other platform tools. You&rsquo;ll work closely with the engineers who build those tools, and with our Platform and SRE teams.</p>
+<p>AI agents are the fastest-growing source of postgres-meta&rsquo;s traffic, and it sits on the path between developers and their data, so when it struggles, people can&rsquo;t reach their databases from the dashboard or their agents. The team&rsquo;s first priority is making it reliable, observable, and fair between tenants at agent scale, and helping redesign it for that scale without breaking the tools that depend on it. Depending on your experience, you&rsquo;ll own major parts of that work or lead it. Alongside it, the team builds the backend services that give every branch of a project the configuration and secrets it needs.</p>
+<p>We want to be upfront: this role carries real operational load. Our on-call process and rotation are new and need a lot of maturing, and you&rsquo;ll help build them into something sustainable from your first weeks. You&rsquo;ll be on call for services on the critical path, and incidents come before planned work. Platform teams run the infrastructure underneath; you&rsquo;ll own the services themselves, from their code to how they behave in production. It&rsquo;s ideal for someone who enjoys that kind of ownership, thrives in async, fast-paced environments, and stays calm when the root cause turns out to be in someone else&rsquo;s system.</p>
+<h3>What You&rsquo;ll Be Responsible For</h3>
+<h3>In this role, you&rsquo;ll</h3>
+<ul>
+<li>Help mature the team&rsquo;s on-call from your first weeks: grow the rotation to cover every service the team runs, write runbooks, and agree when to declare an incident. Then build it, with our embedded SRE, into a sustainable follow-the-sun rotation as the team grows.</li>
+<li>Set SLOs with the teams that call the service, and build the observability to hold them: metrics per tenant and per caller, alerts that catch failures wherever they start, and logs you can search across regions.</li>
+<li>Make deploys routine with canary and staged rollouts, so dependency and security upgrades stop being risky.</li>
+<li>Redesign how the service works with Postgres at scale: reusing connections, limiting or streaming large results, and isolating and rate-limiting tenants, so no single caller, human or agent, can degrade it for everyone else.</li>
+<li>Help decide the service&rsquo;s long-term architecture with our Platform teams, then evolve it without breaking the callers that depend on it.</li>
+<li>Write down and agree the service&rsquo;s contract with its callers, including the dashboard, MCP and AI, and platform workers: how transactions, multi-statement queries, timeouts, and errors behave.</li>
+<li>Work through incidents with the networking, Kubernetes, pooler, and control-plane teams when a problem on the path to customers&rsquo; databases starts in their systems.</li>
+<li>Build backend services for code-first workflows, starting with delivering each branch&rsquo;s configuration and secrets to the services that need them.</li>
+<li>Make small changes directly in the CLI, dashboard, or docs when a capability needs them, with the owning team reviewing.</li>
+<li>Review code and designs, mentor other engineers, and grow into leading the team&rsquo;s technical direction.</li>
+</ul>
+<h3>You Might Be a Good Fit If You</h3>
+<h3>Must have</h3>
+<ul>
+<li>Have 5+ years of experience as a software engineer, most of it building and running backend services in production.</li>
+<li>Have run a <strong>high-traffic, multi-tenant service</strong> in production: been on call for it, worked incidents through to resolution, and followed through on postmortems.</li>
+<li>Write strong <strong>TypeScript</strong>, and work confidently in a large <strong>Node.js</strong> backend codebase.</li>
+<li>Understand <strong>Postgres from the client side</strong>: connection management and pooling, transactions, statement timeouts and cancellation, and large result sets.</li>
+<li>Have built <strong>observability</strong> for a service you owned (metrics, tracing, logs, and alerts tied to SLOs), and used it to debug problems that span proxies, load balancers, or Kubernetes.</li>
+<li>Have kept a service healthy under load with patterns such as rate limiting, timeouts, memory limits, and graceful degradation.</li>
+<li>Have shipped changes to a live service safely, with canaries, staged rollouts, feature flags, or fast rollback.</li>
+<li>Work calmly and constructively with other teams during incidents, including when the root cause is in a system you don&rsquo;t own.</li>
+<li>Communicate clearly in writing, from design docs to postmortems, thrive in async, globally distributed teams, and make progress when the path isn&rsquo;t fully defined.</li>
+</ul>
+<p>Nice to have, roughly in order of how much they&rsquo;d help:</p>
+<ul>
+<li>Have rebuilt or migrated a live, high-traffic service without breaking its callers, using techniques such as shadow traffic, contract tests, or incremental replacement.</li>
+<li>Have led the design of reliability work, such as tenant isolation, load shedding, or a staged-deploy pipeline, or set technical direction that other engineers built on.</li>
+<li>Have built or operated a <strong>database proxy or connection pooler</strong> (such as PgBouncer, Supavisor, or pgcat), or an API gateway such as Envoy.</li>
+<li>Have secured a service that runs SQL on its callers&rsquo; behalf: handling credentials safely, and limiting how much damage any one caller can do.</li>
+<li>Multi-region <strong>AWS</strong> experience.</li>
+<li>Experience with <strong>Fastify</strong>.</li>
+<li>Production experience in a second backend language, such as <strong>Elixir</strong> or <strong>Go</strong>.</li>
+<li>Experience with a secrets manager or key management service, such as HashiCorp Vault or AWS KMS.</li>
+<li>Familiarity with Supabase, or with how AI agents use databases through tools like MCP.</li>
+</ul>
+<h3>What We Offer</h3>
+<ul>
+<li><strong>Fully Remote</strong><br>We hire globally. We believe you can do your best work from anywhere. There are no Supabase offices, but we provide a WeWork membership or co-working allowance you can use anywhere in the world.</li>
+<li><strong>ESOP</strong><br>Every team member receives ESOP (equity ownership) in the company. We want everyone to share in the upside of what we&rsquo;re building together.</li>
+<li><strong>Tech Allowance</strong><br>Use this budget to set up your ideal work environment&mdash;laptop, monitor, headphones, or whatever helps you do your best work.</li>
+<li><strong>Health Benefits</strong><br>Supabase covers 100% of health insurance for employees and 80% for dependents, wherever you are. Your wellbeing and your family&rsquo;s health are important to us.</li>
+<li><strong>Annual Off-Sites</strong><br>Once a year, the entire company gathers in a new city for a week of connection, collaboration, and fun. It&rsquo;s a highlight of our year.</li>
+<li><strong>Flexible Work</strong><br>We operate asynchronously and trust you to manage your own time. You know what needs to be done and when.</li>
+<li><strong>Professional Development</strong><br>Every team member receives an annual education allowance to spend on learning&mdash;courses, books, conferences, or anything that supports your growth.</li>
+</ul>
+<h3>About the Team</h3>
+<p>Supabase was born-remote and open-source-first. We believe our globally distributed team is our secret weapon in building tools developers love.</p>
+<ul>
+<li>~400 team members</li>
+<li>60+ countries</li>
+<li>20+ languages spoken</li>
+<li>Over $1B raised (including our $500M Series F)</li>
+<li>540,000+ community members</li>
+</ul>
+<p>We move fast, build in public, and use what we ship. If it&rsquo;s in your project, we probably use it in ours too. We believe deeply in the open-source ecosystem and strive to support&mdash;not replace&mdash;existing tools and communities.</p>
+            </div>
+</body></html>
