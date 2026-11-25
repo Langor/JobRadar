@@ -165,6 +165,8 @@ public record ScoringProfile(
      *
      * @param city a normalised city key such as {@code bucharest}
      * @param remoteScope a country a remote vacancy must be open to, as an ISO 3166 alpha-2 code
+     * @param country a country the vacancy is placed in, as an ISO 3166 alpha-2 code: where it is based, which a
+     *     remote vacancy open to a whole continent is not
      */
     public record Term(
             String key,
@@ -176,7 +178,8 @@ public record ScoringProfile(
             EmploymentType employmentType,
             WorkArrangement workArrangement,
             RoleFamily roleFamily,
-            String remoteScope) {
+            String remoteScope,
+            String country) {
 
         public Term {
             Names.requireKey("A term key", key);
@@ -189,13 +192,14 @@ public record ScoringProfile(
                             employmentType,
                             workArrangement,
                             roleFamily,
-                            remoteScope)
+                            remoteScope,
+                            country)
                     .filter(Objects::nonNull)
                     .count();
             if (conditions != 1) {
                 throw new IllegalArgumentException("Term " + key + " tests exactly one of skill, skill-category, city,"
-                        + " seniority, employment-type, work-arrangement, role-family and remote-scope; it names "
-                        + conditions);
+                        + " seniority, employment-type, work-arrangement, role-family, remote-scope and country;"
+                        + " it names " + conditions);
             }
             if (skill != null) {
                 Names.requireKey("The skill of term " + key, skill);
@@ -208,6 +212,9 @@ public record ScoringProfile(
             }
             if (remoteScope != null) {
                 Names.requireCountry(remoteScope);
+            }
+            if (country != null) {
+                Names.requireCountry(country);
             }
             Stream.of(seniority, employmentType, workArrangement, roleFamily)
                     .filter(Objects::nonNull)

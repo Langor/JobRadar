@@ -28,16 +28,45 @@ class ScorerTest {
                     Seniority.MID, List.of(RoleFamily.DEVOPS), List.of(RoleStack.PYTHON), List.of("de")),
             new ScoringProfile.CoreSkills(3, List.of("java", "spring-boot")),
             new ScoringProfile.AdjacentSkills(1, 2, List.of("kotlin", "redis", "docker", "kafka")),
-            List.of(new ScoringProfile.Term("bucharest", 4, null, null, "bucharest", null, null, null, null, null)),
+            List.of(new ScoringProfile.Term(
+                    "bucharest", 4, null, null, "bucharest", null, null, null, null, null, null)),
             List.of(
-                    new ScoringProfile.Term("legacy", 6, null, "legacy", null, null, null, null, null, null),
-                    new ScoringProfile.Term("b2b", 1, null, null, null, null, EmploymentType.B2B, null, null, null)));
+                    new ScoringProfile.Term("legacy", 6, null, "legacy", null, null, null, null, null, null, null),
+                    new ScoringProfile.Term(
+                            "b2b", 1, null, null, null, null, EmploymentType.B2B, null, null, null, null)));
 
     private final Scorer scorer = new Scorer(DICTIONARY);
 
     private static Interpretation posting(String title, String description) {
         return INTERPRETER.interpret(
                 new PostingText(title, description, List.of("Bucharest, Romania"), Optional.empty(), Map.of()));
+    }
+
+    @Test
+    void givesACountryBonusToAVacancyPlacedThereAndNotToOneOpenToItsContinent() {
+        ScoringProfile remote = new ScoringProfile(
+                "remote",
+                new ScoringProfile.Gate(List.of(RoleStack.JVM)),
+                new ScoringProfile.Exclusions(null, List.of(), List.of(), List.of()),
+                new ScoringProfile.CoreSkills(3, List.of("java")),
+                new ScoringProfile.AdjacentSkills(1, 2, List.of("kotlin")),
+                List.of(new ScoringProfile.Term("serbia", 2, null, null, null, null, null, null, null, null, "RS")),
+                List.of());
+        Interpretation inSerbia = INTERPRETER.interpret(new PostingText(
+                "Senior Java Developer", "Java.", List.of("Remote (Serbia)"), Optional.empty(), Map.of()));
+        Interpretation inEurope = INTERPRETER.interpret(new PostingText(
+                "Senior Java Developer",
+                "Java.",
+                List.of(),
+                Optional.empty(),
+                Map.of("workplace", "remote", "remote_scope", "Romania, Serbia, Spain")));
+
+        assertThat(scorer.score(remote, inSerbia).terms())
+                .extracting(Term::kind, Term::rule, Term::points)
+                .contains(tuple(Term.Kind.BONUS, "serbia", 2));
+        assertThat(scorer.score(remote, inEurope).terms())
+                .extracting(Term::rule)
+                .doesNotContain("serbia");
     }
 
     @Test

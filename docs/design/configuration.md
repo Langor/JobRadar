@@ -78,8 +78,8 @@ could not be read — blocked, or its listing not found — kept with its verdic
 
 Each profile has a gate (role stacks), exclusions (seniority below, role families, role stacks, required
 languages), core skills with points, adjacent skills with points and a cap, and bonuses and penalties. A term tests
-exactly one of `skill`, `skill-category`, `city`, `seniority`, `employment-type`, `work-arrangement`, `role-family`
-and `remote-scope`. Skills and categories must exist in the dictionary. Unknown is never named: a vacancy with an
+exactly one of `skill`, `skill-category`, `city`, `seniority`, `employment-type`, `work-arrangement`, `role-family`,
+`remote-scope` and `country`: a remote scope is where a remote vacancy may be taken from, a country where it is placed. Skills and categories must exist in the dictionary. Unknown is never named: a vacancy with an
 unknown attribute is kept and flagged (invariant 4), and status is never scored (invariant 6).
 
 ### intents.yml

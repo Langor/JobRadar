@@ -34,7 +34,7 @@ class ScoringProfileTest {
 
     @Test
     void refusesATermThatTestsTwoConditions() {
-        assertThatThrownBy(() -> new Term("mixed", 3, "kotlin", null, "bucharest", null, null, null, null, null))
+        assertThatThrownBy(() -> new Term("mixed", 3, "kotlin", null, "bucharest", null, null, null, null, null, null))
                 .hasMessageContaining("exactly one of")
                 .hasMessageContaining("it names 2");
     }
@@ -81,7 +81,7 @@ class ScoringProfileTest {
                 CORE,
                 new AdjacentSkills(1, 6, List.of("kotlin")),
                 List.of(term("kotlin-required", "kotlin", null)),
-                List.of(new Term("legacy-stack", 6, null, "legacy", null, null, null, null, null, null)));
+                List.of(new Term("legacy-stack", 6, null, "legacy", null, null, null, null, null, null, null)));
 
         assertThat(profile.problemsWith(dictionary))
                 .containsExactly(
@@ -103,6 +103,6 @@ class ScoringProfileTest {
     }
 
     private static Term term(String key, String skill, RoleFamily roleFamily) {
-        return new Term(key, 3, skill, null, null, null, null, null, roleFamily, null);
+        return new Term(key, 3, skill, null, null, null, null, null, roleFamily, null, null);
     }
 }
