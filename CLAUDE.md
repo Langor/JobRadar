@@ -171,7 +171,9 @@ Worth knowing before the first change:
 - **Archived bodies are compressed** with zstd against a dictionary of their host (ADR-0003 addendum of
   2026-10-01): `convert_from(body, 'UTF8')` in psql shows noise. Read a body through `SnapshotStore.read`, which
   also checks its hash. Bodies past the thirty-day window are gone (`pruned_at`), and a re-parse skips their
-  attempts.
+  attempts. The same bytes arriving again write the body back, and a response whose body is gone offers no
+  validators (ADR-0003 addendum of 2026-12-21): a row is shared by every page with those bytes, so it may be pruned
+  and then received again.
 - zstd-jni loads a native library: the application and Surefire run with `--enable-native-access=ALL-UNNAMED`, and
   anything else that starts the JVM needs it too.
 - **Adapters are tested without HTTP** from fixtures in `src/test/resources/fixtures/<provider>/`, exported from the

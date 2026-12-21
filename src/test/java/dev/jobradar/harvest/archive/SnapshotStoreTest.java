@@ -79,6 +79,45 @@ class SnapshotStoreTest {
         assertThat(rowsHolding(body)).isEqualTo(1);
     }
 
+    @Test
+    void storesAPrunedBodyAgainWhenTheSameBytesArriveAgain() {
+        Host site = Host.of(URI.create("https://" + UUID.randomUUID() + ".example.org/"));
+        byte[] body = ("<html>" + "<p>this position is closed</p>".repeat(500) + UUID.randomUUID() + "</html>")
+                .getBytes(UTF_8);
+        SnapshotId first = store.store(body, Optional.of("text/html"), Optional.empty(), site);
+        jdbc.sql("UPDATE harvest.snapshot SET body = NULL, pruned_at = created_at WHERE id = :id")
+                .param("id", first.value())
+                .update();
+
+        SnapshotId again = store.store(body.clone(), Optional.of("text/html"), Optional.empty(), site);
+
+        assertThat(again).isEqualTo(first);
+        assertThat(store.read(again).body()).isEqualTo(body);
+        assertThat(jdbc.sql("SELECT pruned_at IS NULL FROM harvest.snapshot WHERE id = :id")
+                        .param("id", first.value())
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+    }
+
+    @Test
+    void leavesAKeptBodyAsItIsWhenTheSameBytesArriveAgain() {
+        byte[] body = uniqueBody();
+        SnapshotId first = store.store(body, Optional.empty(), Optional.empty(), HOST);
+        String before = location(first);
+
+        store.store(body.clone(), Optional.empty(), Optional.empty(), HOST);
+
+        assertThat(location(first)).as("an update would move the row").isEqualTo(before);
+    }
+
+    private String location(SnapshotId id) {
+        return jdbc.sql("SELECT ctid::text FROM harvest.snapshot WHERE id = :id")
+                .param("id", id.value())
+                .query(String.class)
+                .single();
+    }
+
     private int rowsHolding(byte[] body) {
         return jdbc.sql("SELECT count(*) FROM harvest.snapshot WHERE body = :body")
                 .param("body", body)

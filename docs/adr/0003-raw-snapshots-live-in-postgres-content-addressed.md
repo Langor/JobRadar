@@ -103,3 +103,17 @@ source registered for its host. Its body is kept for the thirty days, not as the
 them: what it said is in the content version of the copy it described, and the latest answer to every address ever
 followed would otherwise be kept for good — one page more for every copy a board of many employers ever listed. A
 re-parse past the window cannot read such a page again; the copy keeps what it was given.
+
+## Addendum, 2026-12-21: a pruned body comes back with its bytes
+
+Run 50 stopped on a pruned body. Bodies are stored once, by their hash, and a page fetched that day had the bytes of
+one archived on 9 November and pruned on 10 December: a copy's page on a host that answers more than one address
+alike. The store found the row and kept it empty, so the answer just received could not be read, and the run ended
+with no report and no digest.
+
+**Storing bytes a pruned row stands for writes the body back**, under the same id, and clears `pruned_at`. A kept
+body is not rewritten. The retention rule then keeps it as it keeps any body a recent page refers to.
+
+**A response whose body was pruned offers no validators.** A `304` carries no body to write back, so a request with
+nothing kept behind it goes unconditional. This had not happened: it follows from the same rule, and a followed host,
+whose pages are not kept past the window, is where it would.
