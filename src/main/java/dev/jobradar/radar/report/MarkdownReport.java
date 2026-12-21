@@ -519,7 +519,7 @@ final class MarkdownReport {
         }
         line();
         unread(report.coverage());
-        followed(report.followed());
+        followed(report.followed(), report.unprocessed());
         proposals(report.proposals());
     }
 
@@ -563,15 +563,30 @@ final class MarkdownReport {
     }
 
     // The hosts the links of copies led to (ADR-0026), folded: there are dozens, and most read one page or two.
-    private void followed(List<Report.Followed> hosts) {
-        if (hosts.isEmpty()) {
+    private void followed(List<Report.Followed> hosts, List<Reports.UnprocessedHost> unprocessed) {
+        if (hosts.isEmpty() && unprocessed.isEmpty()) {
             return;
         }
+        line("### Pages the copies link to");
+        line();
+        if (!hosts.isEmpty()) {
+            followedHosts(hosts);
+        }
+        if (!unprocessed.isEmpty()) {
+            line("Not processed in this run; their copies are as before:");
+            line();
+            for (Reports.UnprocessedHost host : unprocessed) {
+                // As code: a failure quotes what it met, which may be a page's own markup.
+                line("- " + code(host.host()) + " — " + code(host.reason()));
+            }
+            line();
+        }
+    }
+
+    private void followedHosts(List<Report.Followed> hosts) {
         int pages = hosts.stream().mapToInt(Report.Followed::pages).sum();
         int described = hosts.stream().mapToInt(Report.Followed::described).sum();
         int closing = hosts.stream().mapToInt(Report.Followed::closing).sum();
-        line("### Pages the copies link to");
-        line();
         line(pages + " pages on " + hosts.size() + " hosts: " + described + " described their copy, " + closing
                 + " said it is closed or may be.");
         line();
@@ -696,6 +711,10 @@ final class MarkdownReport {
 
     private static String signed(int points) {
         return points >= 0 ? "+" + points : "−" + -points;
+    }
+
+    private static String code(String text) {
+        return "`" + text.replace('`', '\'').replace("\n", " ") + "`";
     }
 
     private static String cell(String text) {

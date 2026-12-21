@@ -113,3 +113,17 @@ Negative, accepted:
   holds megabytes, not the 60–90 MB estimated.
 - The report, against the rules of package 7 on the day before: in the Bucharest intent 49 matches (39), 149 to look at
   (177), 43 without a date (88); in the remote intent 29 matches (27), 99 to look at (90), 17 without a date (30).
+
+## Addendum, 2026-12-21: one host's defect is that host's outcome
+
+Run 50 ended with no report and no digest on an error met while reading one followed page. Writing a host's checks
+was guarded; reading its pages was not. The boards were read by then, so everything they found waited for a later run.
+
+**Anything a followed host throws is that host's outcome**, as a board's defect is a board's: the whole of its work is
+inside one catch, its attempt is recorded `parse_error`, and the report names it with what was thrown, in the notes at
+the top and beside the pages followed. Its commit is rolled back, so no check is recorded and its copies are due again
+in the next run. The run's status stays the boards', and the process ends as before. A run being stopped, an `Error`,
+and a failure to record the failure still end the run: the last most likely means the database is gone.
+
+Choosing the pages, linking, retention and the index are not caught: a report without them would be wrong, not merely
+incomplete. A rebuild is not caught either: it delivers nothing, and calibrating wants the trace at once.

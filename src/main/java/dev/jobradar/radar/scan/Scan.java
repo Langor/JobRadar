@@ -108,16 +108,17 @@ public class Scan {
             // After the run's status, which is the boards': a page a link led to is not a board that failed.
             FollowedHost.Tally followed = following.follow(run);
             LOG.info(
-                    "Followed {} page(s): {} described a copy, {} ended one, {} unanswered",
+                    "Followed {} page(s): {} described a copy, {} ended one, {} unanswered, {} host(s) not processed",
                     followed.pages(),
                     followed.described(),
                     followed.ended(),
-                    followed.refused());
+                    followed.refused(),
+                    followed.failures().size());
             link();
             retired.prune();
             int pruned = retention.prune();
             LOG.info("Retention removed {} archived bodies past the window", pruned);
-            return new Result(Optional.of(run), outcomes);
+            return new Result(Optional.of(run), outcomes, followed.failures());
         });
     }
 
@@ -130,7 +131,7 @@ public class Scan {
             LOG.info("Pages followed before described {} copies again", following.replay());
             link();
             retired.prune();
-            return new Result(Optional.empty(), outcomes);
+            return new Result(Optional.empty(), outcomes, List.of());
         });
     }
 
@@ -223,12 +224,14 @@ public class Scan {
      * What a run or a rebuild did, board by board.
      *
      * @param run the run polled; empty for a rebuild, which polls nothing
+     * @param unprocessed hosts the copies link to that a run could not process
      */
-    public record Result(Optional<RunId> run, List<SourceOutcome> outcomes) {
+    public record Result(Optional<RunId> run, List<SourceOutcome> outcomes, List<FollowedHost.Failure> unprocessed) {
 
         public Result {
             Objects.requireNonNull(run, "run");
             outcomes = List.copyOf(outcomes);
+            unprocessed = List.copyOf(unprocessed);
         }
     }
 }

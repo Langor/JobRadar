@@ -114,6 +114,7 @@ public class Reports {
                                 board.unread()))
                         .toList(),
                 data.followed(request.run()),
+                request.unprocessed(),
                 proposals(),
                 request.market());
         String name = FILE.format(now.atZone(ZoneId.of("Europe/Bucharest")))
@@ -217,7 +218,8 @@ public class Reports {
             List<BoardOutcome> boards,
             List<String> notes,
             boolean review,
-            Optional<Market> market) {
+            Optional<Market> market,
+            List<UnprocessedHost> unprocessed) {
 
         public Request {
             Objects.requireNonNull(market, "market");
@@ -226,8 +228,12 @@ public class Reports {
             Objects.requireNonNull(attributes, "attributes");
             boards = List.copyOf(boards);
             notes = List.copyOf(notes);
+            unprocessed = List.copyOf(unprocessed);
         }
     }
+
+    /** A host the copies link to that this run could not process, and why. */
+    public record UnprocessedHost(String host, String reason) {}
 
     /**
      * The market section of a report (ADR-0017): what the vacancies the market gate counts ask for, and how each

@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -51,18 +52,29 @@ public class RunReport {
                                         page.address().toString(), page.reason(), page.runsInARow()))
                                 .toList()))
                 .toList();
-        List<String> notes = notes(result.outcomes());
+        List<String> notes = notes(result.outcomes(), result.unprocessed());
         indexed.note().ifPresent(notes::add);
         // The slice is read from the index, so only an index this run wrote can speak for this run.
         Reports.Market market = indexed.written() ? this.market.write() : MarketSection.unavailable();
+        List<Reports.UnprocessedHost> unprocessed = result.unprocessed().stream()
+                .sorted(Comparator.comparing(FollowedHost.Failure::host))
+                .map(failure -> new Reports.UnprocessedHost(failure.host(), failure.reason()))
+                .toList();
         Reports.Written written = reports.write(new Reports.Request(
-                result.run(), inForce.dictionary(), inForce.attributes(), boards, notes, review, Optional.of(market)));
+                result.run(),
+                inForce.dictionary(),
+                inForce.attributes(),
+                boards,
+                notes,
+                review,
+                Optional.of(market),
+                unprocessed));
         LOG.info("Report written to {}", written.markdown().toAbsolutePath());
         return written;
     }
 
     /** What a reader should know before the vacancies: the boards this run could not rely on, and why. */
-    static List<String> notes(List<SourceOutcome> outcomes) {
+    static List<String> notes(List<SourceOutcome> outcomes, List<FollowedHost.Failure> unprocessed) {
         List<String> notes = new ArrayList<>();
         long failed = outcomes.stream()
                 .filter(outcome -> outcome.outcome()
@@ -91,6 +103,16 @@ public class RunReport {
             notes.add(cutShort.size() + " board(s) had their listing cut short in each of their last "
                     + TRUNCATED_RUNS_TO_NOTE + " runs or more, so no posting of theirs can be found gone and closed"
                     + " ones stay as open: " + String.join(", ", cutShort) + ". See Coverage.");
+        }
+        if (!unprocessed.isEmpty()) {
+            String hosts = unprocessed.stream()
+                    .map(FollowedHost.Failure::host)
+                    .sorted()
+                    .collect(Collectors.joining(", "));
+            notes.add(
+                    unprocessed.size() + " host(s) the copies link to could not be processed in this run; their copies"
+                            + " are as before and are read again in the next one: " + hosts
+                            + ". See Pages the copies link to.");
         }
         return notes;
     }

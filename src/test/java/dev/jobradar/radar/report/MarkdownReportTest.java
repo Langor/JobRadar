@@ -38,6 +38,7 @@ class MarkdownReportTest {
                 List.of(
                         new Report.Followed("www.hipo.ro", "allowed", 80, 70, 4, 0),
                         new Report.Followed("careers.employer.example.org", "blocked", 3, 0, 0, 3)),
+                List.of(),
                 List.of(new Report.Proposal(
                         "workday", "ing/ICSGBLCOR", 18, "https://ing.wd3.myworkdayjobs.com/ICSGBLCOR/job/x_REQ-1")),
                 Optional.empty());
@@ -193,10 +194,30 @@ class MarkdownReportTest {
                 .doesNotContain("Against the period before");
     }
 
+    @Test
+    void namesAHostThatWasNotProcessedEvenWhenNoneWas() {
+        Report report = new Report(
+                Instant.parse("2026-12-21T11:00:00Z"),
+                "Run 51.",
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(new Reports.UnprocessedHost("jobs.example.org", "IllegalStateException: a `<b>` in it")),
+                List.of(),
+                Optional.empty());
+
+        assertThat(MarkdownReport.render(report))
+                .contains("### Pages the copies link to")
+                .contains("- `jobs.example.org` — `IllegalStateException: a '<b>' in it`")
+                .doesNotContain("| Host |");
+    }
+
     private static Report report(Optional<Reports.Market> market) {
         return new Report(
                 Instant.parse("2026-11-11T11:00:00Z"),
                 "Run 34.",
+                List.of(),
                 List.of(),
                 List.of(),
                 List.of(),
