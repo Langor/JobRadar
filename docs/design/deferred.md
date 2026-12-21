@@ -256,6 +256,7 @@ known of it.
 | Statements one by one | An interpretation is about twenty statements, each its own round trip: 12,497 postings took 462 seconds summed over the boards, four at once | The interpreting part of a board's line outgrowing its replay | ADR-0006 addendum of 2026-11-16 |
 | The order of the out-of-scope counts | Two rebuilds of the same data write the rows of "out of scope" in different orders | A report compared with another line by line | ADR-0016 |
 | Followed pages are replayed as before | `Following.replay` still interprets inside each replayed attempt: about fifty pages a run | The pages copies link to growing into the thousands | ADR-0026 |
+| A followed host that fails run after run | One run's report names a host it could not process, and nothing counts how long that has gone on, as a truncated listing is counted | A host named in two reports in a row | ADR-0026 addendum of 2026-12-21 |
 
 ## Open threads from rate limits
 

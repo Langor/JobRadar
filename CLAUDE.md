@@ -273,7 +273,8 @@ Worth knowing before the first change:
 - **Copies are followed to their own pages after the boards** (ADR-0026): `radar.scan.Following` picks the copies a
   report shows with no twin on listings that are never evidence, reads each host as a source `page:<host>`
   (`harvest.source.origin = followed`) under its robots.txt, and `FollowedHost` commits each host. Never follow from
-  inside a board's attempt: the fetcher records a robots verdict on the context's source. A page describes a copy only
+  inside a board's attempt: the fetcher records a robots verdict on the context's source. A host that throws is that
+  host's outcome, named in the report (ADR-0026 addendum of 2026-12-21); keep all of its work inside that catch. A page describes a copy only
   when the copy has no description of its own or has one a page gave it; peviitor.ro's entries are provisional for that.
   Every read is a row of `radar.posting_check`; a copy a check ended does not come back by an incomplete listing.
 - **An identifier a page states is the posting's, not its content's**: `PostingField.IDENTIFIER` is taken out of the
