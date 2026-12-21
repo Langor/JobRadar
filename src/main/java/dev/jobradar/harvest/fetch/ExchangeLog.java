@@ -199,7 +199,8 @@ public class ExchangeLog {
 
     /**
      * The last successful response to the same request by this source: a 304 points at its snapshot, and its
-     * validators are the ones to send next.
+     * validators are the ones to send next. A response whose body was pruned does not count: a 304 sends no body,
+     * so with nothing kept the request has to go unconditional and get the page again.
      */
     Optional<ArchivedPage> lastArchived(SourceId source, HttpMethod method, URI url, byte[] body) {
         String sql = """
@@ -208,6 +209,7 @@ public class ExchangeLog {
                        p.response_headers -> 'last-modified' ->> 0 AS last_modified
                 FROM harvest.fetch_page p
                 JOIN harvest.fetch_attempt a ON a.id = p.fetch_attempt_id
+                JOIN harvest.snapshot s ON s.id = p.snapshot_id AND s.body IS NOT NULL
                 WHERE a.source_id = :source AND p.method = :method AND p.url = :url
                   AND p.request_body IS NOT DISTINCT FROM CAST(:body AS bytea)
                   AND p.http_status BETWEEN 200 AND 299

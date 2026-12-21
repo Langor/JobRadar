@@ -50,7 +50,8 @@ public class SnapshotStore {
     }
 
     /**
-     * Stores a body, or finds the row that already holds it. Insert-ignoring-conflict followed by a re-read, never
+     * Stores a body, or finds the row that already holds it. A row whose body was pruned takes the bytes back: they
+     * are what the page that has just arrived must be read from. One upsert followed by a re-read, never
      * check-then-insert: two sources can return identical bytes at the same moment (ADR-0006). A concurrent insert
      * of the same body makes the conflicting insert wait for it, so the re-read sees it.
      *
@@ -63,7 +64,10 @@ public class SnapshotStore {
                 INSERT INTO harvest.snapshot (body_sha256, body, byte_size, content_type, declared_charset, codec,
                                               dictionary_id, created_at)
                 VALUES (:hash, :body, :size, :contentType, :charset, :codec, :dictionary, :createdAt)
-                ON CONFLICT (body_sha256) DO NOTHING
+                ON CONFLICT (body_sha256) DO UPDATE
+                SET body = excluded.body, codec = excluded.codec, dictionary_id = excluded.dictionary_id,
+                    pruned_at = NULL
+                WHERE harvest.snapshot.body IS NULL
                 RETURNING id""";
         Optional<Long> inserted = jdbc.sql(insert)
                 .param("hash", hash)
