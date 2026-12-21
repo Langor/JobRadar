@@ -19,6 +19,7 @@ import dev.jobradar.radar.presence.Presence;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -148,22 +149,40 @@ public class FollowedHost {
         }
     }
 
-    /** What a host's pages came to. */
-    public record Tally(int pages, int described, int ended, int refused) {
+    /** A host a run followed links to and could not process, and why, for the report to say. */
+    public record Failure(String host, String reason) {}
 
-        static final Tally NONE = new Tally(0, 0, 0, 0);
+    /** What a host's pages came to. */
+    public record Tally(int pages, int described, int ended, int refused, List<Failure> failures) {
+
+        static final Tally NONE = new Tally(0, 0, 0, 0, List.of());
+
+        public Tally {
+            failures = List.copyOf(failures);
+        }
+
+        static Tally failed(Failure failure) {
+            return new Tally(0, 0, 0, 0, List.of(failure));
+        }
 
         Tally plus(PageVerdict verdict, boolean addedTo, boolean endedOne) {
             return new Tally(
                     pages + 1,
                     described + (addedTo ? 1 : 0),
                     ended + (endedOne ? 1 : 0),
-                    refused + (verdict == PageVerdict.REFUSED ? 1 : 0));
+                    refused + (verdict == PageVerdict.REFUSED ? 1 : 0),
+                    failures);
         }
 
         Tally plus(Tally other) {
+            List<Failure> both = new ArrayList<>(failures);
+            both.addAll(other.failures);
             return new Tally(
-                    pages + other.pages, described + other.described, ended + other.ended, refused + other.refused);
+                    pages + other.pages,
+                    described + other.described,
+                    ended + other.ended,
+                    refused + other.refused,
+                    both);
         }
     }
 }

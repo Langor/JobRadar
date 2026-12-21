@@ -46,6 +46,7 @@ import org.springframework.stereotype.Component;
 public class Following {
 
     private static final Logger LOG = LoggerFactory.getLogger(Following.class);
+    private static final int REASON_LENGTH = 200;
     // Never read in any form, a link to it included (ADR-0013 point 7).
     private static final String REFUSED_DOMAIN = "linkedin.com";
 
@@ -126,9 +127,33 @@ public class Following {
         return described;
     }
 
-    // One host: its pages read one after another, then applied in one commit. A host that fails is its own outcome.
+    // A defect met on one host is that host's outcome, as a board's is: the boards are read by now, and the report and
+    // the digest do not hang on one page of one link. Only a run being stopped goes through.
     private FollowedHost.Tally read(RunId run, Host host, List<FollowedHost.Visit> visits) {
-        SourceId source = sources.registerFollowed(visits.getFirst().page(), new HostPolicy(properties.delay(), 1));
+        Optional<SourceId> source = Optional.empty();
+        try {
+            source = Optional.of(
+                    sources.registerFollowed(visits.getFirst().page(), new HostPolicy(properties.delay(), 1)));
+            return readAndApply(run, host, source.get(), visits);
+        } catch (RuntimeException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new IllegalStateException("Following " + host + " was interrupted", e);
+            }
+            LOG.error("Followed host {} failed", host, e);
+            // Its commit, if it got that far, is rolled back: no check is recorded, so its copies are due again.
+            source.ifPresent(
+                    failed -> attempts.recordVerdict(run, failed, AttemptOutcome.PARSE_ERROR, Optional.empty()));
+            return FollowedHost.Tally.failed(new FollowedHost.Failure(host.name(), reason(e)));
+        }
+    }
+
+    private static String reason(RuntimeException e) {
+        String said = (e.getClass().getSimpleName() + ": " + e.getMessage()).replaceAll("\\s+", " ");
+        return said.length() > REASON_LENGTH ? said.substring(0, REASON_LENGTH) + "…" : said;
+    }
+
+    // One host: its pages read one after another, then applied in one commit.
+    private FollowedHost.Tally readAndApply(RunId run, Host host, SourceId source, List<FollowedHost.Visit> visits) {
         FetchContext context = new FetchContext(source, run);
         Map<URI, Fetched> read = new LinkedHashMap<>();
         for (FollowedHost.Visit visit : visits) {
@@ -157,10 +182,6 @@ public class Following {
                     tally.ended(),
                     tally.refused());
             return tally;
-        } catch (RuntimeException e) {
-            // A defect, not a host that answered badly; the run goes on, and the trace is kept.
-            LOG.error("Followed host {} failed", host, e);
-            return FollowedHost.Tally.NONE;
         } finally {
             committing.release();
         }

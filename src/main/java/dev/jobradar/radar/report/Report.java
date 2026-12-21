@@ -21,6 +21,7 @@ record Report(
         List<IntentReport> intents,
         List<Coverage> coverage,
         List<Followed> followed,
+        List<Reports.UnprocessedHost> unprocessed,
         List<Proposal> proposals,
         Optional<Reports.Market> market) {
 
@@ -31,6 +32,7 @@ record Report(
         intents = List.copyOf(intents);
         coverage = List.copyOf(coverage);
         followed = List.copyOf(followed);
+        unprocessed = List.copyOf(unprocessed);
         proposals = List.copyOf(proposals);
         Objects.requireNonNull(market, "market");
     }
@@ -41,7 +43,7 @@ record Report(
             List<String> notes,
             List<IntentReport> intents,
             List<Coverage> coverage) {
-        this(generatedAt, origin, notes, intents, coverage, List.of(), List.of(), Optional.empty());
+        this(generatedAt, origin, notes, intents, coverage, List.of(), List.of(), List.of(), Optional.empty());
     }
 
     /**
