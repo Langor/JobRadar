@@ -180,7 +180,7 @@ Heavy first passes, to be carried by the ADR-0021 cap: Société Générale 650 
 |---|---|---|---|---|
 | **Workday** (ADR-0022) | LSEG `lseg/Careers` (672 total, RO 41, JVM ≥ 4); Worldpay `worldpay/Worldpay_External_Careers_Site` (185, RO 15, JVM 5); CrowdStrike `crowdstrike/crowdstrikecareers` (375, RO 13 incl. 6 remote-in-Romania, JVM 0); Accenture `accenture/AccentureCareers` (RO 97, JVM titles 0); SS&C `ssctech/SSCTechnologies` (RO 2); MassMutual `massmutual/MMROCareerSite` (RO 2) | `POST /wday/cxs/{tenant}/{site}/jobs`, `limit` ≤ 20 | `total` in the response | Pointers: lseg.com/en/careers, crowdstrike.com/careers and accenture.com/ro-en/careers link their tenants; Worldpay, SS&C and MassMutual from public board URLs. Each tenant's robots allows its site path and declares a sitemap. The country facet id for Romania, `f2e609fe92974a55a05fc1cdc2852122`, is the same on every tenant. Posting pages are plain GETs carrying JSON-LD `JobPosting` |
 | **Deutsche Bank** job API (vendor BeeSite) | Deutsche Bank | `GET https://api-deutschebank.beesite.de/search/?data={json}` with `SearchCriteria` `PositionLocation.Country` = 176; country lookup `/lookup/country/lang/2`; body `/jobhtml/{id}.json` | `SearchResultCountAll` (1933 worldwide, 107 Romania) | Called by careers.db.com's own `jobplatform.js`; robots.txt on the API host answers 404 (again on 22 October, after run 21 failed to read it and called the board blocked: ADR-0013 addendum of that date) |
-| **Capgemini** job API | Capgemini | `GET https://cg-jobstream-api.azurewebsites.net/api/job-search?page=&size=&country_code=ro-en` | `total` (89); full HTML description in the payload | The URL is a variable on capgemini.com/careers; robots 4xx on the API host |
+| **Capgemini** job API | Capgemini | `GET https://cg-jobstream-api.azurewebsites.net/api/job-search?page=&size=&country_code=ro-en` | `total` (89); full HTML description in the payload | The URL is a variable on capgemini.com/careers; robots 4xx on the API host. No answer since 21 December 2026: see *Capgemini and Vodafone, 23 December 2026* |
 | **Amazon** job search | Amazon | `GET https://www.amazon.jobs/en/search.json?normalized_country_code[]=ROU&result_limit=100` | `hits` (21: Iași 9, Bucharest 6, remote 6) | Called by amazon.jobs' own search bundle; robots disallows only `/internal`. `loc_query=Romania` alone is ignored and returns US postings |
 | **Oracle Recruiting Cloud** | Oracle (`eeho.fa.us2.oraclecloud.com`, site `CX_45001`: RO 30, JVM 0); Nokia (`fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com`, site `CX_1`: RO 8, JVM 0) | `GET /hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&finder=findReqs;siteNumber={site},location=Romania,limit=100` | `TotalJobsCount` | One adapter for every ORC tenant. The location facet lists only the top 18 locations; filtering by location name works |
 | **Avature** HTML | Siemens (`jobs.siemens.com`); UniCredit (`careers.unicredit.eu/jobsuche`) | Siemens: server-rendered `SearchJobs` with `folderRecordsPerPage` and `folderOffset`, "999+ results". UniCredit: a job sitemap — 524 unique `JobDetail` ids, all `lastmod` | Siemens' page-linked RSS stops at 20 items whatever the page size; its sitemaps list portal pages only | Siemens posting page is 1.2 MB with no schema.org; UniCredit has 62 Romanian postings, all retail banking |
@@ -277,6 +277,29 @@ to twelve hosts, three seconds apart.
 | Startit (startit.rs) | Allows | The declared sitemap lists four landing pages | — | Listing not located |
 | JetBrains | Allows `/careers/` | Client-rendered, no endpoint in the page | — | Not located; its remote roles in Serbia reach Joberty |
 | HOOLOOVOO, Modirum Platforms | Workable, Teamtailor | — | one open application; Microsoft stack only | Not connected |
+
+## Capgemini and Vodafone, 23 December 2026
+
+**Capgemini's job API stopped answering.** It read whole until 15 December and timed out in the four runs of
+21 to 23 December: the connection opens and nothing comes back, `robots.txt` included. capgemini.com still declares
+the same address, so there is no new one to move to. The board is disabled.
+
+**Its careers site is read instead**, `careers.capgemini.com/sitemap.xml`, by the generic sitemap adapter:
+
+- The pointer is the company's own data: the apply links of all 193 postings recorded from the API lead there.
+- `robots.txt` allows `/job/`; `/services/`, `/applybutton/` and a few others are closed.
+- SuccessFactors Recruiting Marketing, legacy namespace: 6346 job URLs worldwide, all with one `lastmod`
+  (19 December), about 115 naming a Romanian city. `JobPosting` as microdata, the place as `streetAddress`
+  ("Bucuresti, RO").
+- The first fill took four passes at five hundred posting pages each: the URL pre-filter learns a place only from
+  pages already read. After them 114 of the 115 Romanian addresses were read, all stating RO, and 4997 addresses
+  were left unasked.
+
+**Vodafone's sitemap re-dates every address weekly** (12 December, then 19), so every page counts as changed. With
+no country in the board's scope, its 1188 pages (51 naming a Romanian city, most of the rest in Germany, India and
+the United Kingdom) never fitted into one run's cap of two hundred, and some postings were weeks behind. The board is
+now narrowed to Romania. What that gives up, measured on the recorded postings: none abroad stated a remote reach
+that includes Romania, Europe or the world; two stated nothing.
 
 ## Corrections to the target list
 
